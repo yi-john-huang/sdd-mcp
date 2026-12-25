@@ -25,7 +25,7 @@ SDD MCP CLI
 Usage: npx sdd-mcp-server <command> [options]
 
 Commands:
-  setup-global      Install personal runtime and Skills for all three hosts
+  setup-global      Install personal runtime and Skills for all four hosts
   install           Install target-native SDD components (recommended)
   install-skills    Alias for target-aware install --skills
   migrate-kiro      Migrate .kiro directory to .spec (v2.1.0+)
@@ -35,12 +35,12 @@ Options:
   --help, -h        Show this help message
 
 Agent Target:
-  --target <target> Choose codex, claude-code, or omp
+  --target <target> Choose codex, claude-code, omp, or antigravity
   --codex           Deprecated alias for --target codex
   --model-roles <file>  Override installed SDD agent models/efforts from project YAML
 
 Additional Integrations:
-  --antigravity     Also create .agent/ symlinks for Google Antigravity
+  --antigravity     Deprecated: legacy .agent/ symlinks; use --target antigravity
   --all-tools       Install Claude Code, Codex, OMP, and Antigravity
 
 Examples:
@@ -53,8 +53,9 @@ Examples:
   npx sdd-mcp-server install --profile full      # Prompt for the target agent
   npx sdd-mcp-server install --target codex      # Native Codex install
   npx sdd-mcp-server install --target omp        # Native Oh My Pi install
+  npx sdd-mcp-server install --target antigravity # Native Antigravity CLI install
   npx sdd-mcp-server install --target codex --profile full --model-roles models.yaml
-  npx sdd-mcp-server install --all-tools         # Add optional integrations
+  npx sdd-mcp-server install --all-tools         # All four native targets
   npx sdd-mcp-server install-skills              # Alias for install --skills
   npx sdd-mcp-server install-skills --list       # List available skills
   npx sdd-mcp-server migrate-kiro                # Migrate .kiro to .spec

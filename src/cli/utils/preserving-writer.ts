@@ -7,6 +7,7 @@ import { atomicWriteFile } from '../../utils/atomicWrite.js';
 import { withFilesystemLock } from '../../utils/withFilesystemLock.js';
 import {
   getTargetPolicy,
+  isInstallTarget,
   type ComponentType,
   type InstallConflict,
   type InstallProfile,
@@ -53,6 +54,7 @@ export const LEGACY_V351_TOMBSTONES: Readonly<Record<InstallTarget, readonly str
   'claude-code': ['.claude/rules/git-workflow.md', '.claude/rules/sdd-workflow.md'],
   codex: ['.codex/guidance/rules/git-workflow.md', '.codex/guidance/rules/sdd-workflow.md'],
   omp: [],
+  antigravity: [],
 };
 
 export function validateChildName(name: string): void {
@@ -265,7 +267,11 @@ export class PreservingWriter {
       return { outcome: 'installed' };
     }
 
-    if (prior && existingHash === prior.sha256) {
+    // Targets can share a path (Codex and Antigravity both use .agents/skills), so a file
+    // that another target installed unmodified is still installer-owned.
+    const ownedElsewhere = otherOwners(manifest, target, relative)
+      .some(record => record.sha256 === existingHash);
+    if ((prior && existingHash === prior.sha256) || ownedElsewhere) {
       generated.set(relative, { sha256: desiredHash, component });
       this.trackPendingWrite(target, filePath, Buffer.from(existing), Buffer.from(content));
       await this.replaceManagedBytesCas(filePath, Buffer.from(existing), Buffer.from(content));
@@ -366,6 +372,7 @@ export class PreservingWriter {
 
     for (const [relative, record] of Object.entries(previous)) {
       if (generated.has(relative) || !selected.has(record.component)) continue;
+      if (otherOwners(manifest, target, relative).length > 0) continue;
       const destination = path.join(this.projectRoot, relative);
       if (!await pathExists(destination)) continue;
       this.validateDestination(destination);
@@ -819,12 +826,14 @@ function buffersEqual(left: Buffer | null, right: Buffer | null): boolean {
   return left === null || right === null ? left === right : left.equals(right);
 }
 
-function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
-  return Object.keys(record).every((key) => allowed.includes(key));
+function otherOwners(manifest: InstallManifest, target: InstallTarget, relative: string): ManifestFile[] {
+  return Object.entries(manifest.targets)
+    .filter(([owner]) => owner !== target)
+    .flatMap(([, record]) => record?.files[relative] ?? []);
 }
 
-function isInstallTarget(value: string): value is InstallTarget {
-  return value === 'claude-code' || value === 'codex' || value === 'omp';
+function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(record).every((key) => allowed.includes(key));
 }
 
 function isManifestComponent(value: unknown): value is ManifestFile['component'] {

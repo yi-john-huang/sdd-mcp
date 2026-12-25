@@ -19,9 +19,10 @@ npx -y sdd-mcp-server@latest setup-global
 npx -y sdd-mcp-server@latest setup-global --target claude-code
 npx -y sdd-mcp-server@latest setup-global --target codex
 npx -y sdd-mcp-server@latest setup-global --target omp
+npx -y sdd-mcp-server@latest setup-global --target antigravity
 ```
 
-Without `--target`, setup processes Claude Code, Codex, then OMP. The only option is one `--target` with one of those values. Setup does not accept project install flags such as `--all-tools` and `--profile`.
+Without `--target`, setup processes Claude Code, Codex, OMP, then Antigravity. The only option is one `--target` with one of those values. Setup does not accept project install flags such as `--all-tools` and `--profile`.
 
 The equivalent source-checkout wrapper is `./bootstrap.sh`. Only the wrapper requires POSIX `sh`. The wrapper runs `npx -y "${SDD_MCP_PACKAGE:-sdd-mcp-server@latest}" setup-global "$@"`. It keeps the arguments and the exit status. It needs neither `sudo` nor `npm install -g`. Setup pins the exact version of the resolved package in all runtime entries.
 
@@ -35,6 +36,7 @@ The equivalent source-checkout wrapper is `./bootstrap.sh`. Only the wrapper req
 | Claude, nonempty override | `P/.claude.json` | `P/.sdd-mcp/global-runtime` | `P/skills/` | `P/.sdd-mcp/global-skills` |
 | Codex | `C/config.toml` | `C/.sdd-mcp/global-runtime` | `H/.agents/skills/` | `H/.agents/.sdd-mcp/global-skills` |
 | OMP | `A/mcp.json` | `A/.sdd-mcp/global-runtime` | `A/skills/` | `A/.sdd-mcp/global-skills` |
+| Antigravity | `H/.gemini/config/mcp_config.json` | `H/.gemini/config/.sdd-mcp/global-runtime` | `H/.gemini/config/skills/` | `H/.gemini/config/.sdd-mcp/global-skills` |
 
 Each ownership directory contains `install-manifest.json`, the transient `install.lock`, and any `backups/<timestamp>/<target>/...`. Runtime ownership and Skills ownership use separate stores. `CODEX_HOME` does not move personal Skills. A nonempty Claude override equal to `H/.claude` still selects the override row.
 
@@ -119,7 +121,7 @@ Do not use `--refresh-generated` for a new project. A normal installation create
 
 ### Choose a target
 
-In an interactive terminal, a full install shows three choices:
+In an interactive terminal, a full install shows four choices:
 
 ```bash
 npx sdd-mcp-server install --profile full
@@ -127,9 +129,10 @@ npx sdd-mcp-server install --profile full
 
 ```text
 Choose the primary LLM agent target:
-  1) Claude Code
-  2) Codex
+  1) Codex
+  2) Claude Code
   3) Oh My Pi
+  4) Antigravity
 Selection:
 ```
 
@@ -139,9 +142,10 @@ For automation, select exactly one target:
 npx sdd-mcp-server install --target claude-code
 npx sdd-mcp-server install --target codex
 npx sdd-mcp-server install --target omp
+npx sdd-mcp-server install --target antigravity
 ```
 
-Without a target in non-interactive mode, the compatibility default remains `claude-code`. The installer prints a notice. Deprecated `--codex` means Codex only. `--all-tools` installs the native Claude Code, Codex, and OMP trees plus the existing Antigravity integration. The installer rejects generic path overrides with `--all-tools`. One override cannot safely identify three roots.
+Without a target in non-interactive mode, the compatibility default remains `claude-code`. The installer prints a notice. Deprecated `--codex` means Codex only. `--all-tools` installs the native Claude Code, Codex, OMP, and Antigravity trees. Deprecated `--antigravity` adds only legacy `.agent/` symlinks to the Claude Code files. The installer rejects generic path overrides with `--all-tools`. One override cannot safely identify four roots.
 
 ## Profiles and components
 
@@ -152,8 +156,9 @@ Profiles depend on the target:
 | Claude Code | runtime, skills, steering, supported hook guidance | lean + rules, contexts, agents |
 | Codex | runtime, skills, steering, supported lifecycle hooks | lean + rules, contexts, agents |
 | OMP | runtime, skills, steering, agents | lean + rules, contexts |
+| Antigravity | runtime, skills, steering | lean + rules, contexts, agents |
 
-OMP has no executable Markdown hook integration. `--target omp --hooks` fails fast. The installer does not install guidance and call it a native hook.
+OMP and Antigravity have no executable Markdown hook integration. `--hooks` fails fast for both targets. The installer does not install guidance and call it a native hook.
 
 Examples:
 
@@ -193,27 +198,31 @@ Claude Code lean installs skills with native current-turn model and effort overr
 
 ## Generated files
 
-| Component | Claude Code | Codex | OMP |
-|---|---|---|---|
-| Root guidance | `CLAUDE.md` | `AGENTS.md` | `.omp/AGENTS.md` |
-| Skills | `.claude/skills/<name>/` | `.agents/skills/<name>/` | `.omp/skills/<name>/` |
-| Agents | `.claude/agents/<role>.md` | `.codex/agents/<role>.toml` | `.omp/agents/<role>.md` |
-| Rules | `.claude/rules/` with native `paths` | `.codex/guidance/rules/` | `.omp/rules/` with `globs` and `alwaysApply: false` |
-| Context references | `.claude/contexts/` | `.codex/guidance/contexts/` | `.omp/contexts/` |
-| Steering | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` |
-| Runtime registration | `.mcp.json` plus `.claude/settings.json` allow | `.codex/config.toml` | `.omp/mcp.json` |
+| Component | Claude Code | Codex | OMP | Antigravity |
+|---|---|---|---|---|
+| Root guidance | `CLAUDE.md` | `AGENTS.md` | `.omp/AGENTS.md` | `.agents/AGENTS.md` |
+| Skills | `.claude/skills/<name>/` | `.agents/skills/<name>/` | `.omp/skills/<name>/` | `.agents/skills/<name>/` |
+| Agents | `.claude/agents/<role>.md` | `.codex/agents/<role>.toml` | `.omp/agents/<role>.md` | `.agents/agents/<role>.md` |
+| Rules | `.claude/rules/` with native `paths` | `.codex/guidance/rules/` | `.omp/rules/` with `globs` and `alwaysApply: false` | `.agents/rules/` with `trigger: glob` |
+| Context references | `.claude/contexts/` | `.codex/guidance/contexts/` | `.omp/contexts/` | `.agents/contexts/` |
+| Steering | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` |
+| Runtime registration | `.mcp.json` plus `.claude/settings.json` allow | `.codex/config.toml` | `.omp/mcp.json` | `.agents/mcp_config.json` |
 
 The installer merges only its `sdd-mcp` entry. It preserves unrelated config, comments, and Claude permission rules. The Codex entry, from `install` or `setup-global`, sets `tool_timeout_sec = 660`. Codex otherwise stops waiting for a tool result after 60 s, and a verified-evidence command can run for up to 600 s. The installer preserves a malformed config or a conflicting same-name server byte-for-byte. The installation is then incomplete.
 
-After reload and trust, use `/sdd-requirements <feature>` in Claude Code, `$sdd-requirements <feature>` in Codex, or `/skill:sdd-requirements <feature>` in OMP. Continue with the native design, tasks, and implement Skills after each explicit human gate. End users do not call MCP tools or paste workflow JSON.
+The Antigravity entry sets `timeoutSeconds = 660` for the same reason, because Antigravity stops a tool call after 180 s by default. Antigravity creates `mcp_config.json` as an empty file. The installer treats that empty file as an empty object.
 
-Manual skill syntax is `/skill:<name>` in OMP, `/<name>` in Claude Code, and `$<name>` in Codex. All SDD workflow skills are manual-only. Prose does not activate them implicitly. The only exception is `output-clarity-ladder`. The model applies it to explanation, summary, and teaching replies.
+Codex and Antigravity both read `.agents/skills/`. The installer renders identical Skill files for both targets, so you can install both in one repository. An upgrade of one target also upgrades the shared files. The installer keeps a shared file while either target still owns it. Antigravity agents use `model: inherit`, because Antigravity agent files accept only `inherit`, `flash`, or `pro`. So `--model-roles` does not change Antigravity.
+
+After reload and trust, use `/sdd-requirements <feature>` in Claude Code, `$sdd-requirements <feature>` in Codex, `/skill:sdd-requirements <feature>` in OMP, or `/sdd-requirements <feature>` in Antigravity. Continue with the native design, tasks, and implement Skills after each explicit human gate. End users do not call MCP tools or paste workflow JSON.
+
+Manual skill syntax is `/skill:<name>` in OMP, `/<name>` in Claude Code and Antigravity, and `$<name>` in Codex. All SDD workflow skills are manual-only. Prose does not activate them implicitly. The only exception is `output-clarity-ladder`. The model applies it to explanation, summary, and teaching replies.
 
 ### Published-host smoke
 
 This smoke requires `npx` to resolve `sdd-mcp-server@6.1.0`. The package must be published or otherwise resolvable. Repository CI cannot substitute a real host trust prompt. Follow these steps:
 
-1. In a clean temporary repository, run `npx sdd-mcp-server@6.1.0 install --profile lean --target <claude-code|codex|omp>`.
+1. In a clean temporary repository, run `npx sdd-mcp-server@6.1.0 install --profile lean --target <claude-code|codex|omp|antigravity>`.
 2. Reload the selected host. Accept project trust once.
 3. Invoke only the host-native requirements Skill shown above.
 4. Approve the artifact explicitly.
@@ -256,7 +265,7 @@ Do not select a target only because its files already exist. Select the host tha
 2. Run one refresh for the selected target and desired profile:
 
 ```bash
-# Replace <target> with claude-code, codex, or omp
+# Replace <target> with claude-code, codex, omp, or antigravity
 npx sdd-mcp-server@6.1.0 install \
   --profile full \
   --target <target> \
@@ -330,7 +339,7 @@ Single-target installs may override component paths. The installer validates des
 
 ## Troubleshooting
 
-- In automation, pass `--target claude-code`, `--target codex`, or `--target omp` explicitly.
+- In automation, pass `--target claude-code`, `--target codex`, `--target omp`, or `--target antigravity` explicitly.
 - If the installer reports a managed file as modified, inspect the conflict. Normal reruns intentionally preserve it.
 - Use `--refresh-generated` only for selected generated assets. If needed, recover the prior bytes from `.sdd-mcp/backups/`.
 - OMP does not discover Codex TOML agents. Install native `.omp/agents/*.md` instead.

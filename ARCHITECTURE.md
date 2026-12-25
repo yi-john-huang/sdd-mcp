@@ -5,7 +5,7 @@
 
 ## Overview
 
-SDD-MCP combines one packaged MCP runtime with target-native, progressively loaded guidance for Claude Code, Codex, and Oh My Pi (OMP). Durable workflow state lives under `.spec/specs/<featureName>/`. Generated host guidance is not the authority.
+SDD-MCP combines one packaged MCP runtime with target-native, progressively loaded guidance for Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI. Durable workflow state lives under `.spec/specs/<featureName>/`. Generated host guidance is not the authority.
 
 ```mermaid
 graph TB
@@ -120,6 +120,7 @@ The resolver chooses one of three targets before writing:
 | Claude Code | `CLAUDE.md` | `.claude/skills` | `.claude/rules` | `.claude/agents` | `.claude/contexts` |
 | Codex | `AGENTS.md` | `.agents/skills` | `.codex/guidance/rules` | `.codex/agents` | `.codex/guidance/contexts` |
 | OMP | `.omp/AGENTS.md` | `.omp/skills` | `.omp/rules` | `.omp/agents` | `.omp/contexts` |
+| Antigravity | `.agents/AGENTS.md` | `.agents/skills` (shared with Codex) | `.agents/rules` | `.agents/agents` | `.agents/contexts` |
 
 Lean and full selection depend on the target. OMP lean includes skills, steering, and agents. OMP full adds rules and contexts. Claude Code and Codex keep their supported hook components. OMP Markdown is guidance only. The project never describes or installs it as an executable native hook.
 

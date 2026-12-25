@@ -5,7 +5,7 @@ This guide shows which Skill to use for a task, and how to combine Skills into a
 ## Before you start
 
 1. Install sdd-mcp once: `npx -y sdd-mcp-server@latest setup-global`. Or install it in one project: `npx sdd-mcp-server@latest install --profile lean --target claude-code`.
-2. Reload or restart your host (Claude Code, Codex, or Oh My Pi).
+2. Reload or restart your host (Claude Code, Codex, Oh My Pi, or Antigravity CLI).
 3. Accept the project trust prompt.
 
 You use Skills only. You do not call MCP tools, and you do not paste workflow JSON. Each Skill restores its saved state when it starts.
@@ -21,6 +21,7 @@ Each host uses a different prefix. This guide uses the Claude Code form.
 | Claude Code | `/<skill>` | `/sdd-requirements user-export` |
 | Codex | `$<skill>` | `$sdd-requirements user-export` |
 | Oh My Pi | `/skill:<skill>` | `/skill:sdd-requirements user-export` |
+| Antigravity CLI | `/<skill>` | `/sdd-requirements user-export` |
 
 ## Pick a Skill
 
