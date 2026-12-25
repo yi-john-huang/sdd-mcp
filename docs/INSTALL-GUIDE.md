@@ -64,13 +64,14 @@ Run the verification from a directory that meets two conditions. It is not the `
 ```text
 claude mcp get sdd-mcp
 codex mcp get sdd-mcp
+agy mcp list   # shows the entry; it does not connect
 # In OMP:
 /mcp test sdd-mcp
 ```
 
 `setup-global` can succeed and the host can still fail to connect. Two checks explain this:
 
-1. Project registration wins. `install` in a repository writes `.mcp.json`, `.codex/config.toml`, or `.omp/mcp.json`. Remove only that project's `sdd-mcp` entry. Keep the other entries and settings. Review an owned Codex marked block before you remove it. Setup does not scan repositories and does not perform this migration. Do not run the project installer in the source checkout as a substitute for personal setup. That action creates the shadowing entry.
+1. Project registration wins. `install` in a repository writes `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json`. Remove only that project's `sdd-mcp` entry. Keep the other entries and settings. Review an owned Codex marked block before you remove it. Setup does not scan repositories and does not perform this migration. Do not run the project installer in the source checkout as a substitute for personal setup. That action creates the shadowing entry.
 2. The pinned runtime command is `npx -y sdd-mcp-server@<version>`. When the host working directory is this package checkout, npm 11 resolves that name to the local tree. It then exits with `sh: sdd-mcp-server: command not found` (`CONNECTION_CLOSED` in Claude). `npm install` does not link the bin of this package. Build the checkout. Then create `node_modules/.bin/sdd-mcp-server` as a `node ./sdd-entry.js` shim. Then reload the host. Other project directories do not need the shim. A user server named `sdd` with command `sdd-mcp-server` is a different, broken entry. Remove it with `claude mcp remove sdd -s user`.
 
 Runtime scope precedence is not Skill precedence. Each host applies its own discovery rules to Skill-name collisions. Inspect the Skill source. Do not assume that a runtime switch selects a different Skill copy.
@@ -343,4 +344,4 @@ Single-target installs may override component paths. The installer validates des
 - If the installer reports a managed file as modified, inspect the conflict. Normal reruns intentionally preserve it.
 - Use `--refresh-generated` only for selected generated assets. If needed, recover the prior bytes from `.sdd-mcp/backups/`.
 - OMP does not discover Codex TOML agents. Install native `.omp/agents/*.md` instead.
-- OMP hook requests fail by design until a native executable hook integration exists.
+- OMP and Antigravity `--hooks` requests fail by design until a native executable hook integration exists. `--all` skips hooks for both targets.

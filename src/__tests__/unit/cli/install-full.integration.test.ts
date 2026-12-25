@@ -111,6 +111,20 @@ describe('full-profile target journeys', () => {
     expect(process.exitCode).toBeUndefined();
   });
 
+  it.each([['omp', '.omp'], ['antigravity', '.agents']] as const)('installs every supported %s component with --all', async (target, root) => {
+    const cli = new InstallSkillsCLI(path.join(repositoryRoot, 'skills'), path.join(repositoryRoot, 'steering'), promptDouble());
+    process.chdir(outputRoot);
+    await cli.runUnified(cli.parseArgs(['--target', target, '--all']));
+    for (const file of ['skills/sdd-review/SKILL.md', 'agents/reviewer.md', 'rules/testing.md', 'contexts/dev.md']) {
+      expect(fs.existsSync(path.join(outputRoot, root, file))).toBe(true);
+    }
+    expect(fs.existsSync(path.join(outputRoot, root, 'hooks'))).toBe(false);
+    for (const args of [['--all', '--hooks'], ['--hooks', '--all']]) {
+      await expect(cli.runUnified(cli.parseArgs(['--target', target, ...args])))
+        .rejects.toThrow('does not support packaged Markdown hooks');
+    }
+  });
+
   it('rejects unknown roles before writing an install', async () => {
     fs.writeFileSync(path.join(outputRoot, 'models.yaml'), 'modelRoles:\n  smol: openai-codex/gpt-6-luna:medium\n');
     const cli = new InstallSkillsCLI(

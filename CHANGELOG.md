@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `--all-tools` no longer creates legacy `.agent/` symlinks. `--antigravity` still creates them and is deprecated; use `--target antigravity`.
 
+### Fixed
+- `install --target omp --all` no longer fails with a hooks error. `--all` skips hooks for hosts without hook support; an explicit `--hooks` still fails.
+
 ## [6.1.0] - 2026-11-24
 
 ### Added

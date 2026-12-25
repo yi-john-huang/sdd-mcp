@@ -76,6 +76,8 @@ export interface CLIOptions {
   hooksOnly: boolean;
   /** Components to install (empty means all) */
   components: ComponentType[];
+  /** Set by --all: select every component that the target supports */
+  allComponents?: boolean;
   /** Generate Codex CLI AGENTS.md */
   codex: boolean;
   /** Deprecated: create legacy Antigravity symlinks (.agent/) */
@@ -89,6 +91,8 @@ export interface CLIOptions {
   /** YAML role override file, resolved relative to the project directory. */
   modelRolesPath?: string;
 }
+
+const HOOKLESS_TARGETS: ReadonlySet<InstallTarget> = new Set(['omp', 'antigravity']);
 
 /**
  * CLI for installing SDD components to a project
@@ -236,7 +240,8 @@ export class InstallSkillsCLI {
           }
           break;
         case '--all':
-          // Install all component types
+          // Install every component type that the target supports
+          options.allComponents = true;
           options.installProfile = 'full';
           options.components = ['skills', 'steering', 'rules', 'contexts', 'agents', 'hooks'];
           break;
@@ -318,15 +323,7 @@ export class InstallSkillsCLI {
     for (const target of targets) {
       const policy = getTargetPolicy(target);
       const paths = resolveInstallPaths(policy, options.allTools ? {} : overrides);
-      const components = options.components.length > 0
-        ? [...options.components]
-        : this.getDefaultComponents(options.installProfile, target);
-      if ((target === 'omp' || target === 'antigravity') && components.includes('hooks')) {
-        if (!options.allTools) {
-          throw new CliUsageError(`${target === 'omp' ? 'Oh My Pi' : 'Antigravity'} does not support packaged Markdown hooks; omit --hooks.`);
-        }
-        components.splice(components.indexOf('hooks'), 1);
-      }
+      const components = this.selectComponents(options, target);
       const request = {
         projectRoot,
         paths,
@@ -397,6 +394,18 @@ export class InstallSkillsCLI {
       return;
     }
     console.log('\n✨ Installation complete!\n');
+  }
+
+  /** Drop hooks for hosts without hook support, unless the user asked for hooks explicitly. */
+  private selectComponents(options: CLIOptions, target: InstallTarget): ComponentType[] {
+    const components = options.components.length > 0
+      ? [...options.components]
+      : this.getDefaultComponents(options.installProfile, target);
+    if (!HOOKLESS_TARGETS.has(target) || !components.includes('hooks')) return components;
+    if (options.allTools || (options.allComponents && !options.hooksOnly)) {
+      return components.filter(component => component !== 'hooks');
+    }
+    throw new CliUsageError(`${target === 'omp' ? 'Oh My Pi' : 'Antigravity'} does not support packaged Markdown hooks; omit --hooks.`);
   }
 
   private getDefaultComponents(profile: InstallProfile, target: InstallTarget): ComponentType[] {
@@ -607,7 +616,7 @@ Component Options (install specific types):
   --contexts            Install contexts only (to the selected target)
   --agents              Install agents only (to the selected target)
   --hooks               Install hooks only (to the selected target)
-  --all                 Install all component types
+  --all                 Install every component the target supports
   --profile <profile>   Install profile when no component flags are provided:
                         lean (default) or full
   --refresh-generated  One-time legacy upgrade: back up and rebuild selected generated files

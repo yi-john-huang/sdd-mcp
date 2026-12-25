@@ -12,12 +12,14 @@ graph TB
     Claude[Claude Code] --> Runtime[Canonical 17-tool MCP runtime]
     Codex[Codex] --> Runtime
     OMP[Oh My Pi] --> Runtime
+    AGY[Antigravity CLI] --> Runtime
     Runtime --> Services[Application services]
     Services --> Spec[spec.json and approved documents]
     Services --> Handoff[context/handoff.md]
     Installer[Unified target installer] --> ClaudeTree[CLAUDE.md and .claude]
     Installer --> CodexTree[AGENTS.md, .agents, and .codex]
     Installer --> OMPTree[.omp/AGENTS.md, skills, agents, rules, contexts]
+    Installer --> AGYTree[.agents/AGENTS.md, skills, agents, rules, contexts]
 ```
 
 The package separates four concerns:
@@ -122,9 +124,9 @@ The resolver chooses one of four targets before writing:
 | OMP | `.omp/AGENTS.md` | `.omp/skills` | `.omp/rules` | `.omp/agents` | `.omp/contexts` |
 | Antigravity | `.agents/AGENTS.md` | `.agents/skills` (shared with Codex) | `.agents/rules` | `.agents/agents` | `.agents/contexts` |
 
-Lean and full selection depend on the target. OMP lean includes skills, steering, and agents. OMP full adds rules and contexts. Claude Code and Codex keep their supported hook components. OMP Markdown is guidance only. The project never describes or installs it as an executable native hook.
+Lean and full selection depend on the target. OMP lean includes skills, steering, and agents. OMP full adds rules and contexts. Antigravity lean includes skills and steering. Antigravity full adds agents, rules, and contexts. Claude Code and Codex keep their supported hook components. OMP and Antigravity Markdown is guidance only. The project never describes or installs it as an executable native hook.
 
-All SDD skills are manual-only and use progressive loading. The user invokes a skill with `/<name>` in Claude Code, `$<name>` in Codex, and `/skill:<name>` in OMP. Claude rules have native `paths`. OMP rules use bounded metadata plus `globs` and `alwaysApply: false`. Codex uses compact guidance pointers.
+All SDD skills are manual-only and use progressive loading. The user invokes a skill with `/<name>` in Claude Code and Antigravity, `$<name>` in Codex, and `/skill:<name>` in OMP. Claude rules have native `paths`. OMP rules use bounded metadata plus `globs` and `alwaysApply: false`. Antigravity rules use `trigger: glob`. Codex uses compact guidance pointers.
 
 ### Managed ownership
 
@@ -137,6 +139,7 @@ All SDD skills are manual-only and use progressive loading. The user invokes a s
 - Claude gets native skill `model`/`effort` overrides for the invoked turn. It also gets matching subagent frontmatter. The installer does not create a redundant specialist.
 - Codex gets generated custom agent TOML with per-role `model`/`model_reasoning_effort`. High-level skills may request one advisor. Instructions drive that selection, and it cannot change an inline parent.
 - OMP does high-level work inline on the parent by default. `.omp/agents` advisors are explicit opt-in. They allow one child at most, with no spawn capability, no retry, and no nesting. The installer generates their model and thinking fields from the resolved role route.
+- Antigravity runs skills inline on the host-selected model. Its generated agents use `model: inherit`, and `--model-roles` does not change them.
 - Implementation, TDD, and simple tasks run inline. They run in parallel only when at least two truly independent slices exist.
 
 This inline-default OMP policy follows real A/B evidence. Automatic high-effort child requests increased the median cost. Static route metadata cannot inspect the active parent model. It cannot guarantee a Codex spawn. Model availability and effort support depend on the host and provider. The installer does not check them.
