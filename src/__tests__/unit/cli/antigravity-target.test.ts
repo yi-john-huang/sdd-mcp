@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { createHash } from 'crypto';
 import { parse as parseYaml } from 'yaml';
 import { AgentManager } from '../../../agents/AgentManager';
 import { ContextManager } from '../../../contexts/ContextManager';
@@ -9,6 +10,7 @@ import { RulesManager } from '../../../rules/RulesManager';
 import { SkillManager } from '../../../skills/SkillManager';
 import { getTargetPolicy, type ComponentType } from '../../../cli/install-target';
 import { installAntigravityTarget } from '../../../cli/tool-support/antigravity-target';
+import { installClaudeCodeTarget } from '../../../cli/tool-support/claude-code';
 import { installCodexTarget } from '../../../cli/tool-support/codex';
 import { renderTargetRule, renderTargetSkill } from '../../../cli/tool-support/target-installer';
 
@@ -24,7 +26,7 @@ describe('native Antigravity target', () => {
     hookLoader: new HookLoader(path.resolve('hooks')),
     steeringSource: path.resolve('steering'),
   };
-  const request = (target: 'antigravity' | 'codex', components: ComponentType[], skills?: string) => {
+  const request = (target: 'antigravity' | 'codex' | 'claude-code', components: ComponentType[], skills?: string) => {
     const paths = { ...getTargetPolicy(target).defaultPaths };
     if (skills) paths.skills = skills;
     return { projectRoot: root, paths, components, sources };
@@ -87,7 +89,6 @@ describe('native Antigravity target', () => {
     await installCodexTarget(request('codex', ['skills']));
     const current = fs.readFileSync(at(SKILL), 'utf8');
     fs.writeFileSync(at(SKILL), 'older release');
-    const { createHash } = await import('crypto');
     editManifest(manifest => {
       manifest.targets.codex.files[SKILL].sha256 = createHash('sha256').update('older release').digest('hex');
     });
@@ -100,7 +101,7 @@ describe('native Antigravity target', () => {
     await installCodexTarget(request('codex', ['skills']));
     fs.writeFileSync(at(SKILL), 'my edit');
     const report = await installAntigravityTarget(request('antigravity', ['skills']));
-    expect(report.conflicts).toEqual([expect.objectContaining({ path: at(SKILL) })]);
+    expect(report.conflicts).toEqual([expect.objectContaining({ path: at(SKILL), reason: 'modified' })]);
     expect(fs.readFileSync(at(SKILL), 'utf8')).toBe('my edit');
   });
 
@@ -111,5 +112,48 @@ describe('native Antigravity target', () => {
     expect(fs.existsSync(at(SKILL))).toBe(true);
     await installAntigravityTarget(request('antigravity', ['skills'], 'other/skills'));
     expect(fs.existsSync(at(SKILL))).toBe(false);
+  });
+
+  it('keeps the other shared owner current after a single-target upgrade', async () => {
+    await installCodexTarget(request('codex', ['skills']));
+    await installAntigravityTarget(request('antigravity', ['skills']));
+    fs.writeFileSync(at(SKILL), 'older release');
+    editManifest(manifest => {
+      const sha256 = createHash('sha256').update('older release').digest('hex');
+      for (const target of ['codex', 'antigravity']) manifest.targets[target].files[SKILL].sha256 = sha256;
+    });
+    await installAntigravityTarget(request('antigravity', ['skills']));
+    await installAntigravityTarget(request('antigravity', ['skills'], 'other/skills'));
+    const report = await installCodexTarget(request('codex', ['skills'], 'third/skills'));
+    expect(report.conflicts).toEqual([]);
+    expect(fs.existsSync(at(SKILL))).toBe(false);
+  });
+
+  it('does not mark a user edit as installer-owned for the other shared owner', async () => {
+    await installCodexTarget(request('codex', ['skills']));
+    await installAntigravityTarget(request('antigravity', ['skills']));
+    fs.writeFileSync(at(SKILL), 'my edit');
+    await installAntigravityTarget(request('antigravity', ['skills']));
+    const report = await installCodexTarget(request('codex', ['skills']));
+    expect(report.conflicts).toEqual([expect.objectContaining({ path: at(SKILL), reason: 'modified' })]);
+    expect(fs.readFileSync(at(SKILL), 'utf8')).toBe('my edit');
+  });
+
+  it.each([
+    ['skills', '.claude/skills', '.claude/skills/sdd-review/SKILL.md'],
+    ['rules', '.claude/rules', '.claude/rules/testing.md'],
+  ] as const)('preserves incompatible Claude Code %s when a path override points at them', async (component, directory, file) => {
+    await installClaudeCodeTarget(request('claude-code', [component]));
+    const original = fs.readFileSync(at(file), 'utf8');
+    const overridden = request('antigravity', [component]);
+    overridden.paths[component] = directory;
+    const report = await installAntigravityTarget(overridden);
+    expect(report.conflicts).toContainEqual(expect.objectContaining({ path: at(file), reason: 'legacy-unmanaged' }));
+    expect(fs.readFileSync(at(file), 'utf8')).toBe(original);
+
+    // Identical files are recorded by both targets; moving away must not delete them.
+    await installAntigravityTarget(request('antigravity', [component]));
+    expect(fs.readFileSync(at(file), 'utf8')).toBe(original);
+    if (component === 'skills') expect(fs.existsSync(at('.claude/skills/sdd-review/REFERENCE.md'))).toBe(true);
   });
 });

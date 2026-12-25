@@ -136,6 +136,12 @@ export const SKILL_AGENT_ROUTES: Readonly<Record<string, AgentRole>> = {
   'sdd-security-check': 'security-auditor',
 };
 
+/**
+ * Codex and Antigravity both read .agents/skills, so their rendered skill files stay
+ * byte-identical and either target may upgrade a file that the other one installed.
+ */
+export const SHARED_SKILL_TARGETS: ReadonlySet<InstallTarget> = new Set(['codex', 'antigravity']);
+
 /** Skills the model may invoke automatically; every other skill is manual-only. */
 export const MODEL_INVOCABLE_SKILLS: ReadonlySet<string> = new Set(['output-clarity-ladder']);
 
@@ -190,7 +196,6 @@ const TARGET_POLICIES: Readonly<Record<InstallTarget, TargetPolicy>> = {
     },
     ignoreEntries: ['.omp/', '.sdd-mcp/', ...JEV_REVIEW_IGNORES],
   },
-  // Codex also reads .agents/skills, so both targets must render identical skill files.
   antigravity: {
     target: 'antigravity',
     defaultPaths: {

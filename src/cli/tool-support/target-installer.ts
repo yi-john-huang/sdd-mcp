@@ -8,6 +8,7 @@ import type { HookLoader } from '../../hooks/HookLoader.js';
 import {
   ROLE_MODEL_ROUTES,
   MODEL_INVOCABLE_SKILLS,
+  SHARED_SKILL_TARGETS,
   SKILL_AGENT_ROUTES,
   type ComponentType,
   type InstallFailure,
@@ -244,9 +245,6 @@ function expandBraces(glob: string): string[] {
 
 /** Roles whose skills offer a once-per-session inline/project-agent choice. */
 const ASK_EXECUTION_ROLES: ReadonlySet<string> = new Set(['reviewer', 'security-auditor']);
-
-/** Both hosts read .agents/skills, so their rendered skill files must stay byte-identical. */
-const SHARED_SKILL_TARGETS: ReadonlySet<InstallTarget> = new Set(['codex', 'antigravity']);
 
 export function renderTargetSkill(target: InstallTarget, skillName: string, source: string, routes: ModelRoutes = ROLE_MODEL_ROUTES): string {
   const role = SKILL_AGENT_ROUTES[skillName];

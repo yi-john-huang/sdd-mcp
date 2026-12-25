@@ -113,7 +113,7 @@ A request whose `ifNoneMatch` equals `fingerprint` returns `cacheStatus: not-mod
 
 ## Target installation architecture
 
-The resolver chooses one of three targets before writing:
+The resolver chooses one of four targets before writing:
 
 | Target | Root | Skills | Rules | Agents | Context references |
 |---|---|---|---|---|---|
