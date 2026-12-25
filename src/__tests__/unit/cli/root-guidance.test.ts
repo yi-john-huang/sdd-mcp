@@ -6,6 +6,7 @@ describe('compact target root guidance', () => {
     ['codex', '$', 2000],
     ['claude-code', '/', 2500],
     ['omp', '/skill:', 2000],
+    ['antigravity', '/', 2000],
   ] as const)('uses native %s invocation and stays within its byte budget', (target, prefix, budget) => {
     const selected = new Set<ComponentType>(['skills', 'steering', 'rules', 'contexts', 'agents', 'hooks']);
     const guidance = buildCompactRootGuidance(
@@ -42,7 +43,7 @@ describe('compact target root guidance', () => {
 
 describe('output-clarity-ladder root guidance line', () => {
   const line = 'The `output-clarity-ladder` skill applies automatically to explanation, summary, and teaching replies; it is the only model-invocable skill.';
-  it.each(['claude-code', 'codex', 'omp'] as const)('adds exactly one line under Workflow for %s', target => {
+  it.each(['claude-code', 'codex', 'omp', 'antigravity'] as const)('adds exactly one line under Workflow for %s', target => {
     const guidance = buildCompactRootGuidance(target, getTargetPolicy(target).defaultPaths, new Set<ComponentType>(['skills']));
     const workflow = guidance.split('## Workflow')[1].split('\n## ')[0];
     expect(workflow.split('\n').filter(l => l === line)).toHaveLength(1);

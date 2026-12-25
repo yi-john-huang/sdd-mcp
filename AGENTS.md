@@ -1,6 +1,6 @@
 # SDD-MCP Project Guidance
 
-This repository develops `sdd-mcp-server`, a spec-driven workflow for Claude Code, Codex, and Oh My Pi (OMP).
+This repository develops `sdd-mcp-server`, a spec-driven workflow for Claude Code, Codex, and Oh My Pi (OMP), plus Antigravity CLI.
 
 ## Workflow
 
@@ -16,7 +16,7 @@ This repository develops `sdd-mcp-server`, a spec-driven workflow for Claude Cod
 - Canonical components: `skills/`, `agents/`, `rules/`, `contexts/`, `hooks/`, `steering/`, `templates/`.
 - Implementation: `src/`; focused tests: `src/__tests__/`.
 - Specifications and project steering: `.spec/specs/` and `.spec/steering/`.
-- Generated native targets are installed under `.claude/`, `.agents/` + `.codex/`, or `.omp/`; do not hand-edit generated files.
+- Generated native targets are installed under `.claude/`, `.agents/` + `.codex/`, `.omp/`, or `.agents/` (Antigravity); do not hand-edit generated files.
 
 ## Model routing
 

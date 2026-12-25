@@ -8,6 +8,7 @@ import type { HookLoader } from '../../hooks/HookLoader.js';
 import {
   ROLE_MODEL_ROUTES,
   MODEL_INVOCABLE_SKILLS,
+  SHARED_SKILL_TARGETS,
   SKILL_AGENT_ROUTES,
   type ComponentType,
   type InstallFailure,
@@ -229,7 +230,17 @@ export function renderTargetRule(target: InstallTarget, fileName: string, source
   if (target === 'omp') {
     return `---\ndescription: SDD ${path.basename(fileName, '.md')} guidance\nglobs:\n${globs.map(glob => `  - ${JSON.stringify(glob)}`).join('\n')}\nalwaysApply: false\n---\n\n${body}\n`;
   }
+  if (target === 'antigravity') {
+    // Antigravity takes one comma-separated string, so brace groups must be expanded.
+    return `---\ntrigger: glob\ndescription: SDD ${path.basename(fileName, '.md')} guidance\nglobs: ${JSON.stringify(globs.flatMap(expandBraces).join(', '))}\n---\n\n${body}\n`;
+  }
   return `${body}\n`;
+}
+
+function expandBraces(glob: string): string[] {
+  const match = glob.match(/^(.*?)\{([^{}]*)\}(.*)$/);
+  if (!match) return [glob];
+  return match[2].split(',').flatMap(option => expandBraces(`${match[1]}${option}${match[3]}`));
 }
 
 /** Roles whose skills offer a once-per-session inline/project-agent choice. */
@@ -249,7 +260,7 @@ export function renderTargetSkill(target: InstallTarget, skillName: string, sour
     execution = askRole
       ? `\nRun inline by default. The project advisor at .omp/agents/${role}.md is explicit opt-in only; ask once per session whether to run inline or use it, reuse the answer, and allow one specialistDepth: 1 handoff without nesting or retry.\n`
       : `\nRun inline by default. The project advisor at .omp/agents/${role}.md is explicit opt-in only; if the user invokes it, allow one specialistDepth: 1 handoff without nesting or retry.\n`;
-  } else if (role && target === 'codex' && routes[role].taskClass === 'advisor') {
+  } else if (role && SHARED_SKILL_TARGETS.has(target) && routes[role].taskClass === 'advisor') {
     execution = askRole ? `\n${askOnce}\n` : '\nExecute inline in the current turn; do not request a custom agent.\n';
   }
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);

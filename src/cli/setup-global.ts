@@ -5,6 +5,8 @@ import * as path from 'path';
 import {
   CliUsageError,
   getTargetPolicy,
+  INSTALL_TARGETS,
+  isInstallTarget,
   type InstallConflict,
   type TargetInstallReport,
   type InstallTarget,
@@ -47,7 +49,6 @@ export interface GlobalTargetReport extends Omit<TargetInstallReport, 'conflicts
   conflicts: Array<InstallConflict | RuntimeInstallConflict>;
 }
 
-const TARGETS: readonly InstallTarget[] = ['claude-code', 'codex', 'omp'];
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
 export class GlobalSetupCLI {
@@ -80,7 +81,7 @@ export class GlobalSetupCLI {
     const target = args[1];
     if (!isInstallTarget(target)) {
       throw new CliUsageError(
-        `Unsupported target "${target}". Choose claude-code, codex, or omp.`,
+        `Unsupported target "${target}". Choose claude-code, codex, omp, or antigravity.`,
       );
     }
     return { target };
@@ -90,7 +91,7 @@ export class GlobalSetupCLI {
     const skills = await new SkillManager(source).listSkills();
     if (skills.length === 0) throw new Error(`No packaged Skills found at ${source}`);
     const reports: GlobalTargetReport[] = [];
-    for (const target of options.target ? [options.target] : TARGETS) {
+    for (const target of options.target ? [options.target] : INSTALL_TARGETS) {
       const report: GlobalTargetReport = { target, installed: [], skipped: [], conflicts: [], failed: [], warnings: [] };
       reports.push(report);
       let destination = this.dependencies.homedir();
@@ -148,7 +149,23 @@ export class GlobalSetupCLI {
     const home = resolveRootPath(configuredHome, configuredHome, 'home directory');
     if (target === 'claude-code') return this.resolveClaudeLocations(home);
     if (target === 'codex') return this.resolveCodexLocations(home);
+    if (target === 'antigravity') return this.resolveAntigravityLocations(home);
     return this.resolveOmpLocations(home);
+  }
+
+  private resolveAntigravityLocations(home: string): GlobalTargetLocations {
+    const root = path.join(home, '.gemini', 'config');
+    const locations: GlobalTargetLocations = {
+      target: 'antigravity',
+      runtimeRoot: root,
+      runtimeConfig: 'mcp_config.json',
+      runtimeStateDirectory: path.join('.sdd-mcp', 'global-runtime'),
+      skillsRoot: root,
+      skillsDirectory: 'skills',
+      skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+    };
+    validateLocations(locations);
+    return locations;
   }
 
   private resolveClaudeLocations(home: string): GlobalTargetLocations {
@@ -350,10 +367,6 @@ function createOmpLocations(root: string): GlobalTargetLocations {
     skillsDirectory: 'skills',
     skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
   };
-}
-
-function isInstallTarget(value: string): value is InstallTarget {
-  return TARGETS.includes(value as InstallTarget);
 }
 
 function resolveRootPath(value: string, home: string, setting: string): string {

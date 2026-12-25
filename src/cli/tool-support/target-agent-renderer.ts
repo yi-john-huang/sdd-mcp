@@ -83,6 +83,31 @@ export function renderOmpAgent(agent: SourceAgent, routes: ModelRoutes = ROLE_MO
   ].join('\n');
 }
 
+/** Antigravity accepts only inherit, flash, or pro as an agent model, so SDD role routes do not apply. */
+export function renderAntigravityAgent(agent: SourceAgent): string {
+  const readOnly = ROLE_MODEL_ROUTES[agent.role].taskClass === 'advisor';
+  const tools = readOnly
+    ? ['read_file']
+    : ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task'];
+  return [
+    '---',
+    `name: ${agent.name}`,
+    `description: ${agent.description}`,
+    'model: inherit',
+    'subagent: true',
+    'mainAgent: false',
+    'tools:',
+    ...tools.map(tool => `  - ${tool}`),
+    '---',
+    '',
+    agent.instructions,
+    '',
+    'Return only: decisions, affected artifacts, verification evidence, and unresolved blockers.',
+    'Do not delegate or spawn another agent. Keep the result at most 2,048 estimated tokens.',
+    '',
+  ].join('\n');
+}
+
 function required(metadata: Map<string, string>, key: string): string {
   const value = metadata.get(key);
   if (!value) throw new Error(`Agent source requires ${key}`);

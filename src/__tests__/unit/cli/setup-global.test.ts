@@ -35,6 +35,7 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     expect(cli.parseArgs(['--target', 'claude-code'])).toEqual({ target: 'claude-code' });
     expect(cli.parseArgs(['--target', 'codex'])).toEqual({ target: 'codex' });
     expect(cli.parseArgs(['--target', 'omp'])).toEqual({ target: 'omp' });
+    expect(cli.parseArgs(['--target', 'antigravity'])).toEqual({ target: 'antigravity' });
   });
 
   it.each([
@@ -119,6 +120,33 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       runtimeRoot: path.join(home, '.codex'),
       skillsRoot: path.join(home, '.agents'),
     });
+  });
+
+  it('uses the shared Antigravity configuration directory', async () => {
+    const root = path.join(home, '.gemini', 'config');
+    await expect(cli.resolveLocations('antigravity')).resolves.toEqual<GlobalTargetLocations>({
+      target: 'antigravity',
+      runtimeRoot: root,
+      runtimeConfig: 'mcp_config.json',
+      runtimeStateDirectory: path.join('.sdd-mcp', 'global-runtime'),
+      skillsRoot: root,
+      skillsDirectory: 'skills',
+      skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+    });
+    expect(runOmpConfigPath).not.toHaveBeenCalled();
+  });
+
+  it('registers over the empty mcp_config.json that Antigravity creates on first run', async () => {
+    const config = path.join(home, '.gemini/config/mcp_config.json');
+    fs.mkdirSync(path.dirname(config), { recursive: true });
+    fs.writeFileSync(config, '');
+    const [report] = await cli.run({ target: 'antigravity' });
+    expect(report.failed).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(config, 'utf8'))).toEqual({
+      mcpServers: { 'sdd-mcp': { command: 'npx', args: ['-y', `sdd-mcp-server@${PACKAGE_VERSION}`], timeoutSeconds: 660 } },
+    });
+    const [rerun] = await cli.run({ target: 'antigravity' });
+    expect(rerun).toMatchObject({ installed: [], failed: [], conflicts: [] });
   });
 
   it.each([
@@ -295,9 +323,9 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     fs.writeFileSync(settings, '{ personal malformed settings');
     fs.writeFileSync(path.join(home, '.claude.json'), '{\n// retained comment\n"user":true\n}\n');
     const reports = await cli.run({});
-    expect(reports.map(report => report.target)).toEqual(['claude-code', 'codex', 'omp']);
+    expect(reports.map(report => report.target)).toEqual(['claude-code', 'codex', 'omp', 'antigravity']);
     expect(reports.every(report => report.failed.length === 0 && report.conflicts.length === 0)).toBe(true);
-    for (const target of ['claude-code', 'codex', 'omp'] as const) {
+    for (const target of ['claude-code', 'codex', 'omp', 'antigravity'] as const) {
       const locations = await cli.resolveLocations(target);
       const config = fs.readFileSync(path.join(locations.runtimeRoot, locations.runtimeConfig), 'utf8');
       const parsed = target === 'codex' ? parseToml(config) : parseJsonc(config);
@@ -320,7 +348,7 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     expect(fs.readFileSync(path.join(home, '.agents/skills/sdd-requirements/agents/openai.yaml'), 'utf8')).toContain('allow_implicit_invocation: false');
   });
 
-  it.each(['claude-code', 'codex', 'omp'] as const)('writes output-clarity-ladder to the personal %s skill directory', async target => {
+  it.each(['claude-code', 'codex', 'omp', 'antigravity'] as const)('writes output-clarity-ladder to the personal %s skill directory', async target => {
     const reports = await cli.run({ target });
     expect(reports[0].failed).toEqual([]);
     const locations = await cli.resolveLocations(target);

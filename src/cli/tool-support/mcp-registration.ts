@@ -41,8 +41,11 @@ export interface RuntimeRegistrationResult {
 const SERVER_NAME = 'sdd-mcp' as const;
 const COMMAND = 'npx';
 const ARGS = ['-y', `sdd-mcp-server@${PACKAGE_VERSION}`] as const;
-/** Codex abandons a tool call after 60 s by default; the longest evidence command plus one minute keeps record actions intact. */
-const CODEX_TOOL_TIMEOUT_SEC = MAX_EVIDENCE_TIMEOUT_MS / 1000 + 60;
+/**
+ * Codex abandons a tool call after 60 s by default and Antigravity after 180 s; the longest
+ * evidence command plus one minute keeps record actions intact.
+ */
+const TOOL_TIMEOUT_SEC = MAX_EVIDENCE_TIMEOUT_MS / 1000 + 60;
 const START_MARKER = '# >>> sdd-mcp managed runtime';
 export async function installRuntimeRegistration(
   projectRoot: string,
@@ -172,15 +175,27 @@ function uniqueJsoncProperty(node: JsoncNode | undefined, key: string, context: 
   return matches[0]?.children?.[1];
 }
 
-function prepareJsonc(prior: Buffer | null, target: 'claude-code' | 'omp', configPath: string, previous?: RuntimeRegistrationRecord) {
+/** Antigravity creates mcp_config.json as an empty file on first run; other hosts never do. */
+function jsoncSource(prior: Buffer | null, target: InstallTarget): string {
   const source = prior?.toString('utf8') ?? '{}\n';
+  return target === 'antigravity' && source.trim() === '' ? '{}\n' : source;
+}
+
+function jsoncServerEntry(target: InstallTarget): Record<string, unknown> {
+  return target === 'antigravity'
+    ? { command: COMMAND, args: [...ARGS], timeoutSeconds: TOOL_TIMEOUT_SEC }
+    : { type: 'stdio', command: COMMAND, args: [...ARGS] };
+}
+
+function prepareJsonc(prior: Buffer | null, target: Exclude<InstallTarget, 'codex'>, configPath: string, previous?: RuntimeRegistrationRecord) {
+  const source = jsoncSource(prior, target);
   const errors: ParseError[] = [];
   const parsed = parseJsonc(source, errors, { allowTrailingComma: true }) as Record<string, unknown> | undefined;
   if (errors.length || !parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Malformed JSONC runtime config');
   const tree = parseTree(source, [], { allowTrailingComma: true });
   const serversNode = uniqueJsoncProperty(tree, 'mcpServers', 'root');
   uniqueJsoncProperty(serversNode, SERVER_NAME, 'mcpServers');
-  const desired = { type: 'stdio', command: COMMAND, args: [...ARGS] };
+  const desired = jsoncServerEntry(target);
   const servers = parsed.mcpServers;
   if (
     servers !== undefined
@@ -239,10 +254,10 @@ function prepareCodex(prior: Buffer | null, configPath: string, previous?: Runti
     required: true,
     default_tools_approval_mode: 'auto',
     startup_timeout_sec: 30,
-    tool_timeout_sec: CODEX_TOOL_TIMEOUT_SEC,
+    tool_timeout_sec: TOOL_TIMEOUT_SEC,
   };
   const existing = ((parsed.mcp_servers as Record<string, unknown> | undefined) ?? {})[SERVER_NAME];
-  const block = `${START_MARKER}\n[mcp_servers.'sdd-mcp']\ncommand = "npx"\nargs = ["-y", "sdd-mcp-server@${PACKAGE_VERSION}"]\nrequired = true\ndefault_tools_approval_mode = "auto"\nstartup_timeout_sec = 30\ntool_timeout_sec = ${CODEX_TOOL_TIMEOUT_SEC}\n${END_MARKER}\n`;
+  const block = `${START_MARKER}\n[mcp_servers.'sdd-mcp']\ncommand = "npx"\nargs = ["-y", "sdd-mcp-server@${PACKAGE_VERSION}"]\nrequired = true\ndefault_tools_approval_mode = "auto"\nstartup_timeout_sec = 30\ntool_timeout_sec = ${TOOL_TIMEOUT_SEC}\n${END_MARKER}\n`;
   if (starts.length === 0) {
     if (existing !== undefined) {
       throw new RuntimeRegistrationConflictError(configPath, 'unmanaged-entry');

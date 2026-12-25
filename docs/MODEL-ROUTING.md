@@ -13,6 +13,8 @@ This guide describes v4 execution routes for Claude Code, Codex, and Oh My Pi (O
 
 OMP does **not** automatically delegate high-level work. When a user invokes an SDD skill, the installed `.omp/extensions/sdd-skill-routing.js` selects the configured route in the parent session. At agent end, it restores the prior model and thinking. Explicit advisor delegation stays opt-in.
 
+Antigravity CLI is not in this table, because it has no SDD model route. Skills run inline on the host-selected model, and generated `.agents/agents` use `model: inherit`. `--model-roles` does not change Antigravity.
+
 ## Role routing
 
 `ROLE_MODEL_ROUTES` owns the defaults. `--model-roles` overrides selected roles at install time:
@@ -96,7 +98,7 @@ Installation emits the canonical selector. It does not run OMP or resolve an aut
 
 ## What happens when a skill runs
 
-1. The user manually invokes the host-native command: `/<name>` in Claude Code, `$<name>` in Codex, or `/skill:<name>` in OMP.
+1. The user manually invokes the host-native command: `/<name>` in Claude Code, `$<name>` in Codex, `/skill:<name>` in OMP, or `/<name>` in Antigravity.
 2. The skill determines its execution class from the central route policy.
 3. Claude runs in the current turn with its installed skill model and effort overrides.
 4. Codex runs inline by default. Review and security checks may use one custom agent with the generated role's model and reasoning effort. The user must choose it once per session first. This does not switch the Codex parent.
@@ -109,7 +111,7 @@ The repository cannot force a model switch when Codex or an unavailable OMP rout
 
 ## Execution mode and reporting
 
-SDD "advisors" are project subagents under `.claude/agents`, `.codex/agents`, or `.omp/agents`. They are separate from the Claude Code `/advisor` tool. That tool pairs the main model with a stronger server-side model.
+SDD "advisors" are project subagents under `.claude/agents`, `.codex/agents`, `.omp/agents`, or `.agents/agents`. They are separate from the Claude Code `/advisor` tool. That tool pairs the main model with a stronger server-side model.
 
 | Skill | Asks inline vs. project agent? |
 |---|---|
