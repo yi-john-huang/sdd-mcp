@@ -56,13 +56,12 @@ describe('target-aware documentation consistency', () => {
     const deployment = read('DEPLOYMENT.md');
     expect(deployment).toContain('npm run lint:baseline');
     expect(deployment).toMatch(/npm run typecheck[\s\S]*npm run lint[\s\S]*npm test/);
-    // The release bump moves Unreleased notes under the new version, so check both sections.
+    // These notes shipped in 6.1.0; pin that section so later releases do not move the check.
     const sections = read('CHANGELOG.md').split(/\n## \[/).slice(1);
     expect(sections[0]).toMatch(/^Unreleased\]/);
-    const version = JSON.parse(read('package.json')).version as string;
-    const pending = [sections[0], sections.find((s) => s.startsWith(`${version}]`)) ?? ''].join('\n');
+    const release = sections.find((s) => s.startsWith('6.1.0]')) ?? '';
     for (const term of ['RedSetupFailure', 'verifyCommand', 'drift', 'sdd-correct', 'lint ratchet', 'schema version 5', '17 tools', 'Rollback']) {
-      expect(pending).toContain(term);
+      expect(release).toContain(term);
     }
     const readme = read('README.md');
     expect(readme).toContain('sdd-correct');

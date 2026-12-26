@@ -5,7 +5,7 @@
 
 A Model Context Protocol server and target-native installer for governed Spec-Driven Development (SDD) in Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI.
 
-> **v6.0.0** — Task evidence is now verified. The server runs each RED, GREEN, and completion test command from `run.argv` and records the exit code it observes, so an agent cannot type a passing result. This is a breaking default: set `SDD_EVIDENCE_MODE=self-reported` to keep the 5.5.0 behavior. Optional JEV advisory checks (from 5.5.0) can judge RED validity from the recorded output. Claude Code requires 2.1.284+ for the pinned 5.5 model defaults.
+> **v6.2.0** — Antigravity CLI is now a native install target: use `--target antigravity`. You can also let a named reviewer agent approve a phase (`approval.mode: delegated-reviewer`). This is off by default, and the test-case checkpoint always stays human. Upgrading from 5.x? Since 6.0.0, the server runs each test command itself and records the result. To keep the old behavior, set `SDD_EVIDENCE_MODE=self-reported`.
 
 ## Why sdd-mcp?
 
