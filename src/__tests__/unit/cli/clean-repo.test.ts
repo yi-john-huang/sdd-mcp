@@ -254,9 +254,13 @@ describe('clean-repo', () => {
     expect(fs.readdirSync(root).sort()).toEqual(['.claude', '.gitignore', '.spec', 'src']);
     expect(fs.readdirSync(at('.claude'))).toEqual(['settings.local.json']);
     expect(read('.gitignore')).toBe([
-      'node_modules/', '', '# BEGIN sdd-mcp generated agent files', '.spec/reviews/',
+      'node_modules/', '', '# BEGIN sdd-mcp generated agent files', '.claude/', '.spec/reviews/',
       '.spec/specs/*/review/jev-review-*', '# END sdd-mcp generated agent files', '',
     ].join('\n'));
+    expect(applied.edited).toContainEqual({
+      path: '.gitignore',
+      detail: 'removed per-repository install directories from the sdd-mcp block (kept .claude/ for surviving files)',
+    });
 
     const rerun = await apply();
     expect(rerun).toMatchObject({ deleted: [], edited: [], preserved: [], prunedDirectories: [], failed: [] });
@@ -684,15 +688,29 @@ describe('clean-repo', () => {
 
     it.each([
       ['a versioned npx package', { command: 'npx', args: ['sdd-mcp-server@5.0.0'] }],
-      ['npx.cmd', { command: 'C:\\node\\npx.cmd', args: ['-y', 'sdd-mcp-server'] }],
+      ['npx.cmd', { command: 'npx.cmd', args: ['-y', 'sdd-mcp-server'] }],
       ['a cmd wrapper', { command: 'cmd', args: ['/c', 'npx', '-y', 'sdd-mcp-server@latest'] }],
-      ['sdd-entry.js', { command: 'node', args: ['/opt/sdd/sdd-entry.js'] }],
-      ['mcp-server.js', { command: 'node', args: ['./mcp-server.js'] }],
-      ['the package binary', { command: '/usr/bin/sdd-mcp-server' }],
+      ['the bare package binary', { command: 'sdd-mcp-server' }],
     ])('recognizes %s and deletes a config that becomes trivial', async (_case, entry) => {
       put(config, JSON.stringify({ mcpServers: { 'sdd-mcp': entry } }));
       expect((await apply()).deleted).toEqual([config]);
       expect(exists(config)).toBe(false);
+    });
+
+    it.each([
+      ['a custom mcp-server.js path via node', { command: 'node', args: ['/home/me/work/other/mcp-server.js'] }],
+      ['a custom mcp-server.js executable', { command: '/home/me/work/other/mcp-server.js' }],
+      ['a local sdd-entry.js path via node', { command: 'node', args: ['/opt/sdd/sdd-entry.js'] }],
+      ['an explicit binary path', { command: '/usr/bin/sdd-mcp-server' }],
+      ['a custom npx launcher path', { command: './tools/npx', args: ['-y', 'sdd-mcp-server'] }],
+      ['a custom cmd launcher path', { command: './tools/cmd', args: ['/c', 'npx', '-y', 'sdd-mcp-server'] }],
+      ['a Windows npx path', { command: 'C:\\node\\npx.cmd', args: ['-y', 'sdd-mcp-server'] }],
+      ['a custom package dist-tag', { command: 'npx', args: ['-y', 'sdd-mcp-server@custom-build'] }],
+    ])('preserves manifest-less %s', async (_case, entry) => {
+      const content = JSON.stringify({ mcpServers: { 'sdd-mcp': entry } });
+      put(config, content);
+      expect(reasonFor(await apply(), config)).toContain('does not run sdd-mcp-server');
+      expect(read(config)).toBe(content);
     });
 
     it('keeps an otherwise empty config that holds a comment', async () => {
@@ -882,6 +900,7 @@ describe('clean-repo', () => {
       ['a region with another command', block.replace('"npx"', '"private"').replace('sdd-mcp-server@6.2.0', 'x'), 'modified'],
       ['trailing --yes', block.replace('["-y", "sdd-mcp-server@6.2.0"]', '["-y", "sdd-mcp-server", "--yes"]'), 'modified'],
       ['repeated -y', block.replace('["-y", "sdd-mcp-server@6.2.0"]', '["-y", "-y", "sdd-mcp-server"]'), 'modified'],
+      ['a custom package dist-tag', block.replace('sdd-mcp-server@6.2.0', 'sdd-mcp-server@custom-build'), 'modified'],
       ['settings that depend on the entry', `${block}[mcp_servers.sdd-mcp.env]\nA = "b"\n`, 'depend on'],
       ['bare keys that continue the entry', `${block}startup_timeout_sec = 5\n`, 'depend on'],
     ])('preserves %s byte for byte', async (_case, content, reason) => {
@@ -982,6 +1001,193 @@ describe('clean-repo', () => {
       put('.gitignore', 'dist/\n\n# BEGIN sdd-mcp generated agent files\n.claude/\n.sdd-mcp/\n# END sdd-mcp generated agent files\n');
       await apply();
       expect(read('.gitignore')).toBe('dist/\n');
+    });
+
+    it('keeps directory ignores while local files, backups, or modified files survive, then removes them once gone', async () => {
+      put('.gitignore', IGNORE_BLOCK);
+      put('.claude/settings.local.json', '{}');
+      put('.sdd-mcp/backups/2026/old.md', 'backup');
+      put('.omp/skills/a/SKILL.md', 'user edited');
+      writeManifest({ '.omp/skills/a/SKILL.md': { sha256: sha('owned'), component: 'skills' } });
+
+      const first = await apply();
+      expect(first.edited).toContainEqual({
+        path: '.gitignore',
+        detail: 'removed per-repository install directories from the sdd-mcp block (kept .claude/, .omp/, .sdd-mcp/ for surviving files)',
+      });
+      execFileSync('git', ['init', '-q'], { cwd: root });
+      const ignored = (file: string): boolean => {
+        try {
+          execFileSync('git', ['check-ignore', '-q', file], { cwd: root });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      expect(ignored('.claude/settings.local.json')).toBe(true);
+      expect(ignored('.sdd-mcp/backups/2026/old.md')).toBe(true);
+      expect(ignored('.omp/skills/a/SKILL.md')).toBe(true);
+      expect(ignored('.agents/skills/x')).toBe(false);
+      expect(ignored('.codex/config.toml')).toBe(false);
+
+      fs.rmSync(at('.claude'), { recursive: true, force: true });
+      fs.rmSync(at('.sdd-mcp/backups'), { recursive: true, force: true });
+      fs.rmSync(at('.omp'), { recursive: true, force: true });
+      await apply();
+      expect(read('.gitignore')).toBe([
+        '# BEGIN sdd-mcp generated agent files', '.spec/reviews/',
+        '.spec/specs/*/review/jev-review-*', '# END sdd-mcp generated agent files', '',
+      ].join('\n'));
+      expect(ignored('.claude/settings.local.json')).toBe(false);
+      expect(ignored('.spec/reviews/jev-review-security-a.json')).toBe(true);
+    });
+
+    it('keeps unanchored directory ignores for nested surviving directories while dropping anchored rules', async () => {
+      put('.gitignore', IGNORE_BLOCK);
+      put('packages/demo/.claude/settings.local.json', '{}');
+      put('packages/demo/.omp/mcp.json', '{}');
+      put('packages/demo/.sdd-mcp/notes.txt', 'keep');
+      put('packages/demo/.codex/config.toml', 'model = "gpt"');
+
+      const report = await apply();
+      expect(report.edited).toContainEqual({
+        path: '.gitignore',
+        detail: 'removed per-repository install directories from the sdd-mcp block (kept .claude/, .omp/, .sdd-mcp/ for surviving files)',
+      });
+      execFileSync('git', ['init', '-q'], { cwd: root });
+      const ignored = (file: string): boolean => {
+        try {
+          execFileSync('git', ['check-ignore', '-q', file], { cwd: root });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      expect(ignored('packages/demo/.claude/settings.local.json')).toBe(true);
+      expect(ignored('packages/demo/.omp/mcp.json')).toBe(true);
+      expect(ignored('packages/demo/.sdd-mcp/notes.txt')).toBe(true);
+      expect(ignored('.agents/skills/x')).toBe(false);
+      expect(ignored('.codex/config.toml')).toBe(false);
+      expect(ignored('packages/demo/.codex/config.toml')).toBe(false);
+    });
+
+    it('keeps directory ignores and finishes the report when readdir throws EACCES', async () => {
+      put('.gitignore', IGNORE_BLOCK);
+      put('.mcp.json', JSON.stringify({ mcpServers: { 'sdd-mcp': SERVER } }));
+      fs.mkdirSync(at('.claude'), { recursive: true });
+      const readdir = fs.promises.readdir.bind(fs.promises);
+      const spy = jest.spyOn(fs.promises, 'readdir').mockImplementation((async (...args: Parameters<typeof readdir>) => {
+        if (String(args[0]) === at('.claude')) {
+          const error = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+          throw error;
+        }
+        return readdir(...args);
+      }) as typeof fs.promises.readdir);
+      try {
+        const report = await apply();
+        expect(report.deleted).toEqual(['.mcp.json']);
+        expect(report.edited).toContainEqual({
+          path: '.gitignore',
+          detail: 'removed per-repository install directories from the sdd-mcp block (kept .agents/, .claude/, .omp/, .sdd-mcp/ for surviving files)',
+        });
+        expect(read('.gitignore')).toContain('.claude/');
+        expect(read('.gitignore')).not.toContain('/.codex/');
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('keeps unanchored ignores for files nested inside managed directories and case-insensitive names', async () => {
+      put('.gitignore', '# BEGIN sdd-mcp generated agent files\n.claude/\n.omp\n.codex/\n# END sdd-mcp generated agent files\n');
+      put('.agents/skills/my-skill/.claude/settings.local.json', '{}');
+      put('packages/demo/.OMP/mcp.json', '{}');
+
+      const report = await apply();
+      expect(report.edited).toContainEqual({
+        path: '.gitignore',
+        detail: 'removed per-repository install directories from the sdd-mcp block (kept .claude/, .omp/ for surviving files)',
+      });
+      execFileSync('git', ['init', '-q'], { cwd: root });
+      const ignored = (file: string): boolean => {
+        try {
+          execFileSync('git', ['-c', 'core.ignorecase=true', 'check-ignore', '-q', file], { cwd: root });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      expect(ignored('.agents/skills/my-skill/.claude/settings.local.json')).toBe(true);
+      expect(ignored('packages/demo/.OMP/mcp.json')).toBe(true);
+      expect(read('.gitignore')).not.toContain('.codex/');
+    });
+
+    it('keeps ignore rules for uppercase root directories when core.ignorecase=true', async () => {
+      put('.gitignore', '# BEGIN sdd-mcp generated agent files\n.claude/\n.agents/\n# END sdd-mcp generated agent files\n');
+      put('.CLAUDE/settings.local.json', '{}');
+
+      await apply();
+      expect(read('.gitignore')).toContain('.claude/');
+      expect(read('.gitignore')).not.toContain('.agents/');
+      execFileSync('git', ['init', '-q'], { cwd: root });
+      expect(() => execFileSync('git', ['-c', 'core.ignorecase=true', 'check-ignore', '-q', '.CLAUDE/settings.local.json'], { cwd: root })).not.toThrow();
+    });
+
+    it('finishes dry-run and apply with a report when .sdd-mcp/backups throws EACCES', async () => {
+      put('.gitignore', IGNORE_BLOCK);
+      put('.mcp.json', JSON.stringify({ mcpServers: { 'sdd-mcp': SERVER } }));
+      fs.mkdirSync(at('.sdd-mcp/backups'), { recursive: true });
+      const readdir = fs.promises.readdir.bind(fs.promises);
+      const spy = jest.spyOn(fs.promises, 'readdir').mockImplementation((async (...args: Parameters<typeof readdir>) => {
+        if (String(args[0]) === at('.sdd-mcp/backups')) {
+          throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+        }
+        return readdir(...args);
+      }) as typeof fs.promises.readdir);
+      try {
+        const planned = await dryRun();
+        expect(planned.failed).toEqual([]);
+        expect(reasonFor(planned, '.sdd-mcp/backups')).toContain('unreadable installer backups');
+        expect(planned.deleted).toEqual(['.mcp.json']);
+        expect(read('.gitignore')).toContain('.sdd-mcp/');
+
+        const applied = await apply();
+        expect(applied.failed).toEqual([]);
+        expect(reasonFor(applied, '.sdd-mcp/backups')).toContain('unreadable installer backups');
+        expect(applied.deleted).toEqual(['.mcp.json']);
+        expect(read('.gitignore')).toContain('.sdd-mcp/');
+        expect(read('.gitignore')).not.toContain('/.codex/');
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('finishes dry-run and apply with a report when .sdd-mcp throws EACCES', async () => {
+      put('.gitignore', IGNORE_BLOCK);
+      put('.mcp.json', JSON.stringify({ mcpServers: { 'sdd-mcp': SERVER } }));
+      fs.mkdirSync(at('.sdd-mcp'), { recursive: true });
+      const readdir = fs.promises.readdir.bind(fs.promises);
+      const spy = jest.spyOn(fs.promises, 'readdir').mockImplementation((async (...args: Parameters<typeof readdir>) => {
+        if (String(args[0]) === at('.sdd-mcp')) {
+          throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+        }
+        return readdir(...args);
+      }) as typeof fs.promises.readdir);
+      try {
+        const planned = await dryRun();
+        expect(planned.failed).toEqual([]);
+        expect(reasonFor(planned, '.sdd-mcp')).toContain('unreadable installer state');
+        expect(planned.deleted).toEqual(['.mcp.json']);
+        expect(read('.gitignore')).toContain('.sdd-mcp/');
+
+        const applied = await apply();
+        expect(applied.failed).toEqual([]);
+        expect(reasonFor(applied, '.sdd-mcp')).toContain('unreadable installer state');
+        expect(applied.deleted).toEqual(['.mcp.json']);
+        expect(read('.gitignore')).toContain('.sdd-mcp/');
+        expect(read('.gitignore')).not.toContain('/.codex/');
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('preserves partial markers and files without a block', async () => {

@@ -7,14 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-27
+
+This release makes the package smaller and installs it once per user. The spec stays on schema version 5, and `.spec/` needs no migration.
+
+### Breaking changes
+- **Setup is user-level only.** `setup-global` installs the runtime entry, 11 Skills, and 5 agents for Claude Code, Codex, OMP, and Antigravity. The commands `install`, `install-skills`, `migrate-kiro`, and `migrate-steering` are gone. Each one exits with status 1 and prints the replacement steps. The `sdd-install-skills` binary is gone too.
+- The package no longer ships `rules/`, `contexts/`, `hooks/`, `templates/`, or the root `steering/` directory, and it writes no `CLAUDE.md` or `AGENTS.md`.
+- **The `tdd-guide` agent and role are retired.** A saved `model-roles.yaml`, or any `--model-roles` file, that still contains `tdd-guide` now makes `setup-global` fail with a usage error before it touches any host. Delete that entry. The `implementer` role covers TDD work.
+- The MCP contract goes from 17 to 12 defined tools. `sdd-quality-check`, `sdd-template-render`, `sdd-validate-design`, `sdd-validate-gap`, and `sdd-steering-custom` are gone.
+- `sdd-jev-check` is registered only when JEV is enabled, so 11 tools are registered by default.
+- The Skills `sdd-steering-custom` and `sdd-test-gen` are gone. `sdd-steering` covers custom steering files, and `simple-task` covers test-only work.
+- The server no longer answers `prompts/list` or `resources/list`. It advertises only the `tools` and `logging` capabilities.
+
+### Migration from 3.x to 6.x
+1. Delete any `tdd-guide` entry from your model roles file.
+2. Run `npx sdd-mcp-server setup-global`. Add `--model-roles <file>`, or save the file as `~/.config/sdd-mcp/model-roles.yaml`.
+3. In each old repository, run `npx sdd-mcp-server clean-repo`. The default is a dry run that changes nothing.
+4. Review the report. Then run `npx sdd-mcp-server clean-repo --apply`.
+5. Reload the host.
+
+`clean-repo` never touches `.spec/`. It keeps the files that you changed. A repository from 3.x has no install manifest, so its generated Skills, rules, and agents need a manual delete. See `docs/INSTALL-GUIDE.md`.
+
+### Added
+- `clean-repo` removes what older repository installs left behind: unchanged managed files, the `sdd-mcp` runtime entries, the `mcp__sdd-mcp__*` permission, the install directories in the `.gitignore` block, and the old `.agent/` symlinks. Other MCP servers and your own settings stay. A second run changes nothing.
+- `setup-global` installs the agents and accepts `--model-roles <file>`. It reads `~/.config/sdd-mcp/model-roles.yaml` when that file exists.
+
 ### Changed
-- Rewrote long sentences and dense paragraphs in `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md`, `docs/WORKFLOW.md`, and `docs/MODEL-ROUTING.md` as short sentences, lists, and tables. No behavior changes.
-- `docs/MODEL-ROUTING.md` no longer calls the execution routes "v4". The routes are the current ones.
-- Updated `docs/INSTALL-GUIDE.md` for 6.2.0. It adds a `Later updates` path for 5.x and 6.x installations, with a `Changes by version` table. It also adds the evidence settings for an update to 6.0.0 or later. Dense paragraphs are now lists and tables.
+- MCP object results are compact JSON. `tools/list` publishes slim schemas. The server still checks every call against the strict schemas.
+- The Skill entrypoints are shorter. Optional detail moved into the `REFERENCE.md` files.
+- Setup backs up and removes unchanged copies of retired Skills that an earlier `setup-global` installed.
+- The installer renderer version is now 6. The install manifest schema version stays 2.
+- The `Dockerfile` and `docker-compose.yml` no longer create, copy, or mount `plugins`, `templates`, or `data` directories.
+- All guides now describe the user-level setup, the `clean-repo` migration, and the stdio-only server. `DEPLOYMENT.md` no longer describes HTTP endpoints, databases, or settings that the server does not have.
+
+### Removed
+- The plugin subsystem, the i18n subsystem and locale files with their four dependencies, the prompt and resource handlers, and services that nothing called.
+- The duplicate root generators `atomicWrite.js`, `documentGenerator.js`, and `specGenerator.js`.
+- The quality-check and template services, with Handlebars, the four AST parser dependencies (`@babel/parser`, `@typescript-eslint/typescript-estree`, `acorn`, and `esprima`), and `@babel/types`.
 
 ### Fixed
 - `docs/WORKFLOW.md` now states that the default allowlist has no shell. A project list in `evidence.allowedCommands` replaces the default list.
 - `docs/WORKFLOW.md` now states that `SDD_JEV_API_KEY` is always removed from the child environment, even when listed in `evidence.passEnv`.
+
+### Performance
+Measured against the last 6.2.0 commit:
+
+| Metric | 6.2.0 | 7.0.0 |
+|---|---:|---:|
+| `tools/list`, JEV off | 11,801 B | 4,506 B |
+| `tools/list`, JEV on | 11,801 B | 6,164 B |
+| All `SKILL.md` files | 36,721 B | 31,558 B |
+| Runtime dependencies | 21 | 11 |
+| ESLint warnings in the baseline | 316 | 99 |
+| Host-visible static bytes, Codex | 3,382 B | 1,431 B |
+| Host-visible static bytes, OMP | 2,497 B | 234 B |
+| Host-visible static bytes, Claude Code | 2,308 B | 234 B |
+
+The 6.2.0 host-visible bytes are from a full project install, and the 7.0.0 bytes are from `setup-global`. The reductions from the v3.5.1 baseline are 82.15% for Codex, 97.08% for OMP, and 99.07% for Claude Code. These are byte counts, not provider token or cost claims.
 
 ## [6.2.0] - 2026-12-26
 

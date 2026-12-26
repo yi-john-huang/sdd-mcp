@@ -1,4 +1,3 @@
-import * as path from 'path';
 import {
   applyEdits,
   createScanner,
@@ -29,11 +28,15 @@ export type CleanupEdit =
   | { kind: 'preserve'; reason: string };
 
 const UNCHANGED: CleanupEdit = { kind: 'unchanged' };
-const GITIGNORE_START = '# BEGIN sdd-mcp generated agent files';
+export const GITIGNORE_START = '# BEGIN sdd-mcp generated agent files';
 const GITIGNORE_END = '# END sdd-mcp generated agent files';
-const PER_REPO_IGNORES: ReadonlySet<string> = new Set(['.claude', '.agents', '.codex', '.omp', '.sdd-mcp']);
+export const PER_REPO_IGNORES: ReadonlySet<string> = new Set(['.claude', '.agents', '.codex', '.omp', '.sdd-mcp']);
+
+export interface SurvivingIgnoreDirectories {
+  root: ReadonlySet<string>;
+  nested: ReadonlySet<string>;
+}
 const SDD_PACKAGE = 'sdd-mcp-server';
-const SDD_ENTRYPOINTS: ReadonlySet<string> = new Set(['sdd-entry.js', 'mcp-server.js']);
 /** Settings, next to `command` and `args`, that an installer wrote, with the values that it wrote. */
 type GeneratedSettings = Readonly<Record<string, (value: unknown) => boolean>>;
 const JSONC_SETTINGS: GeneratedSettings = { type: value => value === 'stdio' };
@@ -129,8 +132,11 @@ export function removeCodexServer(source: string, records: readonly RuntimeRegis
   return next.trim() === '' ? { kind: 'delete', detail } : { kind: 'edit', next, detail };
 }
 
-/** Drop the per-repository install directories from the SDD ignore block; keep review sidecars and user lines. */
-export function cleanGitignoreBlock(source: string): CleanupEdit {
+/** Drop unused per-repository install directories from the SDD ignore block; keep surviving dirs, review sidecars, and user lines. */
+export function cleanGitignoreBlock(
+  source: string,
+  keep: SurvivingIgnoreDirectories = { root: new Set(), nested: new Set() },
+): CleanupEdit {
   const lines = source.split(/(?<=\n)/);
   const positions = (marker: string): number[] => lines.flatMap((line, index) => line.trim() === marker ? [index] : []);
   const starts = positions(GITIGNORE_START);
@@ -140,11 +146,25 @@ export function cleanGitignoreBlock(source: string): CleanupEdit {
     return { kind: 'preserve', reason: 'partial or repeated sdd-mcp ignore markers' };
   }
   const block = lines.slice(starts[0] + 1, ends[0]);
-  const kept = block.filter(line => !PER_REPO_IGNORES.has(line.trim().replace(/^\//, '').replace(/\/$/, '')));
+  const keptDirs = new Set<string>();
+  const kept = block.filter(line => {
+    const trimmed = line.trim();
+    const anchored = trimmed.startsWith('/');
+    const dir = trimmed.replace(/^\//, '').replace(/\/$/, '').toLowerCase();
+    if (!PER_REPO_IGNORES.has(dir)) return true;
+    if (keep.root.has(dir) || (!anchored && keep.nested.has(dir))) {
+      keptDirs.add(`${dir}/`);
+      return true;
+    }
+    return false;
+  });
   if (kept.some(line => line.trim() !== '')) {
     if (kept.length === block.length) return UNCHANGED;
     const next = [...lines.slice(0, starts[0] + 1), ...kept, ...lines.slice(ends[0])].join('');
-    return { kind: 'edit', next, detail: 'removed per-repository install directories from the sdd-mcp block' };
+    const suffix = keptDirs.size > 0
+      ? ` (kept ${[...keptDirs].sort().join(', ')} for surviving files)`
+      : '';
+    return { kind: 'edit', next, detail: `removed per-repository install directories from the sdd-mcp block${suffix}` };
   }
   const before = lines.slice(0, starts[0]);
   const after = lines.slice(ends[0] + 1);
@@ -263,20 +283,24 @@ function describeDifference(value: unknown, settings: GeneratedSettings): string
   return custom.length > 0 ? `was modified: ${custom.join(', ')}` : undefined;
 }
 
-/** Recognize the exact commands that start this server: its binary, an SDD entry script, or npx with the package. */
+/** Recognize the exact historical commands that an installer wrote: bare binary or bare npx with the package. */
 function startsSddServer(tokens: readonly string[]): boolean {
-  const names = tokens.map(token => path.posix.basename(token.replaceAll('\\', '/')).replace(/\.(?:cmd|exe)$/i, ''));
-  if (names[0] === 'cmd' && tokens[1]?.toLowerCase() === '/c') return startsSddServer(tokens.slice(2));
-  if (names[0] === 'node') return tokens.length === 2 && SDD_ENTRYPOINTS.has(names[1]);
-  if (names[0] !== 'npx') return tokens.length === 1 && (names[0] === SDD_PACKAGE || SDD_ENTRYPOINTS.has(names[0]));
+  const command = bareCommand(tokens[0]);
+  if (command === 'cmd' && tokens[1]?.toLowerCase() === '/c') return startsSddServer(tokens.slice(2));
+  if (command !== 'npx') return tokens.length === 1 && command === SDD_PACKAGE;
   const afterNpx = tokens.slice(1);
   const rest = afterNpx[0] === '-y' || afterNpx[0] === '--yes' ? afterNpx.slice(1) : afterNpx;
   if (/^(?:--package=|-p=)/.test(rest[0] ?? '')) return rest.length === 2 && isPackageSpec(rest[0].replace(/^[^=]*=/, '')) && rest[1] === SDD_PACKAGE;
   return rest.length === 1 && isPackageSpec(rest[0]);
 }
 
+function bareCommand(token: string | undefined): string | undefined {
+  if (!token || token.includes('/') || token.includes('\\')) return undefined;
+  return token.replace(/\.(?:cmd|exe)$/i, '').toLowerCase();
+}
+
 function isPackageSpec(token: string): boolean {
-  return /^sdd-mcp-server(?:@[^\s/]+)?$/.test(token);
+  return /^sdd-mcp-server(?:@(?:latest|\d+\.\d+\.\d+))?$/.test(token);
 }
 
 function serverEntry(config: Record<string, unknown>): unknown {

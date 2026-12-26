@@ -114,6 +114,8 @@ export function applyVersion({ root, from, released, to, date }) {
       text.replace(/PACKAGE_VERSION = '[^']*'/, `PACKAGE_VERSION = '${to}'`)),
     '.spec/steering/tech.md': (file) => updateText(file, (text) =>
       text.replace(/^- Current version: `[^`]*`/m, `- Current version: \`${to}\``)),
+    'ARCHITECTURE.md': (file) => updateText(file, (text) =>
+      text.replace(/^\*\*Version\*\*: [^\n]*$/m, `**Version**: ${to}`)),
     'README.md': (file) => updateText(file, pin),
     'docs/INSTALL-GUIDE.md': (file) => updateText(file, pin),
     'CHANGELOG.md': (file) => {

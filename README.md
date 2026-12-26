@@ -3,9 +3,9 @@
 [![npm version](https://badge.fury.io/js/sdd-mcp-server.svg)](https://www.npmjs.com/package/sdd-mcp-server)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-blue.svg)](https://modelcontextprotocol.io)
 
-A Model Context Protocol server and target-native installer for governed Spec-Driven Development (SDD) in Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI.
+A Model Context Protocol server and user-level installer for governed Spec-Driven Development (SDD) in Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI.
 
-> **v6.2.0** — Antigravity CLI is now a native install target: use `--target antigravity`. You can also let a named reviewer agent approve a phase (`approval.mode: delegated-reviewer`). This is off by default, and the test-case checkpoint always stays human. Upgrading from 5.x? Since 6.0.0, the server runs each test command itself and records the result. To keep the old behavior, set `SDD_EVIDENCE_MODE=self-reported`.
+> **v7.0.0** — sdd-mcp now installs once per user. `setup-global` installs the runtime, Skills, and agents for each host. The per-repository `install` command is gone. Does a repository still hold files from a 3.x to 6.x install? Preview the cleanup with `clean-repo`. See [Upgrade from 3.x to 6.x](#upgrade-from-3x-to-6x).
 
 ## Why sdd-mcp?
 
@@ -70,7 +70,7 @@ This table uses each project's own README as of October 2026. Check the linked p
 | Approval record | Revision and hash in `spec.json` | Not described as a stored record | No approval record in the core workflow |
 | Artifacts | `requirements.md`, `design.md`, `tasks.md` per feature | Design document and implementation plan | `proposal.md`, delta specs, `design.md`, `tasks.md` per change, then archive |
 | Implementation method | Test-first tasks with recorded RED and GREEN evidence | TDD, git worktrees, subagent per task with review | `/opsx:apply` works through tasks |
-| Extra moving parts | MCP server plus installed Skills | Plugin or skill install | CLI plus generated commands |
+| Extra moving parts | MCP server plus user-level Skills and agents | Plugin or skill install | CLI plus generated commands |
 | License | MIT | MIT | MIT |
 
 ### Trade-offs
@@ -83,94 +83,56 @@ This table uses each project's own README as of October 2026. Check the linked p
 
 A short rule: choose sdd-mcp when a missed approval costs more than the extra steps. Choose a lighter tool when speed of iteration matters more than proof of approval.
 
-## One-time personal setup
+## Setup
 
-Install the runtime and manual Skills for Claude Code, Codex, OMP, and Antigravity CLI once per local user/profile, from any directory:
+Install the runtime, Skills, and agents once per local user or profile. Run the command from any directory:
 
 ```bash
 npx -y sdd-mcp-server@latest setup-global
-# Optional: configure only one host
+
+# Optional: set up only one host (claude-code, codex, omp, or antigravity)
 npx -y sdd-mcp-server@latest setup-global --target codex
 
 # Equivalent POSIX wrapper from a source checkout
 ./bootstrap.sh
 ```
 
-The wrapper requires Node.js/npm (`npx`), not `sudo` or a global npm install. `SDD_MCP_PACKAGE` can select a version or an explicit npm file spec, for example `SDD_MCP_PACKAGE=file:/absolute/package.tgz ./bootstrap.sh`. For a local archive without the wrapper, use `npx -y file:/absolute/package.tgz setup-global`; npm 11.12.1 treats a bare absolute archive path as an executable instead.
+Then reload the host and accept its normal trust and permission prompts. No repository needs its own install.
 
-| Host | Personal runtime configuration | Personal Skills |
-|---|---|---|
-| Claude Code | `~/.claude.json`; with nonempty `CLAUDE_CONFIG_DIR`: `<CLAUDE_CONFIG_DIR>/.claude.json` | `~/.claude/skills/` or `<CLAUDE_CONFIG_DIR>/skills/` |
-| Codex | `~/.codex/config.toml` or `<CODEX_HOME>/config.toml` | `~/.agents/skills/` (not relocated by `CODEX_HOME`) |
-| OMP | `<omp config path>/mcp.json` | `<omp config path>/skills/` |
-| Antigravity CLI | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` |
+Setup needs Node.js 18 or newer and npm (`npx`). It needs neither `sudo` nor a global npm install. The wrapper also accepts a version or a file spec, for example `SDD_MCP_PACKAGE=file:/absolute/package.tgz ./bootstrap.sh`.
 
-OMP defaults to `~/.omp/agent`; named profiles need their own setup. [The installation guide](docs/INSTALL-GUIDE.md#one-time-personal-setup) details discovery, environment fallback, separate ownership stores, and safe upgrades.
+| Host | Runtime configuration | Skills | Agents |
+|---|---|---|---|
+| Claude Code | `~/.claude.json` | `~/.claude/skills/` | `~/.claude/agents/` |
+| Codex | `~/.codex/config.toml` | `~/.agents/skills/` | `~/.codex/agents/` |
+| OMP | `~/.omp/agent/mcp.json` | `~/.omp/agent/skills/` | `~/.omp/agent/agents/` |
+| Antigravity CLI | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` | `~/.gemini/config/agents/` |
 
-Global setup changes **no Claude permission file** and installs no root guidance, agents, rules, hooks, steering, or repository files. These are local-machine assets, not Claude cloud/Cowork Skills. Reload the host and accept its normal trust/permission prompts.
+- `CLAUDE_CONFIG_DIR` and `CODEX_HOME` move the Claude Code and Codex paths. `CODEX_HOME` does not move `~/.agents/skills/`.
+- OMP uses the directory that `omp config path` prints. Each named profile needs its own setup.
+- OMP also gets `extensions/sdd-skill-routing.js`, which selects the model for each invoked Skill.
 
-Run the check from a directory that is not this package checkout and has no shadowing project registration. Verify with one of these commands:
+Setup installs 11 Skills and 5 agents (`planner`, `architect`, `reviewer`, `security-auditor`, `implementer`) for each host. It changes no permission file, writes nothing into a repository, and creates no `CLAUDE.md` or `AGENTS.md`. The Skills and agents belong to the local machine. Claude cloud and Cowork sessions do not read them.
+
+Run setup again to upgrade. It updates the files that it owns, keeps the files that you changed, and reports those as conflicts.
+
+### Check the connection
+
+Run the check from a directory that is not this source checkout:
 
 - Claude Code: `claude mcp get sdd-mcp`
 - Codex: `codex mcp get sdd-mcp`
 - OMP: `/mcp test sdd-mcp`
 - Antigravity: `agy mcp list` (shows the entry; it does not connect)
 
-Two local conditions make that check fail even after a successful `setup-global`:
+Two local conditions make the check fail even after a successful setup:
 
-- A project `install` in this checkout writes `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json`. Those same-name entries hide the personal runtime. Remove only the project's `sdd-mcp` entry; setup does not do that.
-- While the host's working directory is this checkout, the pinned `npx -y sdd-mcp-server@<version>` command exits with `sh: sdd-mcp-server: command not found` before the handshake. npm resolves the package name to this tree, and `npm install` does not put this package's own bin on `PATH`. After `npm install && npm run build`, link it once:
+- **An old project entry wins.** A `sdd-mcp` entry in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json` hides the user-level runtime. Run `clean-repo` in that repository.
+- **The host runs inside this source checkout.** npm resolves `sdd-mcp-server` to the local tree and exits with `sh: sdd-mcp-server: command not found`. See [the fix in the installation guide](docs/INSTALL-GUIDE.md#check-the-connection).
 
-```bash
-mkdir -p node_modules/.bin
-printf '%s\n' '#!/bin/sh' 'cd "$(dirname "$0")/../.." && exec node ./sdd-entry.js "$@"' > node_modules/.bin/sdd-mcp-server
-chmod +x node_modules/.bin/sdd-mcp-server
-```
+### Configure models and efforts
 
-Reload the host after that link. Any other project directory can use the published command without it. An older user server named `sdd` is not this entry; remove it with `claude mcp remove sdd -s user` if Claude reports `ENOENT` for a bare `sdd-mcp-server` executable.
-
-Existing project-scoped `sdd-mcp` entries still take precedence; remove only that project entry yourself if you want the personal runtime. Skill precedence is separate and host-specific. Global setup never scans or migrates repositories.
-
-The repository installer below remains an **optional team/project-scoped alternative**, not a required follow-up. Do not run it in this checkout when the goal is personal scope.
-
-## New project installation
-
-Use this path when the repository has never had sdd-mcp-generated guidance. The `npx` commands below run from the **destination project's root**, not from this `sdd-mcp-server` source checkout. Running them here, or running the local `install` entrypoint here, registers a project server that hides personal setup.
-
-1. Open a terminal at the project root.
-2. Choose the host that will execute the workflow.
-3. Install the lean profile for the smallest default guidance surface, or choose `full` when the project needs target-native rules, contexts, and agents.
-
-```bash
-# Recommended explicit lean installation
-npx sdd-mcp-server@6.2.0 install --profile lean --target claude-code
-npx sdd-mcp-server@6.2.0 install --profile lean --target codex
-npx sdd-mcp-server@6.2.0 install --profile lean --target omp
-npx sdd-mcp-server@6.2.0 install --profile lean --target antigravity
-
-# Interactive full installation: choose the host
-npx sdd-mcp-server@6.2.0 install --profile full
-```
-
-Use the local entrypoint only when this checkout itself is the intended project install. It does not repair personal runtime connection. Build once, then install explicitly:
-
-```bash
-npm install
-npm run build
-node ./sdd-entry.js install --profile lean --target omp
-# Or, for interactive full installation:
-node ./sdd-entry.js install --profile full
-```
-
-Do not use `--refresh-generated` for a new project. A normal installation records package ownership in `.sdd-mcp/install-manifest.json` and registers the project runtime. That registration is what a host in this directory will prefer over `setup-global`.
-
-After installation, restart or reload the host and accept its project trust prompt. Then invoke the native requirements Skill with a feature name and goal; the Skill initializes or resumes durable state automatically.
-
-A non-interactive install without `--target` retains the compatibility default, `claude-code`, and prints a notice. `--codex` remains a deprecated Codex-only alias. `--all-tools` installs all four native targets; it does not make Codex artifacts executable by OMP. `--antigravity` is deprecated: it only adds legacy `.agent/` symlinks to the Claude Code files. Use `--target antigravity`.
-
-### Configure SDD models and efforts
-
-Optionally create `models.yaml` in the project root and pass it on each install:
+Setup reads `~/.config/sdd-mcp/model-roles.yaml` when that file exists. To use another file, pass `--model-roles <file>`:
 
 ```yaml
 modelRoles:
@@ -185,18 +147,29 @@ modelRoles:
 ```
 
 ```bash
-npx sdd-mcp-server install --profile full --target claude-code --model-roles models.yaml
-npx sdd-mcp-server install --profile full --target codex --model-roles models.yaml
-npx sdd-mcp-server install --target omp --model-roles models.yaml
+npx -y sdd-mcp-server@latest setup-global                             # uses the default file
+npx -y sdd-mcp-server@latest setup-global --model-roles ./models.yaml # uses this file
 ```
 
-The six SDD roles are `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, and `tdd-guide`. Omitted roles keep the package defaults.
+The five roles are `planner`, `architect`, `reviewer`, `security-auditor`, and `implementer`. A role that you omit keeps the package default. An unknown role stops setup before it touches any host.
 
-- **Claude Code** routes installed skills and subagents by model and effort.
-- **Codex** routes generated custom agents by model and reasoning effort. This cannot change the model of the inline parent.
-- **OMP** routes its generated agents, not host-level `default`/`smol`/`slow`/`plan`/`task`/`advisor` roles.
+Setup does not check that a model is available. `--model-roles` does not change Antigravity. See [Model Routing](docs/MODEL-ROUTING.md) for the selector syntax and the limits of each host.
 
-`--model-roles` reads project YAML. It does not change host configuration, and it does not validate model availability. See [Model Routing](docs/MODEL-ROUTING.md) for selector syntax and host-specific limits.
+## Upgrade from 3.x to 6.x
+
+Earlier releases wrote Skills, rules, agents, and a runtime entry into each repository. Version 7 does not use those files.
+
+1. Install the user-level setup: `npx -y sdd-mcp-server@latest setup-global`. Add `--model-roles <file>` if you used custom models.
+2. In each old repository, preview the cleanup. The default is a dry run that changes nothing:
+
+   ```bash
+   npx -y sdd-mcp-server@latest clean-repo
+   ```
+
+3. Review the report. Then make the changes: `npx -y sdd-mcp-server@latest clean-repo --apply`.
+4. Reload the host.
+
+`clean-repo` deletes only the files that an install wrote and that nobody changed. It keeps your changed files, other MCP servers, and your own settings. It never changes `.spec/`. See the [migration guide](docs/INSTALL-GUIDE.md#upgrade-from-3x-to-6x) for what it checks and for 3.x repositories.
 
 ## Manual workflow invocation
 
@@ -215,52 +188,18 @@ SDD workflow skills are explicit commands and do not activate implicitly from or
 
 Approvals and optional test-case review are explicit questions inside the relevant Skill flow. Status, context, validation, persistence, and progress recording happen internally.
 
-## Profiles and native paths
+## Execution mode
 
-| Component | Claude Code | Codex | Oh My Pi | Antigravity CLI |
-|---|---|---|---|---|
-| Root guidance | `CLAUDE.md` | `AGENTS.md` | `.omp/AGENTS.md` | `.agents/AGENTS.md` |
-| Skills | `.claude/skills/` | `.agents/skills/` | `.omp/skills/` | `.agents/skills/` (shared with Codex) |
-| Agents | `.claude/agents/` | `.codex/agents/` | `.omp/agents/` | `.agents/agents/` |
-| Rules | `.claude/rules/` | `.codex/guidance/rules/` | `.omp/rules/` | `.agents/rules/` |
-| Context references | `.claude/contexts/` | `.codex/guidance/contexts/` | `.omp/contexts/` | `.agents/contexts/` |
-| Steering | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` |
+Every Skill runs inline by default. Some Skills ask once per session, inline or SDD agent:
 
-Claude Code and Codex lean profiles install skills, steering, and their supported hook guidance. OMP lean installs skills, steering, and agents. Full profiles add rules, contexts, and agents as supported by each host. Antigravity lean installs skills and steering. OMP and Antigravity do not install Markdown as an executable hook; `--hooks` fails for both with an explanation.
+- `sdd-review` and `sdd-security-check` ask when the SDD agents are installed. `setup-global` installs them.
+- `simple-task` asks only when at least two independent slices exist. `sdd-implement` also needs self-reported evidence mode, so it does not ask in the default verified mode.
+- Planning Skills (requirements, design, tasks, steering), `sdd-commit`, and `sdd-correct` never ask.
 
-**Project agents and execution mode.** Whether a skill can use project agents depends on the profile:
+Every executing Skill reports the mode, agents started, parallelism, configured model/effort, and fallbacks. To verify on each host, see [Model Routing](docs/MODEL-ROUTING.md#execution-mode-and-reporting). SDD agents are subagents, not the Claude Code `/advisor` tool.
 
-- **No agents installed** (Claude Code/Codex/Antigravity `lean`): every skill runs inline and does not ask.
-- **Agents installed** (`full`; OMP always): these skills ask once per session, inline or project agent: `sdd-review`, `sdd-security-check`, and any run with at least two independent implementation slices.
-- Planning skills (requirements, design, tasks, steering) never ask.
+## Integrator/runtime reference: canonical inventory
 
-Every skill reports the mode, agents started, parallelism, configured model/effort, and fallbacks. To verify on each host, see [Model Routing](docs/MODEL-ROUTING.md#execution-mode-and-reporting). SDD agents are subagents, not the Claude Code `/advisor` tool.
-
-See [Installation Guide](docs/INSTALL-GUIDE.md) and [Model Routing](docs/MODEL-ROUTING.md).
-
-## Upgrade from sdd-mcp 3.x or 4.x
-
-Use this path when the project already contains generated sdd-mcp files from an earlier release.
-
-1. Commit or otherwise preserve the current repository state.
-2. Select the v5 target that the host actually uses. Existing Claude Code and Codex projects keep their native target; an OMP project previously using Codex files must select `omp`.
-3. Run one reversible refresh:
-
-```bash
-# Replace <target> with claude-code, codex, omp, or antigravity
-npx sdd-mcp-server@6.2.0 install \
-  --profile full \
-  --target <target> \
-  --refresh-generated
-```
-
-The refresh backs up selected generated files under `.sdd-mcp/backups/<timestamp>/<target>/`, removes recognized obsolete package output, and establishes `.sdd-mcp/install-manifest.json`. Project source, `.spec/specs/`, user steering, unknown files, and modified generated files remain untouched; modified files are reported as conflicts for manual review.
-
-For an OMP migration, Codex TOML agents remain preserved but are not executable OMP agents. The new native files are written under `.omp/`.
-
-After this one-time migration, use a normal install without `--refresh-generated` for subsequent v5 updates. Review conflicts, then reload/restart the host and accept project trust before invoking a native phase Skill.
-
-## Integrator/runtime reference: canonical v5 inventory
 Every packaged entrypoint defines the same 12 tools (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
 
 1. `sdd-init`
@@ -288,7 +227,7 @@ Task evidence is verified by default. `sdd-spec-impl` takes the test command as 
 
 Set `SDD_EVIDENCE_MODE=self-reported` for the 5.5.0 behavior. See [Verified execution evidence](docs/WORKFLOW.md#verified-execution-evidence).
 
-Feature-scoped tools use `featureName`; v5 payloads bind phase mutations and approvals to exact revisions and artifact hashes. This inventory is for MCP integrators and runtime maintainers—not end-user workflow instructions. Hosts discover installed Skills, and the installer supports `--list`.
+Feature-scoped tools use `featureName`; payloads bind phase mutations and approvals to exact revisions and artifact hashes. This inventory is for MCP integrators and runtime maintainers—not end-user workflow instructions. Hosts discover the installed Skills.
 
 ## Integrator/runtime reference: compact continuation
 
@@ -314,23 +253,29 @@ Run the packaged offline reporter:
 
 ```bash
 npx sdd-mcp-server context-report
-npx sdd-mcp-server context-report --before ./baseline-sessions --after ./v4-sessions
+npx sdd-mcp-server context-report --before ./baseline-sessions --after ./after-sessions
 npx sdd-mcp-server context-report --json
 ```
 
 The deterministic repository estimate is `ceil(characters / 4)` and is always labeled `estimatedTokens`; it is not an actual GPT or Claude tokenizer count. Reports keep repository static payload, invoked/dynamic payload, provider-reported usage, and unobservable host payload separate. Provider input, output, cache, reasoning-normalization, and monetary cost are only compared when the adapters and billing data are comparable.
 
-Fresh full-install static payload measurements versus the v3.5.1 baseline fell by **74.37% for Codex**, **83.21% for OMP**, and **95.64% for Claude Code**. These are byte-derived repository static reductions, not provider token or cost claims.
+A fresh 7.0.0 `setup-global` gives these host-visible static bytes:
 
-Three-run fresh-session A/B comparisons used comparable provider-reported median cost. v4 improved simple task by **6.83%**, medium implementation by **11.79%**, requirements by **14.09%**, design by **9.12%**, security by **1.74%**, and repeated context by **1.87%**. All task-quality checks passed. Static and observed measurements are reported separately because installed bytes cannot predict hidden host prompts, caching, reasoning, or orchestration cost.
+| Host | v3.5.1 | 6.2.0 full install | 7.0.0 | Reduction from v3.5.1 |
+|---|---:|---:|---:|---:|
+| Codex | 8,017 | 3,382 | 1,431 | **82.15%** |
+| OMP | 8,017 | 2,497 | 234 | **97.08%** |
+| Claude Code | 25,197 | 2,308 | 234 | **99.07%** |
+
+These are repository byte counts, not provider token or cost claims. Installed bytes cannot predict hidden host prompts, caching, reasoning, or orchestration cost.
 
 ## Routing summary
 
-Claude executes a skill in the current turn with its configured model and effort. The defaults are Claude Opus 5.5/high for high-level work and Claude Sonnet 5.5/medium for implementation/TDD. Installed Claude subagents have matching metadata.
+Claude executes a skill in the current turn with its configured model and effort. The defaults are Claude Opus 5.5/high for high-level work and Claude Sonnet 5.5/medium for implementation/TDD. The installed Claude subagents have matching metadata.
 
 Codex runs inline by default. It may use one configured GPT-6 Sol/xhigh custom agent for review and security, after the user chooses it once per session. Its agent metadata does not change the parent turn.
 
-OMP executes invoked SDD skills inline. The installed `.omp/extensions/sdd-skill-routing.js` switches the parent to the configured model/thinking level for the turn, then restores it afterward. The defaults are GPT-6 Sol/xhigh for high-level work and GPT-6 Luna/medium for implementation/TDD. OMP’s `.omp/agents` advisors remain explicit opt-in only. They allow one child, and they cannot nest or retry.
+OMP executes invoked SDD skills inline. The installed `sdd-skill-routing.js` extension switches the parent to the configured model/thinking level for the turn, then restores it afterward. The defaults are GPT-6 Sol/xhigh for high-level work and GPT-6 Luna/medium for implementation/TDD. The OMP agents remain explicit opt-in only. They allow one child, and they cannot nest or retry.
 
 Implementation, TDD, and simple tasks remain inline unless genuinely independent parallel slices justify delegation.
 
@@ -338,9 +283,9 @@ See [docs/MODEL-ROUTING.md](docs/MODEL-ROUTING.md) for enforcement and fallback 
 
 ## Project guidance sources
 
-- **Design Principles**: `rules/coding-style.md`
-- **TDD Methodology**: `skills/sdd-implement/REFERENCE.md`
-- **Security Guidance**: `rules/security.md`
+- **Method for each phase**: `skills/<name>/SKILL.md`
+- **TDD, SOLID, and mandatory security checks**: `skills/sdd-implement/REFERENCE.md`
+- **Security audit**: `skills/sdd-security-check/REFERENCE.md`
 - **Workflow**: [docs/WORKFLOW.md](docs/WORKFLOW.md)
 - **Architecture**: [ARCHITECTURE.md](ARCHITECTURE.md)
 

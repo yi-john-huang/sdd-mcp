@@ -13,10 +13,13 @@ import { GlobalSetupCLI, type GlobalSetupDependencies } from './setup-global.js'
 import { sha256 } from './tool-support/mcp-registration.js';
 import {
   cleanGitignoreBlock,
+  GITIGNORE_START,
+  PER_REPO_IGNORES,
   removeClaudePermission,
   removeCodexServer,
   removeJsoncServer,
   type CleanupEdit,
+  type SurvivingIgnoreDirectories,
 } from './tool-support/repo-cleanup-edits.js';
 import { parseInstallManifest, type InstallManifest, type ManifestFile } from './utils/install-manifest.js';
 import { validateDestinationPath } from './utils/preserving-writer.js';
@@ -149,7 +152,7 @@ export class CleanRepoCLI {
       },
     };
     if (options.apply) {
-      const hadStateDir = Boolean(await listDirectory(root, STATE_DIRECTORY, personalRoots));
+      const hadStateDir = await stateDirectoryExists(root);
       await withInstallLock(root, personalRoots, assertHeld => cleanRepository(root, plan, assertHeld));
       // The lock file lives inside .sdd-mcp, so clean up the directory only after releasing the lock.
       if (hadStateDir) await pruneDirectories(root, plan, [STATE_DIRECTORY], async () => undefined);
@@ -192,11 +195,162 @@ async function cleanRepository(root: string, plan: CleanupPlan, assertHeld?: Ass
   const manifest = await planManifest(root, plan);
   await planTrackedFiles(root, manifest, plan);
   await planRuntimeConfigs(root, manifest, plan);
-  await planEdit(root, plan, GITIGNORE, cleanGitignoreBlock);
   await planLegacyLinks(root, manifest, plan);
   await executeActions(root, plan, plan.actions, assertHeld);
   await settleManifest(root, plan, assertHeld);
   await pruneDirectories(root, plan, managedDirectories(plan), assertHeld);
+  // Decide which directory ignores to keep after deletions and pruning so surviving local files stay ignored.
+  await cleanGitignore(root, plan, assertHeld);
+}
+
+async function cleanGitignore(root: string, plan: CleanupPlan, assertHeld?: AssertHeld): Promise<void> {
+  let hasManagedBlock = false;
+  try {
+    const bytes = await readOptional(assertCleanablePath(root, GITIGNORE, plan.personalRoots));
+    if (!bytes) return;
+    hasManagedBlock = bytes.toString('utf8').includes(GITIGNORE_START);
+  } catch {
+    // Let planEdit report and preserve an unreadable or unsafe .gitignore.
+    hasManagedBlock = false;
+  }
+  const surviving = hasManagedBlock
+    ? await survivingIgnoreDirectories(root, plan, Boolean(assertHeld))
+    : { root: new Set<string>(), nested: new Set<string>() };
+  const beforeGitignore = plan.actions.length;
+  await planEdit(root, plan, GITIGNORE, source => cleanGitignoreBlock(source, surviving));
+  if (plan.actions.length > beforeGitignore) {
+    await executeActions(root, plan, plan.actions.slice(beforeGitignore), assertHeld);
+  }
+}
+
+/** Directories that still hold entries after cleanup (or cannot be inspected safely) must keep their ignore rules. */
+async function survivingIgnoreDirectories(
+  root: string,
+  plan: CleanupPlan,
+  holdingLock: boolean,
+): Promise<SurvivingIgnoreDirectories> {
+  const rootSurviving = await findSurvivingRootIgnores(root, plan, holdingLock);
+  const needNested = new Set([...PER_REPO_IGNORES].filter(dir => !rootSurviving.has(dir)));
+  const nestedSurviving = needNested.size > 0
+    ? await findSurvivingNestedIgnores(root, plan, needNested)
+    : new Set<string>();
+  return { root: rootSurviving, nested: nestedSurviving };
+}
+
+async function findSurvivingRootIgnores(
+  root: string,
+  plan: CleanupPlan,
+  holdingLock: boolean,
+): Promise<Set<string>> {
+  let rootEntries: fs.Dirent[];
+  try {
+    rootEntries = await fs.promises.readdir(root, { withFileTypes: true });
+  } catch {
+    return new Set(PER_REPO_IGNORES);
+  }
+  const surviving = new Set<string>();
+  const lockName = path.posix.basename(LOCK_PATH);
+  for (const entry of rootEntries) {
+    const key = entry.name.toLowerCase();
+    if (!PER_REPO_IGNORES.has(key) || plan.removed.has(entry.name)) continue;
+    try {
+      if (await rootIgnoreSurvives(root, plan, entry.name, key, holdingLock, lockName)) surviving.add(key);
+    } catch {
+      // Unreadable directories (e.g. EACCES) cannot be verified empty; preserve their ignore rules.
+      surviving.add(key);
+    }
+  }
+  return surviving;
+}
+
+async function rootIgnoreSurvives(
+  root: string,
+  plan: CleanupPlan,
+  directory: string,
+  key: string,
+  holdingLock: boolean,
+  lockName: string,
+): Promise<boolean> {
+  const stats = await fs.promises.lstat(path.join(root, directory)).catch(ignoreMissing);
+  if (!stats) return false;
+  if (!stats.isDirectory()) return true;
+  const entries = await listDirectory(root, directory, plan.personalRoots);
+  if (!entries) return true;
+  return entries.some(name => !(holdingLock && key === STATE_DIRECTORY && name === lockName)
+    && !plan.removed.has(`${directory}/${name}`));
+}
+
+interface ScanFrame {
+  dir: string;
+  relDir: string;
+  isRoot: boolean;
+}
+
+async function findSurvivingNestedIgnores(root: string, plan: CleanupPlan, needNested: Set<string>): Promise<Set<string>> {
+  const surviving = new Set<string>();
+  const stack: ScanFrame[] = [{ dir: root, relDir: '', isRoot: true }];
+  while (stack.length > 0 && needNested.size > 0) {
+    const frame = stack.pop()!;
+    let entries: fs.Dirent[];
+    try {
+      entries = await fs.promises.readdir(frame.dir, { withFileTypes: true });
+    } catch {
+      for (const remaining of needNested) surviving.add(remaining);
+      return surviving;
+    }
+    await scanNestedEntries(frame, entries, plan, needNested, surviving, stack);
+  }
+  return surviving;
+}
+
+async function scanNestedEntries(
+  frame: ScanFrame,
+  entries: readonly fs.Dirent[],
+  plan: CleanupPlan,
+  needNested: Set<string>,
+  surviving: Set<string>,
+  stack: ScanFrame[],
+): Promise<void> {
+  for (const entry of entries) {
+    if (needNested.size === 0) return;
+    await inspectNestedEntry(frame, entry, plan, needNested, surviving, stack);
+  }
+}
+
+async function inspectNestedEntry(
+  frame: ScanFrame,
+  entry: fs.Dirent,
+  plan: CleanupPlan,
+  needNested: Set<string>,
+  surviving: Set<string>,
+  stack: ScanFrame[],
+): Promise<void> {
+  const nameLower = entry.name.toLowerCase();
+  const relPath = frame.relDir ? `${frame.relDir}/${entry.name}` : entry.name;
+  if (nameLower === '.git' || nameLower === '.spec' || plan.removed.has(relPath)) return;
+  const fullPath = path.join(frame.dir, entry.name);
+  if (!frame.isRoot && needNested.has(nameLower) && await nestedEntrySurvives(fullPath, entry, relPath, plan.removed)) {
+    surviving.add(nameLower);
+    needNested.delete(nameLower);
+  }
+  // Keep walking surviving root and matched directories so nested local files inside them stay protected.
+  if (needNested.size > 0 && !entry.isSymbolicLink() && entry.isDirectory()) {
+    stack.push({ dir: fullPath, relDir: relPath, isRoot: false });
+  }
+}
+
+async function nestedEntrySurvives(
+  fullPath: string,
+  entry: fs.Dirent,
+  relPath: string,
+  removed: ReadonlySet<string>,
+): Promise<boolean> {
+  if (entry.isSymbolicLink() || !entry.isDirectory()) return true;
+  try {
+    return (await fs.promises.readdir(fullPath)).some(name => !removed.has(`${relPath}/${name}`));
+  } catch {
+    return true;
+  }
 }
 
 /** Always hold the installer's own lock during `--apply`, even when `.sdd-mcp` does not exist yet. */
@@ -217,8 +371,12 @@ async function withInstallLock(
 
 /** A dry run never takes the lock, so tell the user when `--apply` may have to wait for one. */
 async function reportLock(root: string, plan: CleanupPlan): Promise<void> {
-  if ((await listDirectory(root, STATE_DIRECTORY, plan.personalRoots))?.includes(path.posix.basename(LOCK_PATH))) {
-    preserve(plan, LOCK_PATH, 'installer lock; --apply refuses to run while another process holds it');
+  try {
+    if ((await listDirectory(root, STATE_DIRECTORY, plan.personalRoots))?.includes(path.posix.basename(LOCK_PATH))) {
+      preserve(plan, LOCK_PATH, 'installer lock; --apply refuses to run while another process holds it');
+    }
+  } catch (error) {
+    preserve(plan, STATE_DIRECTORY, `unreadable installer state (${errorMessage(error)})`);
   }
 }
 
@@ -265,10 +423,30 @@ function assertStateDirectoryPath(root: string, relative: string, personalRoots:
   return destination;
 }
 
+/** Uses lstat only so an unreadable `.sdd-mcp` directory never aborts `--apply` before the report runs. */
+async function stateDirectoryExists(root: string): Promise<boolean> {
+  try {
+    return Boolean(await fs.promises.lstat(path.join(root, STATE_DIRECTORY)).catch(ignoreMissing));
+  } catch {
+    return true;
+  }
+}
+
 /** Returns undefined when no manifest exists or when it cannot be trusted. A broken manifest stays on disk. */
 async function planManifest(root: string, plan: CleanupPlan): Promise<InstallManifest | undefined> {
-  if ((await listDirectory(root, BACKUPS_PATH, plan.personalRoots))?.length) {
-    preserve(plan, BACKUPS_PATH, 'installer backups; delete them when you no longer need them');
+  try {
+    if ((await listDirectory(root, BACKUPS_PATH, plan.personalRoots))?.length) {
+      preserve(plan, BACKUPS_PATH, 'installer backups; delete them when you no longer need them');
+    }
+  } catch (error) {
+    preserve(plan, BACKUPS_PATH, `unreadable installer backups (${errorMessage(error)})`);
+  }
+  if (!plan.report.preserved.some(entry => entry.path === STATE_DIRECTORY)) {
+    try {
+      await listDirectory(root, STATE_DIRECTORY, plan.personalRoots);
+    } catch (error) {
+      preserve(plan, STATE_DIRECTORY, `unreadable installer state (${errorMessage(error)})`);
+    }
   }
   try {
     const bytes = await readOptional(assertStateFilePath(root, MANIFEST_PATH, plan.personalRoots));
@@ -608,6 +786,8 @@ async function pruneDirectories(
   assertHeld?: AssertHeld,
 ): Promise<void> {
   for (const directory of directories) {
+    // Already-preserved entries (including unreadable backups or state) must not be re-probed as prune failures.
+    if (plan.report.preserved.some(({ path: kept }) => kept === directory || kept.startsWith(`${directory}/`))) continue;
     try {
       const entries = await listDirectory(root, directory, plan.personalRoots);
       if (!entries || entries.some(name => !plan.removed.has(`${directory}/${name}`))) continue;

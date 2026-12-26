@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { SDD_TOOL_NAMES } from '../../../infrastructure/mcp/sddToolDefinitions';
+import { PACKAGE_VERSION } from '../../../shared/version';
 
 function read(relativePath: string): string {
   return fs.readFileSync(path.resolve(process.cwd(), relativePath), 'utf8');
@@ -17,8 +18,6 @@ describe('target-aware documentation consistency', () => {
     expect(guidance).toContain('Sol/medium');
     expect(guidance).not.toContain('| Skill |');
   });
-
-
 
   it('documents the workflow trust gates, the verify command, and sdd-correct', () => {
     const workflow = read('docs/WORKFLOW.md');
@@ -80,19 +79,28 @@ describe('target-aware documentation consistency', () => {
     }
   });
 
-  // Phase 5 rewrites .spec/steering/tech.md, which still says 17-tool; restore the count check with it.
-  it.todo('keeps project steering in step with the defined tool count');
+  it('keeps project steering in step with the defined tool count', () => {
+    const tech = read('.spec/steering/tech.md');
+    const defaults = SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check');
+    expect(tech).toContain(`exact ${SDD_TOOL_NAMES.length}-tool integrator contract`);
+    expect(tech).toContain(`${SDD_TOOL_NAMES.length} tools are defined, and ${defaults.length} are registered by default`);
+    expect(tech).toMatch(/`sdd-jev-check` is registered only when JEV is enabled/);
+    expect(tech).not.toMatch(/\b1[67]\b[- ]tools?/);
+  });
 
-  it('documents both native output trees in architecture and workflow docs', () => {
-    const architecture = read('ARCHITECTURE.md');
-    const workflow = read('docs/WORKFLOW.md');
-
-    for (const content of [architecture, workflow]) {
-      expect(content).toContain('.agents/skills');
-      expect(content).toContain('.codex/guidance/rules');
-      expect(content).toContain('.claude/skills');
+  it('documents the user-level paths of every host in architecture and workflow docs', () => {
+    for (const file of ['ARCHITECTURE.md', 'docs/WORKFLOW.md', 'docs/INSTALL-GUIDE.md']) {
+      const content = read(file).replaceAll('`H/', '`~/').replaceAll('`C/', '`~/.codex/').replaceAll('`A/', '`~/.omp/agent/');
+      for (const location of [
+        '~/.claude.json', '~/.claude/skills', '~/.claude/agents',
+        '~/.codex/config.toml', '~/.agents/skills', '~/.codex/agents',
+        '~/.omp/agent/mcp.json', '~/.omp/agent/skills', '~/.omp/agent/agents',
+        '~/.gemini/config/mcp_config.json', '~/.gemini/config/skills', '~/.gemini/config/agents',
+      ]) expect({ file, location, found: content.includes(location) }).toEqual({ file, location, found: true });
+      expect(content).toContain('sdd-skill-routing.js');
+      expect(content).not.toMatch(/\.codex\/guidance|\.(?:claude|omp|agents)\/(?:rules|contexts)\b/);
     }
-    expect(workflow).toContain('Resolve primary target');
+    expect(read('docs/WORKFLOW.md')).toContain('Resolve primary target');
   });
 
   it('keeps CLI guidance provider-neutral and global-only', () => {
@@ -110,11 +118,13 @@ describe('target-aware documentation consistency', () => {
     expect(read('src/application/services/staticSteering.ts')).not.toContain('.ai agent/');
   });
 
-  it('references packaged steering sources instead of one generated target', () => {
+  it('references only guidance sources that the package ships', () => {
     const readme = read('README.md');
 
-    expect(readme).toContain('**Design Principles**: `rules/coding-style.md`');
-    expect(readme).toContain('**TDD Methodology**: `skills/sdd-implement/REFERENCE.md`');
+    expect(readme).toContain('`skills/sdd-implement/REFERENCE.md`');
+    for (const [, source] of readme.matchAll(/`((?:skills|agents|rules|contexts|hooks|steering|templates)\/[^`<*\s]+)`/g)) {
+      expect({ source, exists: fs.existsSync(path.resolve(process.cwd(), source)) }).toEqual({ source, exists: true });
+    }
   });
 
   it('documents a Skill-first journey and confines raw tools to integrator reference', () => {
@@ -132,7 +142,7 @@ describe('target-aware documentation consistency', () => {
       expect(content).not.toMatch(/\b(?:user|you)\s+(?:must|should|can|then)?\s*call\s+`?sdd-(?:init|status|approve|context-load|review-test-cases|spec-impl)/i);
     }
 
-    expect(read('README.md')).toContain('Integrator/runtime reference: canonical v5 inventory');
+    expect(read('README.md')).toContain('Integrator/runtime reference: canonical inventory');
     expect(read('docs/WORKFLOW.md')).toContain('Integrator/runtime reference: exact inventory');
     expect(read('docs/WORKFLOW.md')).toContain('User --> Skill');
     expect(read('docs/WORKFLOW.md')).toContain('Skill --> MCP');
@@ -143,6 +153,103 @@ describe('target-aware documentation consistency', () => {
 
     expect(Array.isArray(packageJson.files)).toBe(true);
     expect(packageJson.files).toContain('CHANGELOG.md');
+  });
+});
+
+describe('documented v7 user-level setup', () => {
+  const version = (JSON.parse(read('package.json')) as { version: string }).version;
+  const guides = [
+    'README.md', 'AGENTS.md', 'ARCHITECTURE.md', 'DEPLOYMENT.md',
+    'docs/INSTALL-GUIDE.md', 'docs/MODEL-ROUTING.md', 'docs/QUICK-GUIDE.md', 'docs/WORKFLOW.md', 'docs/RELEASING.md',
+    '.spec/steering/product.md', '.spec/steering/tech.md', '.spec/steering/structure.md',
+  ];
+  /** The one place that maps retired names to replacements. */
+  const migrationSections: Record<string, RegExp> = {
+    'docs/INSTALL-GUIDE.md': /^## Upgrade from 3\.x to 6\.x\n[\s\S]*?(?=^## )/m,
+  };
+  const activeGuidance = (file: string): string => {
+    const content = read(file);
+    const section = migrationSections[file];
+    if (!section) return content;
+    expect(content).toMatch(section);
+    // The troubleshooting table names the retired role so that a user can find the fix for the error text.
+    return content.replace(section, '').replace(/^\| `Invalid model roles file:.*$/m, '');
+  };
+
+  it('has one version across the package, runtime, and Claude plugin manifest', () => {
+    const lock = JSON.parse(read('package-lock.json')) as { version: string; packages: Record<string, { version: string }> };
+    expect(PACKAGE_VERSION).toBe(version);
+    expect(lock.version).toBe(version);
+    expect(lock.packages[''].version).toBe(version);
+    expect((JSON.parse(read('.claude-plugin/plugin.json')) as { version: string }).version).toBe(version);
+    expect(read('ARCHITECTURE.md')).toContain(`**Version**: ${version}`);
+    expect(read('docs/INSTALL-GUIDE.md')).toContain(`sdd-mcp-server-${version}.tgz`);
+  });
+
+  it.each(['README.md', 'docs/INSTALL-GUIDE.md', 'DEPLOYMENT.md', 'docs/WORKFLOW.md', 'ARCHITECTURE.md'])(
+    '%s documents setup-global, clean-repo, and --model-roles', (file) => {
+      const content = read(file);
+      for (const term of ['setup-global', 'clean-repo', '--model-roles', '~/.config/sdd-mcp/model-roles.yaml']) expect(content).toContain(term);
+      expect(content).toMatch(/clean-repo[\s\S]*(?:`--apply`|--apply)/);
+      expect(content).toContain('.spec/');
+    },
+  );
+
+  it.each(guides)('%s recommends no removed command, Skill, agent, or install tree', (file) => {
+    const content = activeGuidance(file);
+    expect(content).not.toMatch(/sdd-mcp-server(?:@[^\s`]+)? (?:install|install-skills|migrate-kiro|migrate-steering)\b/);
+    expect(content).not.toMatch(/sdd-entry\.js install\b/);
+    expect(content).not.toMatch(/install-skills|migrate-kiro|migrate-steering|sdd-steering-custom|sdd-test-gen|tdd-guide/);
+    expect(content).not.toMatch(/--(?:profile|all-tools|refresh-generated|antigravity)\b/);
+    expect(content).not.toMatch(/`(?:rules|contexts|hooks|templates|steering)\/[^`]*`/);
+    expect(content).not.toMatch(/handlebars|i18next|acorn|esprima/i);
+  });
+
+  it('names the shipped Skill, agent, and dependency counts', () => {
+    const skills = fs.readdirSync(path.resolve(process.cwd(), 'skills'));
+    const agents = fs.readdirSync(path.resolve(process.cwd(), 'agents')).map((name) => name.replace(/\.md$/, ''));
+    const { dependencies } = JSON.parse(read('package.json')) as { dependencies: Record<string, string> };
+    expect([skills.length, agents.length, Object.keys(dependencies).length]).toEqual([11, 5, 11]);
+    for (const file of ['README.md', 'AGENTS.md', 'DEPLOYMENT.md', 'docs/INSTALL-GUIDE.md', 'docs/WORKFLOW.md', '.spec/steering/product.md']) {
+      expect(read(file)).toMatch(new RegExp(`\\b${skills.length} Skills\\b`));
+      expect(read(file)).toMatch(new RegExp(`\\b${agents.length} agents\\b`));
+    }
+    for (const file of ['README.md', 'docs/INSTALL-GUIDE.md', 'docs/MODEL-ROUTING.md']) {
+      for (const agent of agents) expect(read(file)).toContain(`\`${agent}\``);
+    }
+    for (const file of ['ARCHITECTURE.md', 'DEPLOYMENT.md']) {
+      const content = read(file);
+      expect(content).toContain(`${Object.keys(dependencies).length} runtime dependencies`);
+      for (const name of Object.keys(dependencies)) expect(content).toContain(`\`${name}\``);
+    }
+    expect(read('.spec/steering/tech.md')).toContain(`${Object.keys(dependencies).length} runtime dependencies`);
+  });
+
+  it('records the breaking changes and the migration in the 7.0.0 changelog', () => {
+    const release = read('CHANGELOG.md').split(/\n## \[/).find((section) => section.startsWith('7.0.0]')) ?? '';
+    expect(release).toMatch(/`tdd-guide` now makes `setup-global` fail with a usage error before it touches any host/);
+    for (const term of [
+      'install-skills', 'migrate-kiro', 'migrate-steering', 'sdd-quality-check', 'sdd-template-render',
+      'sdd-validate-design', 'sdd-validate-gap', 'sdd-steering-custom', 'sdd-test-gen', 'prompts/list', 'resources/list',
+      'npx sdd-mcp-server setup-global', 'npx sdd-mcp-server clean-repo --apply', '11,801 B', '4,506 B', '6,164 B',
+    ]) expect(release).toContain(term);
+    expect(release).toMatch(/dry run that changes nothing/);
+    expect(release).toMatch(/never touches `\.spec\/`/);
+  });
+
+  it('keeps the container files free of removed directories and variables', () => {
+    for (const file of ['Dockerfile', 'docker-compose.yml', 'DEPLOYMENT.md']) {
+      expect(read(file)).not.toMatch(/PLUGIN_DIR|TEMPLATE_DIR|DATA_DIR|DEFAULT_LANG|MAX_PLUGINS|HOOK_TIMEOUT|sdd_data|\/app\/(?:plugins|templates|data)/);
+    }
+    const dockerfile = read('Dockerfile');
+    expect(dockerfile).toMatch(/^FROM gcr\.io\/distroless\/nodejs18-debian11:nonroot AS production$/m);
+    expect(dockerfile).toMatch(/^USER 65532:65532$/m);
+    expect(dockerfile).not.toMatch(/^EXPOSE 3000$/m);
+    const compose = read('docker-compose.yml');
+    expect(compose).toMatch(/^\s+stdin_open:\s*true$/m);
+    expect(compose).toMatch(/^\s+restart:\s*"no"$/m);
+    expect(compose).not.toMatch(/restart:\s*unless-stopped|\bredis\b|\bnginx\b|^\s+ports:/m);
+    expect(read('DEPLOYMENT.md')).toContain('env UID="$(id -u)" GID="$(id -g)" docker compose run');
   });
 });
 

@@ -6,8 +6,8 @@ For a short task-by-task overview of each Skill and common Skill combinations, s
 
 ## Start in the host
 
-1. Run `npx -y sdd-mcp-server@latest setup-global` once per local user or OMP profile. From a POSIX source checkout, run `./bootstrap.sh` instead. You can select one host with `--target claude-code`, `--target codex`, `--target omp`, or `--target antigravity`. A repository-scoped or team-scoped `install` is an alternative, not a required second step. If you want personal scope, do not run `install` in the `sdd-mcp-server` checkout.
-2. Reload or restart the host, and accept project trust. Claude organization or project `ask` or `deny` rules can still take precedence.
+1. Run `npx -y sdd-mcp-server@latest setup-global` once per local user or OMP profile. From a POSIX source checkout, run `./bootstrap.sh` instead. You can select one host with `--target claude-code`, `--target codex`, `--target omp`, or `--target antigravity`. No repository needs its own install. In a repository with files from a 3.x to 6.x install, run `clean-repo` (see [Setup and migration flow](#setup-and-migration-flow)).
+2. Reload or restart the host, and accept its trust prompt. Claude organization or project `ask` or `deny` rules can still take precedence.
 3. Invoke the native Skill:
 
 | Path | Claude Code | Codex | OMP | Antigravity |
@@ -17,17 +17,17 @@ For a short task-by-task overview of each Skill and common Skill combinations, s
 
 Continue Formal SDD with the same host prefix for `sdd-design`, `sdd-tasks`, and `sdd-implement`. Do not call backend tools. Do not paste workflow JSON. Each Skill restores durable state and approved compact context.
 
-Personal setup uses these files:
+Setup writes these user-level files:
 
-| Host | Personal runtime file | Personal Skills |
-|---|---|---|
-| Claude Code | `~/.claude.json` (or `<CLAUDE_CONFIG_DIR>/.claude.json`) | `~/.claude/skills/` (or `<CLAUDE_CONFIG_DIR>/skills/`) |
-| Codex | `~/.codex/config.toml` (or `<CODEX_HOME>/config.toml`) | `~/.agents/skills/` |
-| OMP | `<omp config path>/mcp.json` | `<omp config path>/skills/` |
-| Antigravity | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` |
+| Host | Runtime file | Skills | Agents |
+|---|---|---|---|
+| Claude Code | `~/.claude.json` | `~/.claude/skills/` | `~/.claude/agents/` |
+| Codex | `~/.codex/config.toml` | `~/.agents/skills/` | `~/.codex/agents/` |
+| OMP | `~/.omp/agent/mcp.json` | `~/.omp/agent/skills/` | `~/.omp/agent/agents/` |
+| Antigravity | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` | `~/.gemini/config/agents/` |
 
-- OMP defaults to `~/.omp/agent`. OMP needs one setup per named profile.
-- Global setup leaves Claude permissions unchanged. It installs no repository guidance and no agents.
+- `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and the OMP profile settings can move these paths. OMP needs one setup per named profile.
+- Setup leaves Claude permissions unchanged. It writes no repository file and no root guidance.
 - Its scope is the local machine or profile. It is not Claude cloud or Cowork Skill distribution.
 
 Verify with one of these commands:
@@ -39,12 +39,12 @@ Verify with one of these commands:
 
 Run the command from a directory that is not this package checkout and has no project `sdd-mcp` entry. Two conditions make the check fail:
 
-- **A project entry wins.** Project entries in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, and `.agents/mcp_config.json` win. Remove only that entry yourself.
+- **An old project entry wins.** Entries in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, and `.agents/mcp_config.json` hide the user-level entry. Run `clean-repo` in that repository.
 - **The host runs in this checkout.** The pinned `npx` command exits with `sh: sdd-mcp-server: command not found`. This lasts until `node_modules/.bin/sdd-mcp-server` executes `node ./sdd-entry.js`.
 
-Skill-name precedence is a separate host rule. See the [installation guide](INSTALL-GUIDE.md#one-time-personal-setup) for exact overrides, OMP fallback, ownership, and safe reruns.
+Skill-name precedence is a separate host rule. See the [installation guide](INSTALL-GUIDE.md#set-up) for exact overrides, OMP fallback, ownership, and safe reruns.
 
-The runtime resolves project operations from a nonempty `CLAUDE_PROJECT_DIR`. Otherwise it uses its working directory. Specifications and approvals stay in that project's `.spec`. Personal setup does not create workflow state in the user configuration directory.
+The runtime resolves project operations from a nonempty `CLAUDE_PROJECT_DIR`. Otherwise it uses its working directory. Specifications and approvals stay in that project's `.spec`. User-level setup does not create workflow state in the user configuration directory.
 
 ## Formal phase flow
 
@@ -120,33 +120,25 @@ Target renderers add only native invocation and model metadata. They do not dupl
 
 MCP runtime blockers and errors follow the same writing rules. Each message has at most 2 sentences. Each sentence has at most 25 words. When the user can act, the message gives a next action. Error codes do not change.
 
-## Optional project-native guidance flow
+## Rendering flow
 
 ```mermaid
 flowchart LR
-    Source[Canonical skills, rules, contexts, agents] --> Resolver[Resolve primary target]
-    Resolver --> Claude[CLAUDE.md and .claude]
-    Resolver --> Codex[AGENTS.md, .agents/skills, .codex/guidance/rules, .codex/agents]
-    Resolver --> OMP[.omp/AGENTS.md, .omp/skills, .omp/rules, .omp/agents]
-    Resolver --> AGY[.agents/AGENTS.md, .agents/skills, .agents/rules, .agents/agents]
+    Source[Canonical skills and agents] --> Resolver[Resolve primary target]
+    Roles[model-roles.yaml] --> Resolver
+    Resolver --> Claude["~/.claude/skills and agents"]
+    Resolver --> Codex["~/.agents/skills and ~/.codex/agents"]
+    Resolver --> OMP["~/.omp/agent skills, agents, and extension"]
+    Resolver --> AGY["~/.gemini/config skills and agents"]
 ```
 
-| Component | Claude Code | Codex | OMP | Antigravity |
-|---|---|---|---|---|
-| Skills | `.claude/skills` | `.agents/skills` | `.omp/skills` | `.agents/skills` (shared with Codex) |
-| Rules | `.claude/rules` with `paths` | `.codex/guidance/rules` pointers | `.omp/rules` with `globs`, `alwaysApply: false` | `.agents/rules` with `trigger: glob` |
-| Agents | `.claude/agents` | `.codex/agents` | `.omp/agents` | `.agents/agents` |
-| Contexts | `.claude/contexts` | `.codex/guidance/contexts` | `.omp/contexts` | `.agents/contexts` |
-
-Rules and references are progressive guidance. They are not always-on workflow authority. Mandatory checks stay in the invoked skill and the MCP state machine.
-
-Claude Code and Codex may install only their supported lifecycle or hook integration. OMP does **not** execute packaged Markdown as a hook. This project claims no native executable OMP hook. The same applies to Antigravity. An explicit `--hooks` request fails for both targets.
+Setup renders the same 11 Skills and 5 agents for each host. A target renderer adds only native metadata, for example the model fields. Mandatory checks stay in the invoked Skill and in the MCP state machine. The package installs no rules, contexts, or hooks.
 
 ## Model execution during a skill
 
 ### Claude Code
 
-The invoked skill applies its resolved model and effort in the current turn. The defaults are `claude-opus-5-5`/high for high-level work and `claude-sonnet-5-5`/medium for implementation and TDD. Installed `.claude/agents` subagents receive the same per-role metadata. The skill does not spawn a specialist only to change models.
+The invoked skill applies its resolved model and effort in the current turn. The defaults are `claude-opus-5-5`/high for high-level work and `claude-sonnet-5-5`/medium for implementation and TDD. The installed `~/.claude/agents` subagents receive the same per-role metadata. The skill does not spawn a specialist only to change models.
 
 ### Codex
 
@@ -160,46 +152,40 @@ The invoked skill applies its resolved model and effort in the current turn. The
 
 OMP runs invoked SDD skills inline.
 
-- The installed `.omp/extensions/sdd-skill-routing.js` switches the parent to the role's configured model and thinking level for that skill turn. The extension then restores the prior route.
+- The installed `sdd-skill-routing.js` extension switches the parent to the role's configured model and thinking level for that skill turn. The extension then restores the prior route.
 - The defaults are `openai-codex/gpt-6-sol`/xhigh and `openai-codex/gpt-6-luna`/medium.
 - Automatic high-effort children are intentionally disabled, because real A/B runs increased median cost.
-- A user may explicitly opt into one generated `.omp/agents` advisor. That child has no spawn capability, no nesting path, and no retry path.
+- A user may explicitly opt into one generated OMP advisor. That child has no spawn capability, no nesting path, and no retry path.
 - Implementation, TDD, and simple tasks also stay inline. They change only when at least two independent slices are truly dispatched concurrently.
 
-Pass `--model-roles <file>` at install time to override SDD role models and efforts per host. The installer validates the YAML before it writes. Generic host agents stay unchanged. OMP requires project extension discovery. If the model is unavailable, the invocation aborts instead of falling back. See [MODEL-ROUTING.md](MODEL-ROUTING.md#configure-installed-model-routes) for the six role keys, selector syntax, and the Claude/Codex/OMP execution boundaries.
+Save role overrides in `~/.config/sdd-mcp/model-roles.yaml`, or pass `--model-roles <file>` to `setup-global`. Setup validates the YAML before it touches any host. Generic host agents stay unchanged. OMP requires extension discovery. If the model is unavailable, the invocation aborts instead of falling back. See [MODEL-ROUTING.md](MODEL-ROUTING.md#configure-installed-model-routes) for the five role keys, selector syntax, and the Claude/Codex/OMP execution boundaries.
 
 ### Antigravity CLI
 
-Skills run inline on the model that the user selected in Antigravity. Generated `.agents/agents` definitions use `model: inherit`. The review and security agents get only the `read_file` tool. `--model-roles` does not change Antigravity.
+Skills run inline on the model that the user selected in Antigravity. The generated agents use `model: inherit`. The review and security agents get only the `read_file` tool. `--model-roles` does not change Antigravity.
 
-## Installation and migration flow
+## Setup and migration flow
 
 ```mermaid
 sequenceDiagram
-    participant CLI
-    participant Resolver as Resolve primary target
-    participant Manifest as .sdd-mcp/install-manifest.json
-    participant Writer as Managed writer
-    participant Backup as .sdd-mcp/backups
-    CLI->>Resolver: target and target-aware profile
-    Resolver->>Manifest: Lock and read ownership hashes
-    Manifest->>Writer: Compare generated destination
-    alt unchanged managed output
-        Writer->>Writer: Upgrade atomically
-    else user-modified output
-        Writer-->>CLI: Preserve and report conflict
-    else refresh-generated
-        Writer->>Backup: Copy selected generated files
-        Writer->>Writer: Rebuild recognized package-owned set
-    end
+    participant User
+    participant Setup as setup-global
+    participant Home as User-level host directories
+    participant Clean as clean-repo
+    participant Repo as Old repository
+    User->>Setup: optional --target and --model-roles
+    Setup->>Home: Install or upgrade owned files, keep and report your changes
+    User->>Clean: dry run (default)
+    Clean-->>User: Planned changes, no writes
+    User->>Clean: --apply
+    Clean->>Repo: Remove unchanged installer files and the sdd-mcp entries
+    Clean-->>User: Preserved files for your review
 ```
 
-The two operator journeys are different on purpose:
+- **New user or new project:** run `setup-global` once. Do nothing in the repository.
+- **Repository from 3.x to 6.x:** run `setup-global`, then preview and apply `clean-repo` in that repository. It never changes `.spec/`.
 
-- **New project:** install the chosen target with the lean or full profile. Do not pass `--refresh-generated`. Runtime registration is mandatory.
-- **Upgrade from sdd-mcp 3.x or 4.x:** keep the repository. Select the host that will execute v5. Run one `--refresh-generated` migration. Review `.sdd-mcp/backups/` and conflicts. Omit the flag on later v5 updates.
-
-An old OMP-via-Codex project must select `--target omp`. The installer preserves Codex TOML agents. It never treats them as executable OMP agents. See [INSTALL-GUIDE.md](INSTALL-GUIDE.md) for target mapping and commands.
+See [INSTALL-GUIDE.md](INSTALL-GUIDE.md#upgrade-from-3x-to-6x) for the exact rules and for repositories from 3.x.
 
 ## Verified execution evidence
 
@@ -302,7 +288,7 @@ Every check skips when a binding is `unavailable` or the project is not a git re
 
 ### Parallel slices
 
-Parallel slices need one git worktree per slice, because a binding covers one working tree. While evidence mode is `verified`, `sdd-implement` does not offer parallel project-agent mode, so slices run serially. The implementer agent works only in its assigned worktree and returns a blocker when none is assigned.
+Parallel slices need one git worktree per slice, because a binding covers one working tree. While evidence mode is `verified`, `sdd-implement` does not offer parallel SDD-agent mode, so slices run serially. The implementer agent works only in its assigned worktree and returns a blocker when none is assigned.
 
 ### Compatibility and rollback
 
@@ -335,7 +321,7 @@ JEV never changes approval, validation, the next action, or `spec.json`. A perso
 | `SDD_JEV_TIMEOUT_MS` | Request timeout in milliseconds. The default is 5000. The limits are 1000 and 15000. |
 | `.spec/sdd-config.json` | Optional project setting: `{"jev":{"enabled":true}}`. It never holds a key. |
 
-The environment variable wins over the project setting. The project setting applies only when `SDD_JEV_ENABLED` is unset. JEV needs both the switch and a key. It never writes the key to a sidecar, a log, an error message, or a tool response.
+The environment variable wins over the project setting. The project setting applies only when `SDD_JEV_ENABLED` is unset, empty, or whitespace-only. JEV needs both the switch and a key. It never writes the key to a sidecar, a log, an error message, or a tool response.
 
 JEV sends each request to one fixed HTTPS endpoint. It makes one attempt, follows no redirect, and never retries.
 
@@ -373,7 +359,7 @@ By default, the `security` and `principles` checks judge the uncommitted working
 - For an `invalid-base-ref` result, JEV sends no request and writes no file. For a malformed value, JEV also runs no Git command.
 - Without `baseRef`, nothing changes: JEV judges the working tree only, and writes the same sidecar as before.
 
-A committed-range sidecar is named `jev-review-<kind>-range-<hash>.json`. It is bound to the question-set version, the finding or unit hash, the diff hash, the merge-base commit, and the `HEAD` commit. If any of these changes, JEV ignores the old sidecar. Like other code-review sidecars, it is git-ignored.
+A committed-range sidecar is named `jev-review-<kind>-range-<hash>.json`. It is bound to the question-set version, the finding or unit hash, the diff hash, the merge-base commit, and the `HEAD` commit. If any of these changes, JEV ignores the old sidecar. Like other code-review sidecars, it should be git-ignored.
 
 ### Score scale
 
@@ -386,7 +372,7 @@ Every Skill shows at most one line: `JEV: <n> flagged (<ids>)`, `JEV: no flags`,
 JEV saves results as sidecar files in `.spec/specs/<feature>/review/`. Without a feature, it uses `.spec/reviews/`. Each sidecar is bound to the artifact revision and SHA-256. When the artifact changes, JEV ignores the old sidecar.
 
 - Spec-phase sidecars (`jev-requirements-r<n>.json`, `jev-design-r<n>.json`, `jev-testcases-r<n>.json`, `jev-red-<task>-<hash>.json`) hold answers and hashes for spec text you already commit. They are not git-ignored.
-- Code-review sidecars (`jev-review-security-<hash>.json`, `jev-review-principles-<hash>.json`, and the committed-range names `jev-review-<kind>-range-<hash>.json`) are git-ignored. The installer adds the entries.
+- Code-review sidecars (`jev-review-security-<hash>.json`, `jev-review-principles-<hash>.json`, and the committed-range names `jev-review-<kind>-range-<hash>.json`) belong in `.gitignore`. A 6.x project install already added the entries, and `clean-repo` keeps them. `setup-global` changes no repository file, so in a new repository add `.spec/reviews/` and `.spec/specs/*/review/jev-review-*` yourself.
 - A sidecar holds hashes. It never holds the key, the request, or the excerpt text.
 - JEV writes no sidecar when it is disabled or has no key.
 
@@ -410,4 +396,4 @@ npx sdd-mcp-server context-report --before ./before --after ./after
 
 Repository `estimatedTokens` uses `ceil(characters / 4)`. Do not read it as actual tokenizer usage. The report shows these separately: static installed bytes, invoked or dynamic payload, provider usage and cost, and unknown host payload.
 
-Static fresh-install reductions were **74.37% Codex**, **83.21% OMP**, and **95.64% Claude Code**. Comparable three-run provider median cost improved **6.83% simple**, **11.79% medium**, **14.09% requirements**, **9.12% design**, **1.74% security**, and **1.87% repeated context**; all task-quality checks passed.
+Fresh 7.0.0 host-visible static reductions from v3.5.1 are **82.15% Codex**, **97.08% OMP**, and **99.07% Claude Code**. The `tools/list` payload is 4,506 bytes with JEV off and 6,164 bytes with JEV on. It was 11,801 bytes in 6.2.0. These are byte counts, not provider cost claims.

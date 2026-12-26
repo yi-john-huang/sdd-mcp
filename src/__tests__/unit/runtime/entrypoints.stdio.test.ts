@@ -32,7 +32,13 @@ interface JsonRpcResponse {
   error?: unknown;
 }
 
-/** Starts the server, sends initialize and tools/list, and returns every response up to tools/list. */
+/** A healthy server exits well under a second after stdin EOF. */
+const EXIT_TIMEOUT_MS = 10_000;
+
+/**
+ * Starts the server, sends initialize and tools/list, and closes stdin. Reads stdout until the server exits,
+ * so log output after tools/list or without a final newline also fails, and so does a server that never exits.
+ */
 async function startupResponses(
   entrypoint: string,
   options: { cwd?: string; env?: Record<string, string> } = {},
@@ -52,6 +58,15 @@ async function startupResponses(
   child.stderr.on('data', chunk => {
     stderr += chunk;
   });
+  const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, signal) => resolve({ code, signal }));
+  });
+  let timedOut = false;
+  const safety = setTimeout(() => {
+    timedOut = true;
+    child.kill('SIGKILL');
+  }, EXIT_TIMEOUT_MS);
   child.stdin.end(`${requests.map(request => JSON.stringify(request)).join('\n')}\n`);
 
   try {
@@ -69,15 +84,22 @@ async function startupResponses(
         }
         responses.push(parsed);
       }
-      if (responses.some(({ id }) => id === 2)) return responses;
     }
+    const { code, signal } = await closed;
+    if (timedOut) throw new Error(`${entrypoint} did not exit within ${EXIT_TIMEOUT_MS} ms after stdin EOF: ${stderr}`);
     if (buffer.trim().length > 0) {
       throw new Error(`Incomplete or non-JSON trailing stdout from ${entrypoint}: ${buffer}`);
     }
+    if (code !== 0) throw new Error(`${entrypoint} exited with code ${code}, signal ${signal}: ${stderr}`);
   } finally {
+    clearTimeout(safety);
     child.kill();
   }
-  throw new Error(`tools/list failed for ${entrypoint}: ${stderr || JSON.stringify(responses)}`);
+  const ids = responses.map(({ id }) => id);
+  if (ids.length !== 2 || ids[0] !== 1 || ids[1] !== 2) {
+    throw new Error(`Unexpected stdout responses from ${entrypoint}: expected ids [1, 2], got ${JSON.stringify(ids)} (${stderr || JSON.stringify(responses)})`);
+  }
+  return responses;
 }
 
 async function listTools(
