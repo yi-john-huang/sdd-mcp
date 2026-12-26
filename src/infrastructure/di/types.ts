@@ -45,8 +45,5 @@ export const TYPES = {
   SDDToolAdapter: Symbol.for("SDDToolAdapter"),
 
   // Component managers
-  RulesManager: Symbol.for("RulesManager"),
-  ContextManager: Symbol.for("ContextManager"),
   AgentManager: Symbol.for("AgentManager"),
-  HookLoader: Symbol.for("HookLoader"),
 } as const;

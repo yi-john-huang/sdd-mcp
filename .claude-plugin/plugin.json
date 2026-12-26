@@ -78,90 +78,6 @@
       ]
     },
 
-    "steering": {
-      "description": "Project-wide rules and conventions",
-      "directory": "steering/",
-      "installPath": ".spec/steering/",
-      "autoLoad": true
-    },
-
-    "rules": {
-      "description": "Always-active guidelines",
-      "directory": "rules/",
-      "installPath": ".claude/rules/",
-      "items": [
-        {
-          "name": "coding-style",
-          "description": "Enforce consistent coding style",
-          "priority": 100,
-          "alwaysActive": true
-        },
-        {
-          "name": "testing",
-          "description": "Testing best practices and TDD requirements",
-          "priority": 95,
-          "alwaysActive": true
-        },
-        {
-          "name": "security",
-          "description": "Security best practices and OWASP guidelines",
-          "priority": 90,
-          "alwaysActive": true
-        },
-        {
-          "name": "git-workflow",
-          "description": "Git workflow and commit conventions",
-          "priority": 85,
-          "alwaysActive": true
-        },
-        {
-          "name": "error-handling",
-          "description": "Error handling patterns",
-          "priority": 80,
-          "alwaysActive": true
-        },
-        {
-          "name": "sdd-workflow",
-          "description": "SDD workflow phase rules",
-          "priority": 100,
-          "alwaysActive": true
-        }
-      ]
-    },
-
-    "contexts": {
-      "description": "Mode-specific system prompts",
-      "directory": "contexts/",
-      "installPath": ".claude/contexts/",
-      "items": [
-        {
-          "name": "dev",
-          "mode": "development",
-          "description": "Development context with coding focus"
-        },
-        {
-          "name": "review",
-          "mode": "review",
-          "description": "Code review context with quality focus"
-        },
-        {
-          "name": "planning",
-          "mode": "planning",
-          "description": "Planning context for architecture and design"
-        },
-        {
-          "name": "security-audit",
-          "mode": "security",
-          "description": "Security audit context with OWASP focus"
-        },
-        {
-          "name": "research",
-          "mode": "research",
-          "description": "Research context for exploration and learning"
-        }
-      ]
-    },
-
     "agents": {
       "description": "Specialized AI personas",
       "directory": "agents/",
@@ -197,18 +113,6 @@
           "role": "tester",
           "description": "TDD methodology guidance"
         }
-      ]
-    },
-
-    "hooks": {
-      "description": "Event-driven automation",
-      "directory": "hooks/",
-      "installPath": ".claude/hooks/",
-      "events": [
-        "pre-tool-use",
-        "post-tool-use",
-        "session-start",
-        "session-end"
       ]
     }
   },
@@ -285,7 +189,7 @@
   ],
 
   "installation": {
-    "command": "npx sdd-mcp-server install",
+    "command": "npx sdd-mcp-server setup-global",
     "postInstall": [
       "echo 'SDD MCP plugin installed successfully!'",
       "echo 'Run /sdd-requirements <feature> to start your first feature specification.'"

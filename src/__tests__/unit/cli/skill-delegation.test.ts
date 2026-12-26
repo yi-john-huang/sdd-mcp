@@ -33,10 +33,10 @@ describe('skill execution guidance', () => {
     expect(content).toMatch(/unavailable.*continue in the parent/i);
   });
 
-  it.each(['sdd-review', 'sdd-security-check'])('%s asks once per session only when project agents are installed', skill => {
+  it.each(['sdd-review', 'sdd-security-check'])('%s asks once per session only when SDD agents are installed', skill => {
     const content = fs.readFileSync(path.resolve(process.cwd(), 'skills', skill, 'SKILL.md'), 'utf8');
     expect(content).toMatch(/Default is inline/);
-    expect(content).toMatch(/only when project agents are installed, ask once per session/i);
+    expect(content).toMatch(/only when SDD agents are installed, ask once per session/i);
     expect(content).toMatch(/reuse the answer/i);
   });
 
@@ -58,7 +58,7 @@ describe('skill execution guidance', () => {
 
   it.each(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-steering', 'sdd-steering-custom', 'sdd-review', 'sdd-security-check', 'sdd-implement', 'sdd-test-gen', 'simple-task', 'sdd-correct'])('%s reports execution mode, agents, parallelism, routes, and fallbacks', skill => {
     const content = fs.readFileSync(path.resolve(process.cwd(), 'skills', skill, 'SKILL.md'), 'utf8');
-    expect(content).toMatch(/Execution report: mode \(inline\|project-agent; asked\|reused\|not offered\), agents and parallelism, configured model\/effort \(never unobserved values\), fallbacks\./);
+    expect(content).toMatch(/Execution report: mode \(inline\|sdd-agent; asked\|reused\|not offered\), agents and parallelism, configured model\/effort \(never unobserved values\), fallbacks\./);
   });
 
   it.each(['sdd-implement', 'sdd-test-gen', 'simple-task', 'sdd-commit', 'sdd-correct'])(

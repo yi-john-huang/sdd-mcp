@@ -4,10 +4,13 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { InstallSkillsCLI } from '../dist/cli/install-skills.js';
+import { GlobalSetupCLI } from '../dist/cli/setup-global.js';
 
 export const V351_OMP_BASELINE_LABEL = 'v3.5.1 OMP compatibility baseline (Codex AGENTS.md + .agents/skills metadata; .codex/agents excluded)';
 export const V351_CLAUDE_BASELINE_LABEL = 'v3.5.1 Claude Code full baseline';
+
+/** Label of the trees that setup-global installs. */
+const GLOBAL_PROFILE = 'global';
 
 export const PROVIDER_ADAPTERS = Object.freeze({
   anthropic: Object.freeze({ inputIncludesCacheRead: false, inputIncludesCacheWrite: false, outputIncludesReasoning: true }),
@@ -86,7 +89,7 @@ function isRootGuidance(target, relative) {
 function isSkill(target, relative) {
   const normalized = relative.replaceAll(path.sep, '/');
   if (target === 'claude-code') return /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(normalized);
-  if (target === 'omp') return /^\.omp\/skills\/[^/]+\/SKILL\.md$/.test(normalized);
+  if (target === 'omp') return /^\.omp\/(?:agent\/)?skills\/[^/]+\/SKILL\.md$/.test(normalized);
   return /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(normalized);
 }
 
@@ -220,42 +223,26 @@ export async function collectV351OmpBaseline() {
   return V351_OMP_BASELINE;
 }
 
-function quietPromptIO() {
-  return {
-    isInteractive: () => false,
-    chooseTarget: async () => null,
-    writeNotice: () => {},
-  };
-}
-
+/** Install each host with setup-global into an isolated temporary home and measure the result. */
 export async function generateFreshStaticTrees() {
   const temporary = await mkdtemp(path.join(tmpdir(), 'sdd-context-static-'));
-  const results = [];
-  const originalCwd = process.cwd();
-  const originalLog = console.log;
-  const originalError = console.error;
+  const results = [collectV351ClaudeBaseline(), await collectV351OmpBaseline()];
   try {
-    console.log = () => {};
-    console.error = () => {};
     for (const target of ['codex', 'claude-code', 'omp']) {
-      for (const profile of ['lean', 'full']) {
-        const root = path.join(temporary, target, profile);
-        await mkdir(root, { recursive: true });
-        process.chdir(root);
-        const cli = new InstallSkillsCLI(undefined, undefined, quietPromptIO());
-        const options = cli.parseArgs(['--target', target, '--profile', profile]);
-        await cli.runUnified(options);
-        if (process.exitCode) throw new Error(`Static ${target}/${profile} installation failed`);
-        results.push(await collectStaticTree(root, { target, profile }));
-      }
+      const home = path.join(temporary, target);
+      await mkdir(home, { recursive: true });
+      const cli = new GlobalSetupCLI({
+        env: {},
+        homedir: () => home,
+        runOmpConfigPath: async () => path.join(home, '.omp', 'agent'),
+      });
+      const [report] = await cli.run({ target });
+      if (report.failed.length > 0 || report.conflicts.length > 0) throw new Error(`Static ${target} setup failed`);
+      results.push(await collectStaticTree(home, { target, profile: GLOBAL_PROFILE }));
     }
   } finally {
-    process.chdir(originalCwd);
-    console.log = originalLog;
-    console.error = originalError;
     await rm(temporary, { recursive: true, force: true });
   }
-  results.unshift(collectV351ClaudeBaseline(), await collectV351OmpBaseline());
   return results;
 }
 
@@ -452,12 +439,12 @@ const STATIC_REDUCTION_CONTRACTS = Object.freeze({
 
 export function calculateStaticReductions(staticTrees) {
   return Object.entries(STATIC_REDUCTION_CONTRACTS).map(([target, contract]) => {
-    const current = staticTrees.find(tree => tree.target === target && tree.profile === 'full');
+    const current = staticTrees.find(tree => tree.target === target && tree.profile === GLOBAL_PROFILE);
     if (!current) {
       return {
         target,
         valid: false,
-        reason: `Missing fresh ${target} full tree`,
+        reason: `Missing fresh ${target} ${GLOBAL_PROFILE} tree`,
         minimumReductionPercentage: contract.minimumReductionPercentage,
       };
     }
@@ -576,7 +563,7 @@ function parseArguments(argv) {
   return options;
 }
 
-const HELP = `Usage: sdd-mcp-server context-report [--before <session-root>] [--after <session-root>] [--json]\n\nReads only explicitly supplied OMP JSONL roots. Static target trees are generated in temporary directories.\n`;
+const HELP = `Usage: sdd-mcp-server context-report [--before <session-root>] [--after <session-root>] [--json]\n\nReads only explicitly supplied OMP JSONL roots. Static target trees are installed by setup-global into temporary homes.\n`;
 
 export async function runCli(argv, io = process) {
   const options = parseArguments(argv);

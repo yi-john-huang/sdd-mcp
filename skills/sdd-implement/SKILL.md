@@ -10,7 +10,7 @@ Work inline in the current turn. MCP calls are internal: never ask the user to c
 
 ## Execution Mode
 
-Never create a serial specialist or split work to justify agents. Only when project agents are installed and at least two independent, dependency-ready slices can run concurrently, ask once per session, in the user's language, "inline or project agent for this run?" and reuse the answer. While evidence mode is verified, do not offer parallel project-agent mode.
+Never create a serial specialist or split work to justify agents. Only when SDD agents are installed and at least two independent, dependency-ready slices can run concurrently, ask once per session, in the user's language, "inline or SDD agent for this run?" and reuse the answer. While evidence mode is verified, do not offer parallel SDD-agent mode.
 Agent mode: one `specialistDepth: 1` handoff and one git worktree per slice, no nesting or retry; on failure record one fallback and finish that slice in the parent.
 
 ## Restore Durable Progress
@@ -39,7 +39,7 @@ Get explicit user confirmation in the current turn before deploy or publish, dat
 
 ## Output
 
-Report task states, artifacts, RED/GREEN/verification evidence, security decisions, next action, and blockers. Add `Unverified / Could Not Run`: each skipped check with its reason, or `None`. For 2 or more tasks, add a decision log of choices made without the user. Execution report: mode (inline|project-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
+Report task states, artifacts, RED/GREEN/verification evidence, security decisions, next action, and blockers. Add `Unverified / Could Not Run`: each skipped check with its reason, or `None`. For 2 or more tasks, add a decision log of choices made without the user. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 

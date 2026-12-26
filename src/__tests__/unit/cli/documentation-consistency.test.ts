@@ -43,7 +43,7 @@ describe('target-aware documentation consistency', () => {
   });
 
   it('states the parallel restriction and /sdd-correct in routing and root guidance', () => {
-    for (const file of ['docs/MODEL-ROUTING.md', 'AGENTS.md', 'templates/CLAUDE.md', 'templates/codex-AGENTS.md', 'src/cli/tool-support/root-guidance.ts']) {
+    for (const file of ['docs/MODEL-ROUTING.md', 'AGENTS.md']) {
       const content = read(file);
       expect({ file, worktree: /one git worktree per slice/i.test(content), correct: /sdd-correct/.test(content) })
         .toEqual({ file, worktree: true, correct: true });
@@ -94,20 +94,18 @@ describe('target-aware documentation consistency', () => {
     expect(workflow).toContain('Resolve primary target');
   });
 
-  it('keeps CLI and migration guidance provider-neutral', () => {
+  it('keeps CLI guidance provider-neutral and global-only', () => {
     const cli = read('src/cli/sdd-mcp-cli.ts');
-    const migration = read('src/cli/migrate-steering.ts');
     const server = read('src/index.ts');
     const adapter = read('src/adapters/cli/SDDToolAdapter.ts');
 
-    expect(cli).toContain('Install target-native SDD components');
+    expect(cli).toContain('setup-global');
+    expect(cli).toContain('clean-repo');
     expect(cli).not.toContain('Install SDD skills AND steering');
-    expect(migration).not.toContain('Design principles: .claude/');
-    expect(migration).toContain('Design principles: rules/coding-style.md');
     expect(server).not.toContain('installed for Claude Code');
     expect(server).not.toContain('install --target codex --skills');
     expect(server).not.toContain('.claude/commands/');
-    expect(adapter).not.toContain('This installs both \\`.claude/skills/');
+    expect(adapter).toContain('setup-global');
     expect(read('src/application/services/staticSteering.ts')).not.toContain('.ai agent/');
   });
 
@@ -121,8 +119,6 @@ describe('target-aware documentation consistency', () => {
   it('documents a Skill-first journey and confines raw tools to integrator reference', () => {
     const publicGuidance = [
       read('AGENTS.md'),
-      read('templates/CLAUDE.md'),
-      read('templates/codex-AGENTS.md'),
       read('README.md'),
       read('docs/WORKFLOW.md'),
       read('docs/INSTALL-GUIDE.md'),

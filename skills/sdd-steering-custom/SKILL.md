@@ -24,7 +24,7 @@ Route: `planner`, only when a native advisor is required: exactly one compact ha
 
 ## Output
 
-Return the contained path, inclusion mode/globs, evidence used, validation results, preserved user content, and blockers. Execution report: mode (inline|project-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
+Return the contained path, inclusion mode/globs, evidence used, validation results, preserved user content, and blockers. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 

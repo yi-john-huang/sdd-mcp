@@ -42,7 +42,7 @@ Route: `planner`, only when a native advisor is required: exactly one compact ha
 
 ## Output
 
-Return the saved path, traceability, checkpoint choice, validation evidence, the current human decision, and durable blockers. Execution report: mode (inline|project-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
+Return the saved path, traceability, checkpoint choice, validation evidence, the current human decision, and durable blockers. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 

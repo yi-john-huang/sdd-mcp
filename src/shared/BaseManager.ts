@@ -47,7 +47,7 @@ export interface ManagerConfig {
   /** 
    * Component structure type:
    * - 'directory': Components are in subdirectories with a main file (like skills/)
-   * - 'file': Components are individual files (like agents/, rules/, contexts/)
+   * - 'file': Components are individual files (like agents/)
    */
   structureType: 'directory' | 'file';
   /** 
@@ -133,7 +133,7 @@ export abstract class BaseManager<T extends ComponentDescriptor> {
           }
         }
       } else {
-        // File-based structure (like agents/, rules/, contexts/)
+        // File-based structure (like agents/)
         for (const entry of entries) {
           if (entry.isFile() && entry.name.endsWith(this.config.fileExtension || '.md')) {
             const filePath = path.join(this.config.componentPath, entry.name);

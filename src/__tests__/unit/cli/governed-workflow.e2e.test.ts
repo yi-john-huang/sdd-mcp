@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -25,28 +25,35 @@ describe('packed Skill-governed workflow distribution', () => {
   afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
 
   it.each([
-    ['claude-code', '.claude/skills/sdd-requirements/SKILL.md', '.mcp.json'],
-    ['codex', '.agents/skills/sdd-requirements/SKILL.md', '.codex/config.toml'],
-    ['omp', '.omp/skills/sdd-requirements/SKILL.md', '.omp/mcp.json'],
-    ['antigravity', '.agents/skills/sdd-requirements/SKILL.md', '.agents/mcp_config.json'],
-  ])('installs lean %s Skills and mandatory runtime registration', (target, skillPath, runtimePath) => {
-    const project = mkdtempSync(path.join(os.tmpdir(), `sdd-packed-${target}-`));
+    ['claude-code', 'claude/skills', 'claude/agents/planner.md', 'claude/.claude.json'],
+    ['codex', '.agents/skills', 'codex/agents/planner.toml', 'codex/config.toml'],
+    ['omp', 'omp/skills', 'omp/agents/planner.md', 'omp/mcp.json'],
+    ['antigravity', '.gemini/config/skills', '.gemini/config/agents/planner.md', '.gemini/config/mcp_config.json'],
+  ])('installs user-level %s Skills, agents, and runtime registration', (target, skillsPath, agentPath, runtimePath) => {
+    const root = mkdtempSync(path.join(os.tmpdir(), `sdd-packed-${target}-`));
+    const home = path.join(root, 'home');
+    const project = path.join(root, 'project');
+    mkdirSync(home);
+    mkdirSync(project);
     try {
-      const installed = spawnSync(process.execPath, [entrypoint, 'install', '--profile', 'lean', '--target', target], {
+      const installed = spawnSync(process.execPath, [entrypoint, 'setup-global', '--target', target], {
         cwd: project,
         encoding: 'utf8',
-        env: { ...process.env, FORCE_COLOR: '0' },
+        env: {
+          ...process.env, FORCE_COLOR: '0', HOME: home, USERPROFILE: home,
+          CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex'), PI_CODING_AGENT_DIR: path.join(home, 'omp'),
+        },
       });
-      expect(installed.status).toBe(0);
-      const skill = readFileSync(path.join(project, skillPath), 'utf8');
+      expect({ status: installed.status, stderr: installed.stderr }).toEqual({ status: 0, stderr: '' });
+      const skill = readFileSync(path.join(home, skillsPath, 'sdd-requirements/SKILL.md'), 'utf8');
       expect(skill).toContain('Internally read status');
       expect(skill).toContain('explicit');
-      const runtime = readFileSync(path.join(project, runtimePath), 'utf8');
-      expect(runtime).toContain('sdd-mcp');
+      expect(readFileSync(path.join(home, agentPath), 'utf8')).toContain('planner');
       const packageVersion = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version;
-      expect(runtime).toContain(`sdd-mcp-server@${packageVersion}`);
+      expect(readFileSync(path.join(home, runtimePath), 'utf8')).toContain(`sdd-mcp-server@${packageVersion}`);
+      expect(readdirSync(project)).toEqual([]);
     } finally {
-      rmSync(project, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

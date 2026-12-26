@@ -21,12 +21,12 @@ Do not edit code unless asked. Never claim a test or security check ran when it 
 
 ## Specialist Delegation
 
-Route: `reviewer`. Default is inline. Only when project agents are installed, ask once per session, in the user's language, "inline or project agent for this run?" and reuse the answer.
+Route: `reviewer`. Default is inline. Only when SDD agents are installed, ask once per session, in the user's language, "inline or SDD agent for this run?" and reuse the answer.
 Agent mode: exactly one compact handoff (`specialistDepth: 1`, ≤2,048 estimated tokens each way), no nesting, retry, or generic child. If unavailable, record one fallback and continue in the parent.
 
 ## Output
 
-Return findings first, ordered by severity, then assumptions, verification evidence, and unresolved blockers. Do not echo the reviewed artifact. Execution report: mode (inline|project-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
+Return findings first, ordered by severity, then assumptions, verification evidence, and unresolved blockers. Do not echo the reviewed artifact. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 

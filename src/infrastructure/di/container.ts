@@ -48,10 +48,7 @@ import { CapabilityNegotiator } from "../mcp/CapabilityNegotiator.js";
 import { ToolRegistry } from "../mcp/ToolRegistry.js";
 
 // Component managers
-import { RulesManager } from "../../rules/RulesManager.js";
-import { ContextManager } from "../../contexts/ContextManager.js";
 import { AgentManager } from "../../agents/AgentManager.js";
-import { HookLoader } from "../../hooks/HookLoader.js";
 import * as path from "path";
 import { fileURLToPath } from "url";
 
@@ -116,20 +113,8 @@ export function createContainer(): Container {
   const currentFilePath = fileURLToPath(currentFileUrl);
   const packageRoot = path.resolve(path.dirname(currentFilePath), "..", "..", "..");
 
-  container.bind<RulesManager>(TYPES.RulesManager).toDynamicValue(() => {
-    return new RulesManager(path.join(packageRoot, "rules"));
-  }).inSingletonScope();
-
-  container.bind<ContextManager>(TYPES.ContextManager).toDynamicValue(() => {
-    return new ContextManager(path.join(packageRoot, "contexts"));
-  }).inSingletonScope();
-
   container.bind<AgentManager>(TYPES.AgentManager).toDynamicValue(() => {
     return new AgentManager(path.join(packageRoot, "agents"));
-  }).inSingletonScope();
-
-  container.bind<HookLoader>(TYPES.HookLoader).toDynamicValue(() => {
-    return new HookLoader(path.join(packageRoot, "hooks"));
   }).inSingletonScope();
 
   // Bind MCP components

@@ -401,7 +401,7 @@ export class SDDToolAdapter {
         content: structureContent,
       });
 
-      // Create static steering documents (including AGENTS.md) if they don't exist
+      // Create static steering documents if they don't exist
       await this.createStaticSteeringDocuments(projectPath);
 
       // Get project info from package.json
@@ -440,10 +440,10 @@ export class SDDToolAdapter {
 - Project type: ${packageJson.type || "Unknown"}
 - Existing steering: Updated preserving customizations
 
-**Tip**: For a complete target-native component installation, run:
-\`npx sdd-mcp-server install --profile full\`
+**Tip**: To install the user-level runtime, Skills, and agents for every host, run:
+\`npx sdd-mcp-server setup-global\`
 
-Choose Codex or Claude Code interactively, or pass \`--target\` explicitly in automation.`;
+Pass \`--target claude-code|codex|omp|antigravity\` to set up one host only.`;
     } catch (error) {
       this.logger.error(
         "Failed to generate steering documents",

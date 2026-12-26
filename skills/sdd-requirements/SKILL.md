@@ -40,7 +40,7 @@ Route: `planner`, only when a native advisor is required: exactly one compact ha
 
 ## Output
 
-Return the canonical saved path, scope decisions, validation evidence, the approval question or persisted approval, and durable blockers. Execution report: mode (inline|project-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
+Return the canonical saved path, scope decisions, validation evidence, the approval question or persisted approval, and durable blockers. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 

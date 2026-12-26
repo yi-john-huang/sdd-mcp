@@ -21,12 +21,12 @@ Do not make destructive probes, contact the audited target or its systems, or cl
 
 ## Specialist Delegation
 
-Route: `security-auditor`. Default is inline. Only when project agents are installed, ask once per session, in the user's language, "inline or project agent for this run?" and reuse the answer.
+Route: `security-auditor`. Default is inline. Only when SDD agents are installed, ask once per session, in the user's language, "inline or SDD agent for this run?" and reuse the answer.
 Agent mode: exactly one compact handoff (`specialistDepth: 1`, ≤2,048 estimated tokens each way), no nesting, retry, or generic child. If unavailable, record one fallback and continue in the parent.
 
 ## Output
 
-Return findings ordered critical/high/medium/low, each with evidence, impact, remediation, and verification. Then list checked areas, unresolved blockers, and residual risk. Execution report: mode (inline|project-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
+Return findings ordered critical/high/medium/low, each with evidence, impact, remediation, and verification. Then list checked areas, unresolved blockers, and residual risk. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 

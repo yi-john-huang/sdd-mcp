@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { ensureStaticSteeringDocuments } from '../../../application/services/staticSteering.ts';
@@ -53,5 +53,7 @@ describe('SDDToolAdapter static steering documents', () => {
     expect(files[0]).toContain('OWASP Top 10');
     expect(files[1]).toContain('Test-Driven Development');
     expect(files[2]).toContain('SOLID');
+    // Setup is global-only, so steering must not add root guidance to the repository.
+    expect(await readdir(projectRoot)).toEqual(['.spec']);
   });
 });

@@ -4,19 +4,12 @@
  * Main CLI entry point for sdd-mcp commands
  *
  * Usage:
- *   npx sdd-mcp install [options]           # Install target-native SDD components
- *   npx sdd-mcp install-skills [options]    # Alias for install --skills
- *   npx sdd-mcp migrate-kiro [options]
- *   npx sdd-mcp --help
+ *   npx sdd-mcp-server setup-global [options]
+ *   npx sdd-mcp-server clean-repo [options]
+ *   npx sdd-mcp-server --help
  */
 
-import {
-  cliExitCode,
-  main as installSkillsMain,
-  mainInstall as installMain,
-} from './install-skills.js';
-import { main as migrateKiroMain } from './migrate-kiro.js';
-import { main as migrateSteeringMain } from './migrate-steering.js';
+import { mainCleanRepo } from './clean-repo.js';
 import { mainGlobalSetup } from './setup-global.js';
 
 const HELP = `
@@ -25,93 +18,82 @@ SDD MCP CLI
 Usage: npx sdd-mcp-server <command> [options]
 
 Commands:
-  setup-global      Install personal runtime and Skills for all four hosts
-  install           Install target-native SDD components (recommended)
-  install-skills    Alias for target-aware install --skills
-  migrate-kiro      Migrate .kiro directory to .spec (v2.1.0+)
-  migrate-steering  Migrate steering docs to consolidated components (v3.1.0+)
+  setup-global      Install the user-level runtime, Skills, and agents
+  clean-repo        Remove files that older per-repository installs left behind
+  context-report    Measure installed guidance and optional session usage
+
+setup-global options:
+  --target <target>     claude-code, codex, omp, or antigravity (default: all four)
+  --model-roles <file>  Role model/effort overrides
+                        (default: ~/.config/sdd-mcp/model-roles.yaml when it exists)
+
+clean-repo options:
+  --dry-run             Show the planned changes only (default)
+  --apply               Make the changes; .spec/ and files you modified stay
+  --project <dir>       Repository to clean (default: current directory)
 
 Options:
   --help, -h        Show this help message
 
-Agent Target:
-  --target <target> Choose codex, claude-code, omp, or antigravity
-  --codex           Deprecated alias for --target codex
-  --model-roles <file>  Override installed SDD agent models/efforts from project YAML
-
-Additional Integrations:
-  --antigravity     Deprecated: legacy .agent/ symlinks; use --target antigravity
-  --all-tools       Install Claude Code, Codex, OMP, and Antigravity
-
 Examples:
-  npx sdd-mcp-server setup-global                # User-level runtime and Skills
-  npx sdd-mcp-server setup-global --target codex # One host only
-  npx sdd-mcp-server install                     # Lean target-native install
-  npx sdd-mcp-server install --skills            # Install skills only
-  npx sdd-mcp-server install --steering          # Install steering only
-  npx sdd-mcp-server install --list              # List available content
-  npx sdd-mcp-server install --profile full      # Prompt for the target agent
-  npx sdd-mcp-server install --target codex      # Native Codex install
-  npx sdd-mcp-server install --target omp        # Native Oh My Pi install
-  npx sdd-mcp-server install --target antigravity # Native Antigravity CLI install
-  npx sdd-mcp-server install --target codex --profile full --model-roles models.yaml
-  npx sdd-mcp-server install --all-tools         # All four native targets
-  npx sdd-mcp-server install-skills              # Alias for install --skills
-  npx sdd-mcp-server install-skills --list       # List available skills
-  npx sdd-mcp-server migrate-kiro                # Migrate .kiro to .spec
-  npx sdd-mcp-server migrate-kiro --dry-run      # Preview migration
-  npx sdd-mcp-server migrate-steering            # Migrate static steering docs
-  npx sdd-mcp-server migrate-steering --dry-run  # Preview steering migration
+  npx sdd-mcp-server setup-global
+  npx sdd-mcp-server setup-global --target codex --model-roles models.yaml
+  npx sdd-mcp-server clean-repo
+  npx sdd-mcp-server clean-repo --apply
 
 Running without a command starts the MCP server (for IDE integrations).
 `;
 
-async function main() {
-  const args = process.argv.slice(2);
-  const command = args[0];
+const REMOVED_COMMANDS: ReadonlySet<string> = new Set(['install', 'install-skills', 'migrate-kiro', 'migrate-steering']);
+
+function removedCommandMessage(command: string): string {
+  return `"${command}" was removed in v7.0. sdd-mcp now installs once per user, not once per repository.
+
+  1. Install or update the user-level setup:  npx sdd-mcp-server setup-global
+  2. Preview the per-repository cleanup:      npx sdd-mcp-server clean-repo
+  3. Make the cleanup changes:                npx sdd-mcp-server clean-repo --apply
+
+clean-repo never changes .spec/.`;
+}
+
+/** The report script ships as plain ESM beside dist/, so load it at run time. */
+async function runContextReport(args: string[]): Promise<number> {
+  const script = new URL('../../scripts/context-usage-report.mjs', import.meta.url);
+  const { runCli } = await import(script.href) as { runCli(argv: string[]): Promise<number> };
+  return runCli(args);
+}
+
+async function main(): Promise<void> {
+  const [command, ...args] = process.argv.slice(2);
 
   if (!command || command === '--help' || command === '-h') {
     console.log(HELP);
-    process.exit(0);
+    return;
+  }
+  if (REMOVED_COMMANDS.has(command)) {
+    console.error(removedCommandMessage(command));
+    process.exitCode = 1;
+    return;
   }
 
   switch (command) {
     case 'setup-global':
-      await mainGlobalSetup(args.slice(1));
+      await mainGlobalSetup(args);
       break;
-
-    case 'install':
-      // Unified target-aware component installer
-      process.argv = [process.argv[0], process.argv[1], ...args.slice(1)];
-      await installMain();
+    case 'clean-repo':
+      await mainCleanRepo(args);
       break;
-
-    case 'install-skills':
-      // Target-aware skills-only alias
-      process.argv = [process.argv[0], process.argv[1], ...args.slice(1)];
-      await installSkillsMain();
+    case 'context-report':
+      process.exitCode = await runContextReport(args);
       break;
-
-    case 'migrate-kiro':
-      // Remove the command from args and pass the rest to migrate-kiro
-      process.argv = [process.argv[0], process.argv[1], ...args.slice(1)];
-      await migrateKiroMain();
-      break;
-
-    case 'migrate-steering':
-      // Remove the command from args and pass the rest to migrate-steering
-      process.argv = [process.argv[0], process.argv[1], ...args.slice(1)];
-      await migrateSteeringMain();
-      break;
-
     default:
       console.error(`Unknown command: ${command}`);
       console.log(HELP);
-      process.exit(1);
+      process.exitCode = 1;
   }
 }
 
-main().catch((error) => {
-  console.error('Error:', error.message);
-  process.exit(cliExitCode(error));
+main().catch((error: unknown) => {
+  console.error('Error:', error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
 });
