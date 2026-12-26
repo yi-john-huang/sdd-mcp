@@ -1,6 +1,6 @@
 # SDD-MCP Agent Model Routing
 
-This guide describes v4 execution routes for Claude Code, Codex, and Oh My Pi (OMP). It also describes the boundary between native enforcement and guidance.
+This guide describes the execution routes for Claude Code, Codex, and Oh My Pi (OMP). It also describes the boundary between native enforcement and guidance.
 
 ## Short version
 
@@ -56,9 +56,34 @@ modelRoles:
       effort: high
 ```
 
-The scalar selector sets both Codex and OMP routes. Claude Code keeps its defaults unless `claudeCode` is set. For Claude Code, use a model name (`claudeCode: claude-sonnet-5-5`). You can also use a mapping with `model` and/or `effort`. Supported effort values are `low`, `medium`, `high`, `xhigh`, and `max`. Codex agent TOML receives the model name after the provider prefix, and `model_reasoning_effort`. OMP agents and the skill-routing extension receive the full provider/model and `thinkingLevel`. Codex and OMP selectors accept `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. The installer does not validate host or model support. If a model is available on only one host, use a host mapping, not a scalar. An example is `xai-oauth/grok-4.7:xhigh` on OMP. Unspecified roles and hosts keep the defaults in the table above.
+| Item | Rule |
+|---|---|
+| Scalar selector | Sets both the Codex route and the OMP route. Claude Code keeps its defaults unless `claudeCode` is set. |
+| `claudeCode` | A model name (`claudeCode: claude-sonnet-5-5`), or a mapping with `model` and/or `effort`. |
+| Claude Code effort values | `low`, `medium`, `high`, `xhigh`, and `max` |
+| Codex and OMP selector effort values | `minimal`, `low`, `medium`, `high`, `xhigh`, and `max` |
+| Codex agent TOML | Receives the model name after the provider prefix, and `model_reasoning_effort`. |
+| OMP agents and the skill-routing extension | Receive the full provider/model and `thinkingLevel`. |
+| Unspecified roles and hosts | Keep the defaults in the [Role routing](#role-routing) table. |
 
-Valid roles: `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, `tdd-guide`. These inputs fail before the installer writes files: duplicate YAML keys, unknown roles, malformed selectors, and unsupported Claude efforts. The installer resolves the path from the project directory. It reads the file. It does not install or modify it. Supply `--model-roles models.yaml` on every installation or rerun that should use the overrides, including `--all-tools`. A rerun updates package-owned, unmodified generated files. The installer preserves edits to generated output as conflicts.
+The installer does not validate host or model support. If a model is available on only one host, use a host mapping, not a scalar. An example is `xai-oauth/grok-4.7:xhigh` on OMP.
+
+Valid roles: `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, `tdd-guide`.
+
+These inputs fail before the installer writes files:
+
+- Duplicate YAML keys
+- Unknown roles
+- Malformed selectors
+- Unsupported Claude efforts
+
+The installer handles the file as follows:
+
+- The installer resolves the path from the project directory.
+- The installer reads the file. It does not install or modify it.
+- Supply `--model-roles models.yaml` on every installation or rerun that should use the overrides, including `--all-tools`.
+- A rerun updates package-owned, unmodified generated files.
+- The installer preserves edits to generated output as conflicts.
 
 The example OMP host roles `default`, `smol`, `slow`, `plan`, `task`, and `advisor` configure the **host**, not SDD agents. This option controls generated SDD skills and agents only. Codex's per-role selectors apply to generated custom agents, not to the inline parent. Claude Code's skill model and effort apply for the invoked turn. Its subagent frontmatter applies when that agent is delegated. OMP's interactive parent route changes only while an SDD skill is invoked and its extension is enabled. Generic subagents still require OMP host configuration.
 
@@ -66,7 +91,15 @@ The example OMP host roles `default`, `smol`, `slow`, `plan`, `task`, and `advis
 
 ### Claude Code
 
-Skills under `.claude/skills/` receive routed native `model` and `effort` overrides. Claude Code applies those overrides to the current invoked skill turn. So the skill says “execute in this turn” and does not create a redundant specialist. The matching `.claude/agents/*.md` definitions receive the same model and effort for explicit delegation. Claude Code 2.1.198 or newer supports the v4 manual-invocation and path-scoped loading guarantees. The pinned defaults need more: **2.1.284 or newer** for Sonnet 5.5 (Opus 5.5 requires 2.1.280). Older versions cannot run both default routes. Update Claude Code, or override the models at install time. See [Claude Code model requirements](https://code.claude.com/docs/en/model-config#available-models).
+Skills under `.claude/skills/` receive routed native `model` and `effort` overrides. Claude Code applies those overrides to the current invoked skill turn. So the skill says “execute in this turn” and does not create a redundant specialist. The matching `.claude/agents/*.md` definitions receive the same model and effort for explicit delegation.
+
+| Requirement | Minimum Claude Code version |
+|---|---|
+| Manual-invocation and path-scoped loading guarantees (since sdd-mcp 4.0.0) | 2.1.198 |
+| Opus 5.5 default | 2.1.280 |
+| Sonnet 5.5 default, and so both pinned defaults | **2.1.284** |
+
+Older versions cannot run both default routes. Update Claude Code, or override the models at install time. See [Claude Code model requirements](https://code.claude.com/docs/en/model-config#available-models).
 
 ### Codex
 
@@ -92,7 +125,19 @@ tools: [read, grep, glob]
 
 Advisor tools omit `task`, and definitions omit `spawns`. So an advisor cannot recursively delegate. The parent invokes an advisor only after the user explicitly opts in. One missing definition, unavailable model, authentication failure, or spawn failure produces one recorded fallback. Work then continues inline. There is never a retry or a generic child.
 
-OMP does not implement `model` or `thinkingLevel` in `SKILL.md` frontmatter. The installer emits `.omp/extensions/sdd-skill-routing.js` with the resolved routes. Its `before_agent_start` handler recognizes host-generated `/skill:<name>` invocation prompts. It selects the authenticated model and thinking level. Its `agent_end` handler restores the parent's settings. If the requested model is absent or has no credentials, the handler notifies and aborts. It does not silently run on another model. Routing needs OMP extension discovery to be enabled. The session must also start in the installed project. `--no-extensions` disables routing.
+OMP does not implement `model` or `thinkingLevel` in `SKILL.md` frontmatter. The installer emits `.omp/extensions/sdd-skill-routing.js` with the resolved routes. The extension works in three steps:
+
+1. Its `before_agent_start` handler recognizes host-generated `/skill:<name>` invocation prompts.
+2. The handler selects the authenticated model and thinking level.
+3. Its `agent_end` handler restores the parent's settings.
+
+If the requested model is absent or has no credentials, the handler notifies and aborts. It does not silently run on another model.
+
+Routing has these conditions:
+
+- OMP extension discovery must be enabled.
+- The session must start in the installed project.
+- `--no-extensions` disables routing.
 
 Installation emits the canonical selector. It does not run OMP or resolve an authenticated provider. So the install report says model availability is “not verified”. `omp models find gpt-6-sol` is an optional post-install diagnostic. Use the host's catalog identifier, not `chatgpt-6-sol` or `chatgpt-6-lun`.
 
@@ -122,11 +167,23 @@ SDD "advisors" are project subagents under `.claude/agents`, `.codex/agents`, `.
 
 The skill reuses the answer for the rest of the conversation. It does not persist the answer in `spec.json`. A new session asks again. Without installed agents (Claude Code/Codex `lean`), the skill asks nothing and work stays inline.
 
-Each executing skill ends with an execution report. The report lists these items: mode (inline or project-agent; asked, reused, or not offered), agents started and whether they ran in parallel, configured model/effort per agent, and any fallback to the parent. Model/effort in the report are configured values unless the host exposes them. A skill cannot observe the effective effort.
+Each executing skill ends with an execution report. The report lists these items:
+
+- Mode: inline or project-agent, and asked, reused, or not offered
+- Agents started, and whether they ran in parallel
+- Configured model/effort per agent
+- Any fallback to the parent
+
+Model/effort in the report are configured values unless the host exposes them. A skill cannot observe the effective effort.
 
 To verify independently:
 
-- **Claude Code** (v2.1.242 or later): run `/tasks` to see running subagents with their model. When the agent or skill sets `effort`, it also shows the effort level. Press Enter on a row to open its transcript. Subagent transcripts are stored at `~/.claude/projects/{project}/{sessionId}/subagents/agent-{agentId}.jsonl`. Claude Code removes them after `cleanupPeriodDays` (30 days by default). The main session transcript records the parent's per-message `model`. `/usage` shows per-model usage. To keep a record, add `SubagentStart`/`SubagentStop` hooks in `settings.json`. As of v2.1.198, `/agents` no longer lists live subagents. Inspect `.claude/agents/` directly.
+- **Claude Code** (v2.1.242 or later):
+  - Run `/tasks` to see running subagents with their model. When the agent or skill sets `effort`, it also shows the effort level. Press Enter on a row to open its transcript.
+  - Subagent transcripts are stored at `~/.claude/projects/{project}/{sessionId}/subagents/agent-{agentId}.jsonl`. Claude Code removes them after `cleanupPeriodDays` (30 days by default).
+  - The main session transcript records the parent's per-message `model`. `/usage` shows per-model usage.
+  - To keep a record, add `SubagentStart`/`SubagentStop` hooks in `settings.json`.
+  - As of v2.1.198, `/agents` no longer lists live subagents. Inspect `.claude/agents/` directly.
 - **Codex and OMP**: rely on the skill's execution report and the host's own session tooling. This repository does not document a host command that proves a child ran. Static configuration cannot inspect the active parent model.
 
 ## Parallel implementation rule
