@@ -17,9 +17,32 @@ For a short task-by-task overview of each Skill and common Skill combinations, s
 
 Continue Formal SDD with the same host prefix for `sdd-design`, `sdd-tasks`, and `sdd-implement`. Do not call backend tools. Do not paste workflow JSON. Each Skill restores durable state and approved compact context.
 
-Personal runtime files are `~/.claude.json` (or `<CLAUDE_CONFIG_DIR>/.claude.json`), `~/.codex/config.toml` (or `<CODEX_HOME>/config.toml`), `<omp config path>/mcp.json`, and `~/.gemini/config/mcp_config.json`. Personal Skills live in `~/.claude/skills/` (or `<CLAUDE_CONFIG_DIR>/skills/`), `~/.agents/skills/`, `<omp config path>/skills/`, and `~/.gemini/config/skills/`. OMP defaults to `~/.omp/agent`. OMP needs one setup per named profile. Global setup leaves Claude permissions unchanged. It installs no repository guidance and no agents. Its scope is the local machine or profile. It is not Claude cloud or Cowork Skill distribution.
+Personal setup uses these files:
 
-Verify with `claude mcp get sdd-mcp`, `codex mcp get sdd-mcp`, OMP `/mcp test sdd-mcp`, or `agy mcp list` (shows the entry; it does not connect). Run the command from a directory that is not this package checkout and has no project `sdd-mcp` entry. Project entries in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, and `.agents/mcp_config.json` win. Remove only that entry yourself. In this checkout, the pinned `npx` command exits with `sh: sdd-mcp-server: command not found`. This lasts until `node_modules/.bin/sdd-mcp-server` executes `node ./sdd-entry.js`. Skill-name precedence is a separate host rule. See the [installation guide](INSTALL-GUIDE.md#one-time-personal-setup) for exact overrides, OMP fallback, ownership, and safe reruns.
+| Host | Personal runtime file | Personal Skills |
+|---|---|---|
+| Claude Code | `~/.claude.json` (or `<CLAUDE_CONFIG_DIR>/.claude.json`) | `~/.claude/skills/` (or `<CLAUDE_CONFIG_DIR>/skills/`) |
+| Codex | `~/.codex/config.toml` (or `<CODEX_HOME>/config.toml`) | `~/.agents/skills/` |
+| OMP | `<omp config path>/mcp.json` | `<omp config path>/skills/` |
+| Antigravity | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` |
+
+- OMP defaults to `~/.omp/agent`. OMP needs one setup per named profile.
+- Global setup leaves Claude permissions unchanged. It installs no repository guidance and no agents.
+- Its scope is the local machine or profile. It is not Claude cloud or Cowork Skill distribution.
+
+Verify with one of these commands:
+
+- Claude Code: `claude mcp get sdd-mcp`
+- Codex: `codex mcp get sdd-mcp`
+- OMP: `/mcp test sdd-mcp`
+- Antigravity: `agy mcp list`. This command shows the entry. It does not connect.
+
+Run the command from a directory that is not this package checkout and has no project `sdd-mcp` entry. Two conditions make the check fail:
+
+- **A project entry wins.** Project entries in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, and `.agents/mcp_config.json` win. Remove only that entry yourself.
+- **The host runs in this checkout.** The pinned `npx` command exits with `sh: sdd-mcp-server: command not found`. This lasts until `node_modules/.bin/sdd-mcp-server` executes `node ./sdd-entry.js`.
+
+Skill-name precedence is a separate host rule. See the [installation guide](INSTALL-GUIDE.md#one-time-personal-setup) for exact overrides, OMP fallback, ownership, and safe reruns.
 
 The runtime resolves project operations from a nonempty `CLAUDE_PROJECT_DIR`. Otherwise it uses its working directory. Specifications and approvals stay in that project's `.spec`. Personal setup does not create workflow state in the user configuration directory.
 
@@ -60,7 +83,11 @@ By default only the human answers the approval question. A project can let a nam
 | `approval.reviewers` | Reviewer names that may approve. Default `["agy"]`. Each name matches `^[a-z0-9][a-z0-9._-]{0,39}$`. |
 
 - The reviewer writes `.spec/specs/<feature>/review/<reviewer>-<phase>-r<revision>.json` with `reviewer`, `phase`, `revision`, `artifact_sha256`, and `verdict` (`approve` or `reject`).
-- `sdd-approve` then takes `approvedBy` and `reviewSidecar` together. The runtime refuses the call (`PhaseNotApproved`) when the mode is `human`, the reviewer is not listed, the path is not the canonical one, or any field differs from the current revision and artifact hash. A `reject` verdict never approves.
+- `sdd-approve` then takes `approvedBy` and `reviewSidecar` together. A `reject` verdict never approves. The runtime refuses the call (`PhaseNotApproved`) in each of these cases:
+  - The mode is `human`.
+  - The reviewer is not listed.
+  - The path is not the canonical one.
+  - Any field differs from the current revision and artifact hash.
 - `spec.json` records `approved_by` and `review_sidecar` on that phase. A human approval records neither, as before.
 - The test-case checkpoint stays human. A delegated reviewer cannot record it.
 - Limit: the runtime checks the binding, not who wrote the file. Keep the reviewer in a separate process from the authoring agent.
@@ -123,11 +150,21 @@ The invoked skill applies its resolved model and effort in the current turn. The
 
 ### Codex
 
-Implementation and TDD run inline on the parent. Generated agent definitions default to `gpt-6-luna`/medium. They do not switch that parent. Review and security skills may use one generated custom agent (default `gpt-6-sol`/xhigh). The user must choose it once per session first. The child cannot nest. When delegation is unavailable, the skill records a single fallback and continues inline. The repository cannot force a model switch when the host does not honor the request.
+- Implementation and TDD run inline on the parent.
+- Generated agent definitions default to `gpt-6-luna`/medium. They do not switch that parent.
+- Review and security skills may use one generated custom agent (default `gpt-6-sol`/xhigh). The user must choose it once per session first. The child cannot nest.
+- When delegation is unavailable, the skill records a single fallback and continues inline.
+- The repository cannot force a model switch when the host does not honor the request.
 
 ### Oh My Pi
 
-OMP runs invoked SDD skills inline. The installed `.omp/extensions/sdd-skill-routing.js` switches the parent to the role's configured model and thinking level for that skill turn. The defaults are `openai-codex/gpt-6-sol`/xhigh and `openai-codex/gpt-6-luna`/medium. The extension then restores the prior route. Automatic high-effort children are intentionally disabled, because real A/B runs increased median cost. A user may explicitly opt into one generated `.omp/agents` advisor. That child has no spawn capability, no nesting path, and no retry path. Implementation, TDD, and simple tasks also stay inline. They change only when at least two independent slices are truly dispatched concurrently.
+OMP runs invoked SDD skills inline.
+
+- The installed `.omp/extensions/sdd-skill-routing.js` switches the parent to the role's configured model and thinking level for that skill turn. The extension then restores the prior route.
+- The defaults are `openai-codex/gpt-6-sol`/xhigh and `openai-codex/gpt-6-luna`/medium.
+- Automatic high-effort children are intentionally disabled, because real A/B runs increased median cost.
+- A user may explicitly opt into one generated `.omp/agents` advisor. That child has no spawn capability, no nesting path, and no retry path.
+- Implementation, TDD, and simple tasks also stay inline. They change only when at least two independent slices are truly dispatched concurrently.
 
 Pass `--model-roles <file>` at install time to override SDD role models and efforts per host. The installer validates the YAML before it writes. Generic host agents stay unchanged. OMP requires project extension discovery. If the model is unavailable, the invocation aborts instead of falling back. See [MODEL-ROUTING.md](MODEL-ROUTING.md#configure-installed-model-routes) for the six role keys, selector syntax, and the Claude/Codex/OMP execution boundaries.
 
@@ -173,9 +210,13 @@ The server runs each task's test command itself and records what it observed. Th
 - A RED, GREEN, or COMPLETE record carries the test command as `run.argv`: the program first, then its arguments. The `sdd-implement` Skill supplies it; the user does not operate the tool.
 - The server runs the command in the project root with no shell, with a timeout, and with a bounded output capture. It records the observed exit code, a SHA-256 of the output, the duration, and an 8 KB excerpt of the last output. Secrets are redacted from the excerpt before it is saved.
 - RED needs a non-zero exit code. GREEN and COMPLETE need zero. When the observed code does not fit the action, the result is `TaskTransitionInvalid`, the error details carry the observation, and `spec.json` is unchanged.
-- The RED excerpt is classified `setup`, `assertion`, or `ambiguous`. Named patterns cover JavaScript and TypeScript, Python, Go, Rust, JVM, and .NET output. Only the output is read, not the command. Setup wins when both kinds match, except that an assertion failure outranks an error name the test may expect, such as `SyntaxError`, `ENOENT`, `ReferenceError`, or `ImportError`. After a `setup` or `ambiguous` RED, the agent can fix the test and record RED again; the new observation replaces the old one. An `assertion` RED is final. In verified mode, GREEN is rejected with `RedSetupFailure` while the latest RED is `setup`; self-reported mode skips this check.
+- The server classifies the RED excerpt as `setup`, `assertion`, or `ambiguous`. Named patterns cover JavaScript and TypeScript, Python, Go, Rust, JVM, and .NET output. The server reads only the output, not the command.
+  - Setup wins when both kinds match. One exception exists: an assertion failure outranks an error name that the test may expect. Examples are `SyntaxError`, `ENOENT`, `ReferenceError`, and `ImportError`.
+  - After a `setup` or `ambiguous` RED, the agent can fix the test and record RED again. The new observation replaces the old one.
+  - An `assertion` RED is final.
+  - In verified mode, GREEN is rejected with `RedSetupFailure` while the latest RED is `setup`. Self-reported mode skips this check.
 - The JEV `red` check runs after RED is recorded and judges the persisted excerpt, not a summary the agent wrote. It needs no `evidence` input in that case. When a task is in progress with neither an engine RED nor `evidence`, the check returns `InvalidParams` and names the fix.
-- One evidence command runs per feature at a time. A second task action for the same feature waits up to 2 s for the evidence-run lock and then reports `RevisionConflict` or `LockTimeout`; it never starts a second command.
+- One evidence command runs per feature at a time. A second task action for the same feature waits up to 2 s for the evidence-run lock. It then reports `RevisionConflict` or `LockTimeout`. It never starts a second command.
 - The command runs outside the feature lock. Status, JEV checks, and the handoff stay readable while it runs. The transition is checked before the run and again before the result is saved.
 - A host must wait for the tool result at least as long as the longest command. The Codex registration sets `tool_timeout_sec = 660`; Codex otherwise stops waiting after 60 s.
 
@@ -192,9 +233,36 @@ The environment variable wins over the project setting. An unrecognized value fa
 
 ### Allowed programs and environment
 
-- The program in `run.argv[0]` must be a bare name, or a path in `node_modules/.bin`, `.venv/bin`, `venv/bin`, `.venv/Scripts`, or `venv/Scripts` that resolves inside the project; any other path is rejected with `InvalidParams`. Its name must be on the allowlist after the directory is removed and, on Windows only, any `.cmd`, `.exe`, or `.bat` suffix. The default list is `node`, `npm`, `npx`, `pnpm`, `yarn`, `bun`, `jest`, `vitest`, `tsc`, `pytest`, `python`, `python3`, `go`, `cargo`, `make`, `mvn`, `gradle`, and `dotnet`. `evidence.allowedCommands` replaces it. Shells such as `sh` and `bash` are never allowed, and `argv` is never interpreted by a shell. One exception exists on Windows: a program that resolves to a `.cmd` or `.bat` file (`npm`, `npx`, `yarn`, `pnpm`) cannot start without `cmd.exe`, so it runs through `cmd.exe /d /s /c` under its original name, with every argument quoted and every `cmd` metacharacter escaped. An argument that contains a line break is rejected on every platform, because a line break would end the `cmd.exe` command line.
-- Inline code is rejected with `EvidenceCommandInlineEval`, because a typed exit code could hide in it. The rule covers `node`/`bun` `-e`, `--eval`, `-p`, and `--print`; `--import`, `--loader`, and `--experimental-loader` with a `data:` URL; `bun eval` and `bun exec`; `python`/`python3` `-c`; shell flags such as `npx -c` or `-yc` and `pnpm exec --shell-mode`; and `npx`, `npm exec`/`x`, `pnpm exec`/`dlx`, `yarn exec`, `yarn node`, or `bun x` running one of those interpreters with such a flag. Put the code in a script file and run the file instead.
-- The test process receives the server environment without `SDD_JEV_API_KEY` and without any variable whose name ends a word with `KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD`, or `CREDENTIAL(S)` (joined forms such as `OPENAI_APIKEY` included) or holds `PAT` as a word. Names listed in `evidence.passEnv` pass through. `CI=1` is set when `CI` is unset.
+**Program.** The program in `run.argv[0]` must be a bare name or a path in a runner directory. The runner directories are `node_modules/.bin`, `.venv/bin`, `venv/bin`, `.venv/Scripts`, and `venv/Scripts`. The path must resolve inside the project. The server rejects any other path with `InvalidParams`.
+
+**Allowlist.** The program name must be on the allowlist. The server first removes the directory from the name. On Windows only, the server also removes a `.cmd`, `.exe`, or `.bat` suffix.
+
+- The default list is `node`, `npm`, `npx`, `pnpm`, `yarn`, `bun`, `jest`, `vitest`, `tsc`, `pytest`, `python`, `python3`, `go`, `cargo`, `make`, `mvn`, `gradle`, and `dotnet`.
+- `evidence.allowedCommands` replaces the default list.
+- The default list has no shell such as `sh` or `bash`. A shell never interprets `argv`.
+
+**Windows.** One exception exists on Windows. A program that resolves to a `.cmd` or `.bat` file (`npm`, `npx`, `yarn`, `pnpm`) cannot start without `cmd.exe`. The server runs it through `cmd.exe /d /s /c` under its original name. The server quotes every argument and escapes every `cmd` metacharacter.
+
+**Line breaks.** The server rejects an argument that contains a line break on every platform. A line break would end the `cmd.exe` command line.
+
+**Inline code.** The server rejects inline code with `EvidenceCommandInlineEval`, because a typed exit code could hide in it. The rule covers these forms:
+
+- `node`/`bun` with `-e`, `--eval`, `-p`, or `--print`.
+- `--import`, `--loader`, or `--experimental-loader` with a `data:` URL.
+- `bun eval` and `bun exec`.
+- `python`/`python3` with `-c`.
+- Shell flags such as `npx -c` or `-yc`, and `pnpm exec --shell-mode`.
+- `npx`, `npm exec`/`x`, `pnpm exec`/`dlx`, `yarn exec`, `yarn node`, or `bun x` that runs one of those interpreters with such a flag.
+
+Put the code in a script file and run the file instead.
+
+**Environment.** The test process receives the server environment, with these changes:
+
+- The server always removes `SDD_JEV_API_KEY`.
+- The server removes any variable whose name ends a word with `KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD`, or `CREDENTIAL(S)`. Joined forms such as `OPENAI_APIKEY` are included.
+- The server removes any variable whose name holds `PAT` as a word.
+- Names listed in `evidence.passEnv` pass through. `SDD_JEV_API_KEY` is the exception.
+- The server sets `CI=1` when `CI` is unset.
 
 ### Errors
 
@@ -212,7 +280,18 @@ The environment variable wins over the project setting. An unrecognized value fa
 
 ### Evidence binding
 
-When the project is a git repository, the server binds evidence to the working tree. A binding is a SHA-256 over the `HEAD` tree plus every dirty or untracked path with its content hash and git file mode, so a mode-only change such as `chmod +x` counts. `.spec/specs/` and `.spec/reviews/` are left out, so workflow writes do not count as changes. Observation has a 10 s deadline and at most 2,000 dirty paths; beyond that the binding is `unavailable`. Each git call is also limited to 3 s and 4 MiB of output, so a repository with roughly 40,000 or more tracked files can report `unavailable` with reason `git-failed`. The task then follows the 6.0.0 rules, with no tree checks.
+When the project is a git repository, the server binds evidence to the working tree. A binding is a SHA-256 over these inputs:
+
+- The `HEAD` tree.
+- Every dirty or untracked path, with its content hash and git file mode. So a mode-only change such as `chmod +x` counts.
+
+The binding leaves out `.spec/specs/` and `.spec/reviews/`, so workflow writes do not count as changes. Observation has these limits:
+
+- Observation has a 10 s deadline and at most 2,000 dirty paths. Beyond that the binding is `unavailable`.
+- Each git call is also limited to 3 s and 4 MiB of output. So a repository with roughly 40,000 or more tracked files can report `unavailable` with reason `git-failed`.
+- The task then follows the 6.0.0 rules, with no tree checks.
+
+The server uses the binding in four checks:
 
 - **Start:** `start` stores the tree as `start_tree` on the task.
 - **Continuity:** GREEN must run the same `argv` as RED, and the tree must differ from the RED tree. Otherwise the result is `EvidenceContinuityViolation`.
@@ -228,7 +307,7 @@ Parallel slices need one git worktree per slice, because a binding covers one wo
 ### Compatibility and rollback
 
 - Evidence entries in `spec.json` stay on schema version 5. New fields (`source`, `argv`, `output_sha256`, `duration_ms`, `output_excerpt`, `truncated`, `redactions`, `red_classification`) are added only to engine-observed entries. An entry without `source` is read as `caller`.
-- `sdd-status` reports the source of each recorded entry per task, and the handoff marks each completed task `(verified)` when every entry was engine-observed and `(self-reported)` otherwise. Features without evidence render as before.
+- `sdd-status` reports the source of each recorded entry per task. The handoff marks each completed task `(verified)` when every entry was engine-observed, and `(self-reported)` otherwise. Features without evidence render as before.
 - The binding fields (`start_tree` on a task and `working_tree` on an evidence entry) are optional, so specs written before them still load.
 - To roll back, set `SDD_EVIDENCE_MODE=self-reported`. Specs written in verified mode stay readable.
 
@@ -286,7 +365,12 @@ By default, the `security` and `principles` checks judge the uncommitted working
 - The change set is everything that differs between the merge base of `baseRef` and `HEAD`, and the working tree. It includes committed, staged, unstaged, and untracked changes. With a clean working tree, it is exactly the commits in `merge-base..HEAD`.
 - Code excerpts come from the working tree, with the same limits as before: 15 lines before and after each cited line, and 8 KB per request.
 - `baseRef` is checked before any Git command runs. It must be 1 to 256 characters. It must not start with `-`, and it must not contain whitespace or control characters. JEV then resolves it with `git rev-parse --verify --quiet --end-of-options <baseRef>^{commit}`. The `--end-of-options` flag needs Git 2.30 or later. JEV runs only read-only Git commands.
-- If `baseRef` is malformed, does not name a commit, shares no history with `HEAD`, or is sent with another check, the result is `skipped` with the reason `invalid-base-ref`. JEV sends no request, runs no Git command for a malformed value, and writes no file.
+- The result is `skipped` with the reason `invalid-base-ref` in each of these cases:
+  - `baseRef` is malformed.
+  - `baseRef` does not name a commit.
+  - `baseRef` shares no history with `HEAD`.
+  - `baseRef` is sent with another check.
+- For an `invalid-base-ref` result, JEV sends no request and writes no file. For a malformed value, JEV also runs no Git command.
 - Without `baseRef`, nothing changes: JEV judges the working tree only, and writes the same sidecar as before.
 
 A committed-range sidecar is named `jev-review-<kind>-range-<hash>.json`. It is bound to the question-set version, the finding or unit hash, the diff hash, the merge-base commit, and the `HEAD` commit. If any of these changes, JEV ignores the old sidecar. Like other code-review sidecars, it is git-ignored.

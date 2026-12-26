@@ -15,7 +15,15 @@ Skills own the requirements, design, task-planning, and TDD method. Skills also 
 User -> Skill -> MCP -> .spec
 ```
 
-The runtime does not trust what an agent reports. It runs each RED, GREEN, and completion command itself, blocks GREEN after a RED that failed on setup, requires GREEN to rerun the RED command on a changed tree, checks completion artifacts against git, and reports changes made after the last verification. A configured `evidence.verifyCommand` fixes the completion command. When an agent repeats a mistake, `sdd-correct` turns it into a gate, a check, or a test before it adds rule text.
+The runtime does not trust what an agent reports. It checks the work itself:
+
+- It runs each RED, GREEN, and completion command itself.
+- It blocks GREEN after a RED that failed on setup.
+- It requires GREEN to rerun the RED command on a changed tree.
+- It checks completion artifacts against git.
+- It reports changes made after the last verification.
+
+A configured `evidence.verifyCommand` fixes the completion command. When an agent repeats a mistake, `sdd-correct` turns it into a gate, a check, or a test before it adds rule text.
 
 ## Is sdd-mcp the right fit?
 
@@ -101,7 +109,14 @@ OMP defaults to `~/.omp/agent`; named profiles need their own setup. [The instal
 
 Global setup changes **no Claude permission file** and installs no root guidance, agents, rules, hooks, steering, or repository files. These are local-machine assets, not Claude cloud/Cowork Skills. Reload the host and accept its normal trust/permission prompts.
 
-From a directory that is not this package checkout and has no shadowing project registration, verify `claude mcp get sdd-mcp`, `codex mcp get sdd-mcp`, OMP `/mcp test sdd-mcp`, or `agy mcp list` (shows the entry; it does not connect). Two local conditions make that check fail even after a successful `setup-global`:
+Run the check from a directory that is not this package checkout and has no shadowing project registration. Verify with one of these commands:
+
+- Claude Code: `claude mcp get sdd-mcp`
+- Codex: `codex mcp get sdd-mcp`
+- OMP: `/mcp test sdd-mcp`
+- Antigravity: `agy mcp list` (shows the entry; it does not connect)
+
+Two local conditions make that check fail even after a successful `setup-global`:
 
 - A project `install` in this checkout writes `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json`. Those same-name entries hide the personal runtime. Remove only the project's `sdd-mcp` entry; setup does not do that.
 - While the host's working directory is this checkout, the pinned `npx -y sdd-mcp-server@<version>` command exits with `sh: sdd-mcp-server: command not found` before the handshake. npm resolves the package name to this tree, and `npm install` does not put this package's own bin on `PATH`. After `npm install && npm run build`, link it once:
@@ -175,7 +190,13 @@ npx sdd-mcp-server install --profile full --target codex --model-roles models.ya
 npx sdd-mcp-server install --target omp --model-roles models.yaml
 ```
 
-The six SDD roles are `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, and `tdd-guide`. Omitted roles keep the package defaults. Claude Code routes installed skills and subagents by model and effort. Codex routes generated custom agents by model and reasoning effort. This cannot change the model of the inline parent. OMP routes its generated agents, not host-level `default`/`smol`/`slow`/`plan`/`task`/`advisor` roles. `--model-roles` reads project YAML. It does not change host configuration, and it does not validate model availability. See [Model Routing](docs/MODEL-ROUTING.md) for selector syntax and host-specific limits.
+The six SDD roles are `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, and `tdd-guide`. Omitted roles keep the package defaults.
+
+- **Claude Code** routes installed skills and subagents by model and effort.
+- **Codex** routes generated custom agents by model and reasoning effort. This cannot change the model of the inline parent.
+- **OMP** routes its generated agents, not host-level `default`/`smol`/`slow`/`plan`/`task`/`advisor` roles.
+
+`--model-roles` reads project YAML. It does not change host configuration, and it does not validate model availability. See [Model Routing](docs/MODEL-ROUTING.md) for selector syntax and host-specific limits.
 
 ## Manual workflow invocation
 
@@ -207,7 +228,13 @@ Approvals and optional test-case review are explicit questions inside the releva
 
 Claude Code and Codex lean profiles install skills, steering, and their supported hook guidance. OMP lean installs skills, steering, and agents. Full profiles add rules, contexts, and agents as supported by each host. Antigravity lean installs skills and steering. OMP and Antigravity do not install Markdown as an executable hook; `--hooks` fails for both with an explanation.
 
-**Project agents and execution mode.** Whether a skill can use project agents depends on the profile. With no agents installed (Claude Code/Codex/Antigravity `lean`), every skill runs inline and does not ask. With agents installed (`full`; OMP always), these skills ask once per session, inline or project agent: `sdd-review`, `sdd-security-check`, and any run with at least two independent implementation slices. Planning skills (requirements, design, tasks, steering) never ask. Every skill reports the mode, agents started, parallelism, configured model/effort, and fallbacks. To verify on each host, see [Model Routing](docs/MODEL-ROUTING.md#execution-mode-and-reporting). SDD agents are subagents, not the Claude Code `/advisor` tool.
+**Project agents and execution mode.** Whether a skill can use project agents depends on the profile:
+
+- **No agents installed** (Claude Code/Codex/Antigravity `lean`): every skill runs inline and does not ask.
+- **Agents installed** (`full`; OMP always): these skills ask once per session, inline or project agent: `sdd-review`, `sdd-security-check`, and any run with at least two independent implementation slices.
+- Planning skills (requirements, design, tasks, steering) never ask.
+
+Every skill reports the mode, agents started, parallelism, configured model/effort, and fallbacks. To verify on each host, see [Model Routing](docs/MODEL-ROUTING.md#execution-mode-and-reporting). SDD agents are subagents, not the Claude Code `/advisor` tool.
 
 See [Installation Guide](docs/INSTALL-GUIDE.md) and [Model Routing](docs/MODEL-ROUTING.md).
 
@@ -270,7 +297,21 @@ Feature-scoped tools use `featureName`; v5 payloads bind phase mutations and app
 
 ## Integrator/runtime reference: compact continuation
 
-The runtime's context API defaults to bounded approved context and supports exact-response ETags. Phase Skills manage fingerprints and draft opt-in internally. Integrators that call the protocol directly must follow three rules. Preserve the returned fingerprint for `ifNoneMatch`. Request unapproved source only explicitly in full mode. Treat `.spec/specs/<feature>/spec.json` as workflow authority. Compact, standard, and full default bounds are 2,048, 4,096, and 16,384 `estimatedTokens`. Full mode never silently truncates raw documents.
+The runtime's context API defaults to bounded approved context and supports exact-response ETags. Phase Skills manage fingerprints and draft opt-in internally. Integrators that call the protocol directly must follow three rules:
+
+1. Preserve the returned fingerprint for `ifNoneMatch`.
+2. Request unapproved source only explicitly in full mode.
+3. Treat `.spec/specs/<feature>/spec.json` as workflow authority.
+
+The default bounds in `estimatedTokens` are:
+
+| Mode | Default bound |
+|---|---|
+| Compact | 2,048 |
+| Standard | 4,096 |
+| Full | 16,384 |
+
+Full mode never silently truncates raw documents.
 
 ## Context and usage measurement
 

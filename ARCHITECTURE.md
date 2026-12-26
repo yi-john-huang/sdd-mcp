@@ -35,9 +35,25 @@ The package separates four concerns:
 - **Application** (`src/application/services/`): coordinates workflow transitions, context selection, project initialization, templates, steering, and quality checks.
 - **Domain** (`src/domain/`): workflow entities, value objects, ports, and errors.
 - **Infrastructure** (`src/infrastructure/`): filesystem, persistence, MCP transport, template, validation, process, and atomic-write adapters.
-
-Verified execution evidence runs through one seam: the domain `ProcessPort` (`src/domain/ports.ts`) is implemented by `NodeProcessAdapter` (`src/infrastructure/adapters/`), which spawns a program with no shell, a timeout, and a bounded capture. The application layer owns the rest: `EvidenceSettings` resolves mode, timeout, allowlist, and pass-through names from the environment and `ProjectConfig` (the shared `.spec/sdd-config.json` reader); `EvidenceRunner` validates `argv`, applies the allowlist, scrubs the child environment, hashes and redacts the output, and classifies a RED; `WorkflowEngineService` holds a per-feature evidence-run lock for the whole task action, so one feature runs one command at a time. It checks the transition under the feature lock, releases that lock, and runs the command. Then it takes the feature lock again, checks the transition against the current revision, and records the observation. Status and JEV reads use only the feature lock, so they do not wait for the command. On Windows, `windowsSpawnPlan` (`src/infrastructure/adapters/`) resolves the program through `PATH` and `PATHEXT` and runs a `.cmd` or `.bat` file through `cmd.exe` with escaped arguments. `src/infrastructure/di/evidence-bindings.ts` wires these so tests can load them without the full container.
 - **Installer** (`src/cli/`): target resolution, recursive rendering, managed ownership, backups, and root guidance.
+
+Verified execution evidence runs through one seam:
+
+- **Port and adapter:** the domain `ProcessPort` (`src/domain/ports.ts`) is implemented by `NodeProcessAdapter` (`src/infrastructure/adapters/`). The adapter spawns a program with no shell, a timeout, and a bounded capture.
+- **`EvidenceSettings`:** resolves mode, timeout, allowlist, and pass-through names from the environment and `ProjectConfig`. `ProjectConfig` is the shared `.spec/sdd-config.json` reader.
+- **`EvidenceRunner`:** validates `argv`, applies the allowlist, scrubs the child environment, hashes and redacts the output, and classifies a RED.
+- **`WorkflowEngineService`:** holds a per-feature evidence-run lock for the whole task action, so one feature runs one command at a time.
+- **`windowsSpawnPlan`** (`src/infrastructure/adapters/`): on Windows, resolves the program through `PATH` and `PATHEXT`. It runs a `.cmd` or `.bat` file through `cmd.exe` with escaped arguments.
+- **Wiring:** `src/infrastructure/di/evidence-bindings.ts` wires these so tests can load them without the full container.
+
+The application layer owns `EvidenceSettings`, `EvidenceRunner`, and `WorkflowEngineService`. `WorkflowEngineService` runs a task action in this order:
+
+1. It checks the transition under the feature lock.
+2. It releases the feature lock and runs the command.
+3. It takes the feature lock again and checks the transition against the current revision.
+4. It records the observation.
+
+Status and JEV reads use only the feature lock, so they do not wait for the command.
 
 Both `sdd-entry.js` and the documented `mcp-server.js` launcher call the compiled TypeScript runtime. Neither launcher keeps a second handler implementation.
 
@@ -124,7 +140,12 @@ The resolver chooses one of four targets before writing:
 | OMP | `.omp/AGENTS.md` | `.omp/skills` | `.omp/rules` | `.omp/agents` | `.omp/contexts` |
 | Antigravity | `.agents/AGENTS.md` | `.agents/skills` (shared with Codex) | `.agents/rules` | `.agents/agents` | `.agents/contexts` |
 
-Lean and full selection depend on the target. OMP lean includes skills, steering, and agents. OMP full adds rules and contexts. Antigravity lean includes skills and steering. Antigravity full adds agents, rules, and contexts. Claude Code and Codex keep their supported hook components. OMP and Antigravity Markdown is guidance only. The project never describes or installs it as an executable native hook.
+Lean and full selection depend on the target:
+
+- **OMP:** lean includes skills, steering, and agents. Full adds rules and contexts.
+- **Antigravity:** lean includes skills and steering. Full adds agents, rules, and contexts.
+- **Claude Code and Codex:** keep their supported hook components.
+- **OMP and Antigravity Markdown** is guidance only. The project never describes or installs it as an executable native hook.
 
 All SDD skills are manual-only and use progressive loading. The user invokes a skill with `/<name>` in Claude Code and Antigravity, `$<name>` in Codex, and `/skill:<name>` in OMP. Claude rules have native `paths`. OMP rules use bounded metadata plus `globs` and `alwaysApply: false`. Antigravity rules use `trigger: glob`. Codex uses compact guidance pointers.
 

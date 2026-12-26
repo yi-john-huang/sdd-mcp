@@ -7,7 +7,8 @@ flowchart TD
     A[Install SDD-MCP] --> B{Who needs it?}
     B -->|One user or profile| C[One-time personal setup]
     B -->|Whole team or repository| D[New project installation]
-    B -->|Repository has older generated guidance| E[Upgrade from sdd-mcp 3.x or 4.x]
+    B -->|Repository has guidance from 3.x or 4.x| E[Upgrade from sdd-mcp 3.x or 4.x]
+    B -->|Already on 5.x or 6.x| F[Later updates]
 ```
 
 ## One-time personal setup
@@ -71,12 +72,34 @@ agy mcp list   # shows the entry; it does not connect
 
 `setup-global` can succeed and the host can still fail to connect. Two checks explain this:
 
-1. Project registration wins. `install` in a repository writes `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json`. Remove only that project's `sdd-mcp` entry. Keep the other entries and settings. Review an owned Codex marked block before you remove it. Setup does not scan repositories and does not perform this migration. Do not run the project installer in the source checkout as a substitute for personal setup. That action creates the shadowing entry.
-2. The pinned runtime command is `npx -y sdd-mcp-server@<version>`. When the host working directory is this package checkout, npm 11 resolves that name to the local tree. It then exits with `sh: sdd-mcp-server: command not found` (`CONNECTION_CLOSED` in Claude). `npm install` does not link the bin of this package. Build the checkout. Then create `node_modules/.bin/sdd-mcp-server` as a `node ./sdd-entry.js` shim. Then reload the host. Other project directories do not need the shim. A user server named `sdd` with command `sdd-mcp-server` is a different, broken entry. Remove it with `claude mcp remove sdd -s user`.
+**1. A project registration wins.** `install` in a repository writes `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json`. That entry hides the personal one.
+
+- Remove only that project's `sdd-mcp` entry. Keep the other entries and settings.
+- Review an owned Codex marked block before you remove it.
+- Setup does not scan repositories and does not perform this migration.
+- Do not run the project installer in the source checkout as a substitute for personal setup. That action creates the shadowing entry.
+
+**2. The host runs inside this package checkout.** The pinned runtime command is `npx -y sdd-mcp-server@<version>`. In this checkout, npm 11 resolves that name to the local tree. It then exits with `sh: sdd-mcp-server: command not found` (`CONNECTION_CLOSED` in Claude). `npm install` does not link the bin of this package. To fix it:
+
+1. Build the checkout.
+2. Create `node_modules/.bin/sdd-mcp-server` as a `node ./sdd-entry.js` shim.
+3. Reload the host.
+
+Other project directories do not need the shim.
+
+A user server named `sdd` with command `sdd-mcp-server` is a different, broken entry. Remove it with `claude mcp remove sdd -s user`.
 
 Runtime scope precedence is not Skill precedence. Each host applies its own discovery rules to Skill-name collisions. Inspect the Skill source. Do not assume that a runtime switch selects a different Skill copy.
 
-Rerunning setup upgrades unmodified owned runtime entries and Skills. Setup preserves user-modified or unknown conflicting content and lists it under **Preserved conflicts**. Malformed configuration, unsafe paths, and I/O or state errors appear under **Failures**. Either category gives exit status 1. Independent hosts continue. **Installed / unchanged** lists retained results, not rolled-back attempts. A Skills failure does not remove a runtime that setup already committed. Fix the reported path and rerun setup explicitly. Concurrent setup versions hold the runtime lock through the nested Skills pass.
+A rerun of setup upgrades unmodified owned runtime entries and Skills. The report has three groups:
+
+| Report group | Content | Exit status |
+|---|---|---|
+| **Installed / unchanged** | Retained results, not rolled-back attempts | 0 when the other groups are empty |
+| **Preserved conflicts** | User-modified or unknown conflicting content that setup kept | 1 |
+| **Failures** | Malformed configuration, unsafe paths, and I/O or state errors | 1 |
+
+Independent hosts continue after a conflict or failure. A Skills failure does not remove a runtime that setup already committed. Fix the reported path and rerun setup explicitly. Concurrent setup versions hold the runtime lock through the nested Skills pass.
 
 Workflow state stays project-local. A nonempty `CLAUDE_PROJECT_DIR` selects the project. Otherwise the runtime uses its process working directory. If you supply an invalid root, the runtime fails. It does not fall back.
 
@@ -92,7 +115,15 @@ SDD_MCP_PACKAGE=file:/absolute/temp/sdd-mcp-server-6.2.0.tgz ./bootstrap.sh
 npx -y file:/absolute/temp/sdd-mcp-server-6.2.0.tgz setup-global
 ```
 
-Use fresh, distinct temporary home, config, and project directories for each path. Pass `HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and the OMP profile and agent settings to the child process. Control `omp` discovery on `PATH`. Then an unrelated installed host cannot select real user state. Rerun both commands. Check the pinned entries, the rendered references, and the unchanged Claude settings. Then exercise conflicts and Skills failures. Native npm 11.12.1 attempts to execute a bare `/absolute/package.tgz` (exit 126). The explicit `file:` syntax is the verified package-resolution path.
+Test each path in isolation:
+
+1. Use fresh, distinct temporary home, config, and project directories for each path.
+2. Pass `HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and the OMP profile and agent settings to the child process.
+3. Control `omp` discovery on `PATH`. Then an unrelated installed host cannot select real user state.
+4. Rerun both commands. Check the pinned entries, the rendered references, and the unchanged Claude settings.
+5. Exercise conflicts and Skills failures.
+
+Native npm 11.12.1 attempts to execute a bare `/absolute/package.tgz` (exit 126). The explicit `file:` syntax is the verified package-resolution path.
 
 Earlier release acceptance exercised these host versions:
 
@@ -193,9 +224,28 @@ npx sdd-mcp-server install --profile full --target codex --model-roles models.ya
 npx sdd-mcp-server install --target omp --model-roles models.yaml
 ```
 
-The path is relative to the project root. The installer reads the YAML. It does not copy or modify it. Valid SDD keys are `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, and `tdd-guide`. A scalar `provider/model:effort` sets **both Codex and OMP** agents, not Claude Code. Use a host mapping when providers differ. `claudeCode` accepts a model name or a `{ model, effort }` mapping. Either field is optional. Codex and OMP selector efforts are `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Claude efforts are `low`, `medium`, `high`, `xhigh`, and `max`. Unknown roles, duplicate keys, and invalid selectors fail before the installer writes anything. Unspecified roles and hosts use the default route. `--all-tools` uses the same overrides for all targets.
+The path is relative to the project root. The installer reads the YAML. It does not copy or modify it.
 
-Claude Code lean installs skills with native current-turn model and effort overrides. Full (or `--agents`) also installs matching subagents. Codex lean installs skills but **not** agent TOML. To install custom agents with model and reasoning effort, use full or `--agents`. OMP lean includes agents. After you change overrides, reinstall with the file. The installer updates package-owned, unmodified generated files. It leaves user-modified files untouched and reports them as conflicts. This option never configures generic host subagents or the interactive parent session. The OMP roles `default`, `smol`, `slow`, `plan`, `task`, and `advisor` belong to OMP host settings, not to this SDD role map.
+| Item | Rule |
+|---|---|
+| Valid SDD keys | `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, `tdd-guide` |
+| Scalar `provider/model:effort` | Sets **both Codex and OMP** agents, not Claude Code. Use a host mapping when providers differ. |
+| `claudeCode` | A model name or a `{ model, effort }` mapping. Either field is optional. |
+| Codex and OMP efforts | `minimal`, `low`, `medium`, `high`, `xhigh`, `max` |
+| Claude efforts | `low`, `medium`, `high`, `xhigh`, `max` |
+| Unknown roles, duplicate keys, invalid selectors | Fail before the installer writes anything |
+| Unspecified roles and hosts | Use the default route |
+| `--all-tools` | Uses the same overrides for all targets, except Antigravity (see [Generated files](#generated-files)) |
+
+The profile decides whether a target gets agents with these routes:
+
+- **Claude Code lean** installs skills with native current-turn model and effort overrides. Full (or `--agents`) also installs matching subagents.
+- **Codex lean** installs skills but **not** agent TOML. To install custom agents with model and reasoning effort, use full or `--agents`.
+- **OMP lean** includes agents.
+
+After you change overrides, reinstall with the file. The installer updates package-owned, unmodified generated files. It leaves user-modified files untouched and reports them as conflicts.
+
+This option never configures generic host subagents or the interactive parent session. The OMP roles `default`, `smol`, `slow`, `plan`, `task`, and `advisor` belong to OMP host settings, not to this SDD role map.
 
 ## Generated files
 
@@ -247,11 +297,11 @@ The installer adds `.sdd-mcp/` and the target-generated trees to its managed `.g
 
 ## Upgrade from sdd-mcp 3.x or 4.x
 
-Use this procedure when the repository contains generated guidance from an earlier release. The governed runtime of v5 normalizes existing `.spec/specs/` workflow documents when needed.
+Use this procedure when the repository contains generated guidance from an earlier release. The governed runtime normalizes existing `.spec/specs/` workflow documents when needed.
 
-### Map the existing installation to a v5 target
+### Map the existing installation to a current target
 
-| Existing target | v5 target | Guidance |
+| Existing target | Current target | Guidance |
 |---|---|---|
 | Claude Code (`.claude/`, `CLAUDE.md`) | `claude-code` | Refresh the Claude-native generated set and register its project runtime. |
 | Codex (`.agents/`, `.codex/`, `AGENTS.md`) | `codex` | Refresh the Codex-native generated set and register its project runtime. |
@@ -284,33 +334,63 @@ npx sdd-mcp-server@6.2.0 install \
 
 The refresh rebuilds only the selected package-owned set. It removes recognized legacy tombstones after backup. It does not replace project source, `.spec/specs/`, user steering, unknown custom files, or modified generated files.
 
-### v5 behavior changes
+### Behavior changes since 4.x
 
 - The four Formal SDD phase Skills are the complete public workflow. The backend lifecycle is hidden.
 - Requirements owns feature initialization and cross-session resume.
 - Approvals and optional test review are explicit human decisions inside Skill flows.
 - The runtime persists and resumes the RED, GREEN, block, and final evidence of implementation.
 - Runtime registration is mandatory for every install profile.
+- Since 6.0.0, the server runs each test command itself. See [Changes by version](#changes-by-version).
 
-### Subsequent v5 updates
+## Later updates
 
-After the one-time migration, rerun the install with the same target and profile. Omit `--refresh-generated`:
+Use this procedure when the repository or your user profile already has sdd-mcp 5.x or 6.x.
 
-```bash
-npx sdd-mcp-server@6.2.0 install --profile full --target <target>
-```
+1. **Project:** rerun the installer from the project root for each installed target. Use the same profile. Omit `--refresh-generated`:
 
-The ownership manifest then upgrades unchanged package files automatically. It continues to preserve modified files.
+   ```bash
+   npx sdd-mcp-server@6.2.0 install --profile full --target <target>
+   ```
 
-For an update from 5.0.0 to 5.0.1, use the profile and target that you already installed. Review any conflicts. Reload or restart the host so its registered runtime uses 5.0.1. No specification migration is required. The runtime rejected some requirements because `**Acceptance Criteria:**` was followed by a numbered list on separate lines. You can resubmit those requirements through the requirements Skill without rewriting that format.
+   If you use custom role models, pass `--model-roles models.yaml` again. Otherwise the defaults apply.
+2. **Personal setup, if you use it:** rerun it separately. It does not migrate project entries:
 
-For an update from 5.0.1 to 5.1.0, rerun the project installer with the same target and profile. This upgrades unmodified managed assets and the pinned runtime entry. To choose custom SDD role models, pass `--model-roles models.yaml` on every project install and rerun. Otherwise the existing defaults apply. Personal setup is a separate, optional user or profile scope. Run `npx -y sdd-mcp-server@5.1.0 setup-global` once per chosen host or profile. Then reload the host and accept host trust. Personal setup does not migrate project entries or change Claude permissions. No specification migration is required.
+   ```bash
+   npx -y sdd-mcp-server@6.2.0 setup-global --target <target>
+   ```
 
-For an update from 5.1.0 to 5.1.1, rerun the same project installer from the root of the destination project. Inside the source checkout of this package, use the built local entrypoint instead. This release changes documentation and package version only. No specification migration is required.
+3. Review the reported conflicts. The ownership manifest upgrades unchanged package files and preserves modified files.
+4. Reload or restart the host. Accept host trust if it asks.
 
-For an update from 5.1.1 to 5.2.0, rerun the project installer for each selected target. Then unchanged managed skills, the model-routing extension of OMP, and the pinned MCP runtime upgrade together. Restart the host. Claude Code needs version 2.1.284 or newer for the pinned Sonnet 5.5 default. On older hosts, override the role model. Also rerun personal `setup-global` installations separately to update their pinned runtime.
+No update from 5.0.0 to 6.2.0 needs a specification migration. The spec stays on schema version 5.
 
-For an update from 5.2.0 to 5.3.0, rerun the project installer for each selected target. Then the regenerated skills and root guidance (`CLAUDE.md`/`AGENTS.md`) pick up three items: the once-per-session execution-mode choice, the execution report, and the commit/PR attribution rule. Codex planning skills now run inline. They no longer request a custom agent. No specification migration is required.
+### Changes by version
+
+Read each row above your current version, up to the version that you install.
+
+| Update to | What changes | What you do |
+|---|---|---|
+| 5.0.1 | The runtime accepts a numbered list on the lines after `**Acceptance Criteria:**`. | Resubmit rejected requirements through the requirements Skill. You do not need to rewrite them. |
+| 5.1.0 | Custom role models and one-time personal setup are available. | Optional: pass `--model-roles`, or run `setup-global`. |
+| 5.1.1 | Documentation and package version only. | Nothing more. |
+| 5.2.0 | Claude Code Skills use pinned 5.5 models. | Use Claude Code 2.1.284 or newer. On older hosts, override the role model. |
+| 5.3.0 | Skills ask once per session for the execution mode and print an execution report. Codex planning Skills run inline. Root guidance adds the commit and PR attribution rule. | Nothing more. |
+| 5.4.0 | The `output-clarity-ladder` Skill is new. The model applies it to explanations without a command. | Nothing more. |
+| 5.5.0 | JEV advisory checks are available. They are off by default. | Optional: see [Optional JEV advisory](WORKFLOW.md#optional-jev-advisory). |
+| **6.0.0** | **Breaking default:** the server runs each RED, GREEN, and completion command and records the exit code. | Read [Update to 6.0.0 or later](#update-to-600-or-later). |
+| 6.1.0 | GREEN must rerun the RED command on a changed tree. The server rejects inline code such as `node -e` as evidence. The installer removes unmodified copies of the `validate-sdd-workflow` and `check-test-coverage` hooks. | Put evidence code in a test file. Optional: set `evidence.verifyCommand` to fix the completion command. |
+| 6.2.0 | Antigravity is a native target. `setup-global` without `--target` and `--all-tools` now include it. [Delegated reviewer approval](WORKFLOW.md#delegated-reviewer-approval) is available and off by default. | If you do not want Antigravity files, pass `--target`. Replace the deprecated `--antigravity` with `--target antigravity`. |
+
+### Update to 6.0.0 or later
+
+In the default `verified` mode, the server rejects evidence that an agent only reports. Check three things before you continue open work:
+
+1. **Test program:** the server runs only programs on its allowlist, such as `npm`, `pytest`, `go`, and `cargo`. For another program, set `evidence.allowedCommands` in `.spec/sdd-config.json`. Your list replaces the default list, so include every program that you need.
+2. **Secrets in tests:** the test process does not receive variables with names such as `*_TOKEN` or `*_SECRET`. List the ones that your tests need in `evidence.passEnv`.
+3. **Codex timeout:** rerun the project installer or personal setup. The new Codex entry waits 660 s for a tool result. Without it, Codex stops waiting after 60 s.
+
+Existing `spec.json` files stay readable. To keep the 5.5.0 behavior, set `SDD_EVIDENCE_MODE=self-reported` in the environment of the server. See [Verified execution evidence](WORKFLOW.md#verified-execution-evidence) for all settings.
 
 ## Model routing and availability
 
