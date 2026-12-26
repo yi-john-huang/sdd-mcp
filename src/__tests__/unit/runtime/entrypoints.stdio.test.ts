@@ -137,10 +137,10 @@ describe.each(['sdd-entry.js', 'mcp-server.js', 'dist/index.js'])('%s stdio runt
   it('publishes the exact canonical inventory and slim schemas, with the JEV tool only when enabled', async () => {
     const tools = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '0' } });
     expect(tools.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check'));
-    expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThanOrEqual(6_000);
+    expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThanOrEqual(4_600);
     const withJev = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '1' } });
     expect(withJev.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES);
-    expect(Buffer.byteLength(JSON.stringify(withJev), 'utf8')).toBeLessThanOrEqual(7_600);
+    expect(Buffer.byteLength(JSON.stringify(withJev), 'utf8')).toBeLessThanOrEqual(6_300);
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool.inputSchema]));
     expect(byName['sdd-approve']).toMatchObject({
       required: ['featureName', 'phase', 'expectedRevision', 'expectedArtifactSha256'],
@@ -283,10 +283,10 @@ describe('compiled stdio workspace selection', () => {
       expect(statusText).toBe(JSON.stringify(JSON.parse(statusText)));
 
       // A string result stays raw Markdown instead of becoming a quoted JSON string.
-      const qualityResponse = await callTool('sdd-entry.js', configRoot, 'sdd-quality-check', { code: 'export {};' }, projectRoot);
-      const qualityText = qualityResponse.result?.content?.[0]?.text ?? '';
-      expect(qualityText).toContain('\n');
-      expect(() => JSON.parse(qualityText)).toThrow();
+      const steeringResponse = await callTool('sdd-entry.js', configRoot, 'sdd-steering', { updateMode: 'create' }, projectRoot);
+      const steeringText = steeringResponse.result?.content?.[0]?.text ?? '';
+      expect(steeringText).toMatch(/^## Steering Documents Updated\n/);
+      expect(() => JSON.parse(steeringText)).toThrow();
 
       const contextResponse = await callTool(
         'sdd-entry.js',

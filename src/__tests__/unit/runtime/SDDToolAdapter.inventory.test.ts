@@ -18,13 +18,8 @@ const EXPECTED_TOOLS = [
   'sdd-status',
   'sdd-approve',
   'sdd-review-test-cases',
-  'sdd-quality-check',
   'sdd-context-load',
-  'sdd-template-render',
   'sdd-steering',
-  'sdd-steering-custom',
-  'sdd-validate-design',
-  'sdd-validate-gap',
   'sdd-spec-impl',
   'sdd-jev-check',
 ] as const;
@@ -33,8 +28,6 @@ const EXPECTED_TOOLS = [
 describe('v5 MCP tool inventory', () => {
   const dependency = {} as never;
   const adapter = new SDDToolAdapter(
-    dependency,
-    dependency,
     dependency,
     dependency,
     dependency,
@@ -52,18 +45,16 @@ describe('v5 MCP tool inventory', () => {
     expect(adapter.getSDDTools({ jevEnabled: false }).map(({ name }) => name)).toEqual(withoutJev);
   });
 
-  it('publishes exactly the canonical 17 tools in stable order when JEV is enabled', () => {
+  it('publishes exactly the canonical 12 tools in stable order when JEV is enabled', () => {
     expect(SDD_TOOL_NAMES).toEqual(EXPECTED_TOOLS);
     expect(tools.map(({ name }) => name)).toEqual(EXPECTED_TOOLS);
-    expect(new Set(tools.map(({ name }) => name)).size).toBe(17);
+    expect(new Set(tools.map(({ name }) => name)).size).toBe(12);
   });
 
   it('uses featureName as the only public feature locator', () => {
     const workspaceTools: Record<string, true> = {
       'sdd-init': true,
-      'sdd-quality-check': true,
       'sdd-steering': true,
-      'sdd-steering-custom': true,
     };
 
     for (const { name, tool } of tools) {
@@ -167,15 +158,6 @@ describe('v5 MCP tool inventory', () => {
 });
 
 describe('v5 disk-authoritative handler routing', () => {
-  const templateService = {
-    generateRequirementsTemplate: jest.fn(),
-    generateDesignTemplate: jest.fn(),
-    generateTasksTemplate: jest.fn(),
-  };
-  const qualityService = {
-    performQualityCheck: jest.fn(),
-    formatQualityReport: jest.fn(),
-  };
   const steeringService = { createSteeringDocument: jest.fn() };
   const codebaseAnalysisService = { analyzeCodebase: jest.fn() };
   const clarificationService = {
@@ -193,13 +175,9 @@ describe('v5 disk-authoritative handler routing', () => {
     beginImplementation: jest.fn(),
     recordTaskProgress: jest.fn(),
     loadFeatureContext: jest.fn(),
-    loadProject: jest.fn(),
-    validateDesignArtifact: jest.fn(),
   };
   const logger = { error: jest.fn() };
   const adapter = new SDDToolAdapter(
-    templateService as never,
-    qualityService as never,
     steeringService as never,
     codebaseAnalysisService as never,
     clarificationService as never,
@@ -287,13 +265,11 @@ describe('v5 disk-authoritative handler routing', () => {
     });
   });
 
-  it('routes every workflow and project lookup through disk-authoritative services', async () => {
+  it('routes every workflow lookup through disk-authoritative services', async () => {
     workflowEngineService.listFeatureStatuses.mockResolvedValue([{ featureName: 'payments' }]);
     workflowEngineService.getFeatureStatus.mockResolvedValue({ featureName: 'payments', currentPhase: 'init' });
     workflowEngineService.submitPhaseArtifact.mockResolvedValue({ validation: { status: 'passed' } });
     workflowEngineService.beginImplementation.mockResolvedValue({ featureName: 'payments', ready: true });
-    workflowEngineService.loadProject.mockResolvedValue({ name: 'payments' });
-    templateService.generateDesignTemplate.mockResolvedValue('# Design');
 
     await expect(byName['sdd-status']({})).resolves.toEqual({ features: [{ featureName: 'payments' }] });
     await expect(byName['sdd-status']({ featureName: 'payments' })).resolves.toMatchObject({ featureName: 'payments' });
@@ -301,10 +277,6 @@ describe('v5 disk-authoritative handler routing', () => {
     await expect(byName['sdd-design']({ featureName: 'payments', content: '# Design', expectedRevision: 0, expectedArtifactSha256: null })).resolves.toMatchObject({ validation: { status: 'passed' } });
     await expect(byName['sdd-tasks']({ featureName: 'payments', content: '# Tasks', expectedRevision: 0, expectedArtifactSha256: null, reviewTestCases: true })).resolves.toMatchObject({ validation: { status: 'passed' } });
     await expect(byName['sdd-implement']({ featureName: 'payments' })).resolves.toMatchObject({ ready: true });
-    await expect(byName['sdd-template-render']({ featureName: 'payments', templateType: 'design' })).resolves.toMatchObject({
-      featureName: 'payments',
-      content: '# Design',
-    });
 
     expect(workflowEngineService.listFeatureStatuses).toHaveBeenCalledWith({ projectRoot: process.cwd() });
     expect(workflowEngineService.getFeatureStatus).toHaveBeenCalledWith({ projectRoot: process.cwd(), featureName: 'payments' });
@@ -326,25 +298,10 @@ describe('v5 disk-authoritative handler routing', () => {
       expectedArtifactSha256: null,
       reviewTestCases: true,
     });
-    expect(workflowEngineService.loadProject).toHaveBeenCalledWith({
-      projectRoot: process.cwd(),
-      featureName: 'payments',
-    });
   });
-  it('routes quality, validation, gap, and progress handlers', async () => {
-    qualityService.performQualityCheck.mockResolvedValue({ score: 'good' });
-    qualityService.formatQualityReport.mockReturnValue('quality: good');
-    workflowEngineService.validateDesignArtifact.mockResolvedValue({ status: 'passed' });
-    workflowEngineService.recordTaskProgress.mockResolvedValue({ taskState: 'in-progress' });
-    workflowEngineService.loadProject.mockResolvedValue({ name: 'payments', path: '/workspace/payments' });
-    codebaseAnalysisService.analyzeCodebase.mockResolvedValue({ architecturePatterns: [] });
 
-    await expect(byName['sdd-quality-check']({ code: 'export {}', language: 'typescript' }))
-      .resolves.toBe('quality: good');
-    await expect(byName['sdd-validate-design']({ featureName: 'payments' }))
-      .resolves.toEqual({ status: 'passed' });
-    await expect(byName['sdd-validate-gap']({ featureName: 'payments' }))
-      .resolves.toEqual({ featureName: 'payments', analysis: { architecturePatterns: [] } });
+  it('routes task progress through the workflow service', async () => {
+    workflowEngineService.recordTaskProgress.mockResolvedValue({ taskState: 'in-progress' });
     await expect(byName['sdd-spec-impl']({
       featureName: 'payments',
       taskNumber: '1.1',
@@ -362,24 +319,6 @@ describe('v5 disk-authoritative handler routing', () => {
     expect(workflowEngineService.recordTaskProgress).toHaveBeenLastCalledWith(expect.objectContaining({
       action: 'record-red', run: { argv: ['npm', 'test', '--', 'order'] }, evidence: undefined,
     }));
-  });
-
-  it('renders every template form and rejects unsupported template input', async () => {
-    workflowEngineService.loadProject.mockResolvedValue({ name: 'payments' });
-    templateService.generateRequirementsTemplate.mockResolvedValue('# Requirements');
-    templateService.generateTasksTemplate.mockResolvedValue('# Tasks');
-
-    await expect(byName['sdd-template-render']({ featureName: 'payments', templateType: 'requirements' }))
-      .resolves.toMatchObject({ content: '# Requirements' });
-    await expect(byName['sdd-template-render']({ featureName: 'payments', templateType: 'tasks' }))
-      .resolves.toMatchObject({ content: '# Tasks' });
-    await expect(byName['sdd-template-render']({
-      featureName: 'payments',
-      templateType: 'design',
-      customTemplate: '# Custom design',
-    })).resolves.toMatchObject({ content: '# Custom design' });
-    await expect(byName['sdd-template-render']({ featureName: 'payments', templateType: 'unknown' }))
-      .rejects.toThrow('templateType must be requirements, design, or tasks');
   });
 
   it('handles clarification retries without creating premature state', async () => {
@@ -406,7 +345,7 @@ describe('v5 disk-authoritative handler routing', () => {
     }));
   });
 
-  it('creates dynamic and custom steering through the managed service', async () => {
+  it('creates dynamic steering through the managed service', async () => {
     codebaseAnalysisService.analyzeCodebase.mockResolvedValue({});
     steeringService.createSteeringDocument.mockResolvedValue({});
 
@@ -415,20 +354,6 @@ describe('v5 disk-authoritative handler routing', () => {
     expect(steeringService.createSteeringDocument).toHaveBeenCalledWith(
       process.cwd(),
       expect.objectContaining({ name: 'product.md' }),
-    );
-
-    await expect(byName['sdd-steering-custom']({
-      fileName: 'payments.md',
-      topic: 'Payment boundaries',
-      inclusionMode: 'conditional',
-      filePattern: 'src/payments/**',
-    })).resolves.toContain('payments.md');
-    expect(steeringService.createSteeringDocument).toHaveBeenCalledWith(
-      process.cwd(),
-      expect.objectContaining({
-        name: 'payments.md',
-        patterns: ['src/payments/**'],
-      }),
     );
   });
 });
@@ -485,8 +410,8 @@ describe('advertised and enforced schemas', () => {
 
   it('stays within the tools/list byte budgets', () => {
     const bytes = (tools: unknown): number => Buffer.byteLength(JSON.stringify(tools), 'utf8');
-    expect(bytes(SDD_TOOL_DEFINITIONS.filter(({ name }) => name !== 'sdd-jev-check'))).toBeLessThanOrEqual(6_000);
-    expect(bytes(SDD_TOOL_DEFINITIONS)).toBeLessThanOrEqual(7_600);
+    expect(bytes(SDD_TOOL_DEFINITIONS.filter(({ name }) => name !== 'sdd-jev-check'))).toBeLessThanOrEqual(4_600);
+    expect(bytes(SDD_TOOL_DEFINITIONS)).toBeLessThanOrEqual(6_300);
   });
 });
 
@@ -512,7 +437,7 @@ describe('tool registry with conditional JEV registration', () => {
   };
   const initialize = async (env: Record<string, string | undefined>, engine: unknown = {}): Promise<ToolRegistry> => {
     const adapter = new SDDToolAdapter(
-      dependency, dependency, dependency, dependency, dependency, engine as never, logger as never, dependency,
+      dependency, dependency, dependency, engine as never, logger as never, dependency,
       new NodeFileSystemAdapter(), env,
     );
     const registry = new ToolRegistry(logger as never, new AjvValidationAdapter());
@@ -536,7 +461,7 @@ describe('tool registry with conditional JEV registration', () => {
     if (config !== undefined) await writeConfig(config);
     const registry = await initialize(env);
     expect(registry.getTool('sdd-jev-check') !== null).toBe(registered);
-    expect(registry.listTools()).toHaveLength(registered ? 17 : 16);
+    expect(registry.listTools()).toHaveLength(registered ? 12 : 11);
   });
 
   it('starts without JEV when the project config cannot be read as a file', async () => {
@@ -549,7 +474,7 @@ describe('tool registry with conditional JEV registration', () => {
     async (flag, registered) => {
       const fileSystem = { exists: jest.fn(), stat: jest.fn(), readFile: jest.fn() };
       const adapter = new SDDToolAdapter(
-        dependency, dependency, dependency, dependency, dependency, dependency, logger as never, dependency,
+        dependency, dependency, dependency, dependency, logger as never, dependency,
         fileSystem as never, { SDD_JEV_ENABLED: flag },
       );
       const tools = await adapter.getEnabledSDDTools();

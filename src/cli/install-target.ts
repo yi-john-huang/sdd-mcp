@@ -7,8 +7,7 @@ export type AgentRole =
   | 'architect'
   | 'reviewer'
   | 'security-auditor'
-  | 'implementer'
-  | 'tdd-guide';
+  | 'implementer';
 
 export interface ResolvedInstallPaths {
   skills: string;
@@ -70,7 +69,6 @@ export const ROLE_MODEL_ROUTES = {
   reviewer: route('advisor', 'gpt-6-sol', 'xhigh', 'claude-opus-5-5'),
   'security-auditor': route('advisor', 'gpt-6-sol', 'xhigh', 'claude-opus-5-5'),
   implementer: route('implementation', DEFAULT_CODEX_MODEL, 'medium', 'claude-sonnet-5-5'),
-  'tdd-guide': route('implementation', DEFAULT_CODEX_MODEL, 'medium', 'claude-sonnet-5-5'),
 } as const;
 
 function route(
@@ -91,11 +89,9 @@ export const SKILL_AGENT_ROUTES: Readonly<Record<string, AgentRole>> = {
   'sdd-requirements': 'planner',
   'sdd-tasks': 'planner',
   'sdd-steering': 'planner',
-  'sdd-steering-custom': 'planner',
   'sdd-design': 'architect',
   'sdd-implement': 'implementer',
   'simple-task': 'implementer',
-  'sdd-test-gen': 'tdd-guide',
   'sdd-review': 'reviewer',
   'sdd-security-check': 'security-auditor',
 };

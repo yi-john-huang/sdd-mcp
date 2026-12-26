@@ -1,7 +1,5 @@
 // Port interfaces for Clean Architecture
 
-import { QualityReport } from './types.js';
-
 export interface FileSystemPort {
   readFile(path: string): Promise<string>;
   writeFile(path: string, content: string): Promise<void>;
@@ -15,16 +13,6 @@ export interface FileSystemPort {
   unlink?(path: string): Promise<void>;
 }
 
-export interface TemplateEngine {
-  compile(template: string): Promise<TemplateFunction>;
-  render(template: string, data: Record<string, unknown>): Promise<string>;
-  registerHelper(name: string, helper: (...args: never[]) => string): void;
-}
-
-export interface TemplateFunction {
-  (data: Record<string, unknown>): string;
-}
-
 export interface LoggerPort {
   info(message: string, meta?: Record<string, unknown>): void;
   warn(message: string, meta?: Record<string, unknown>): void;
@@ -35,13 +23,6 @@ export interface LoggerPort {
 export interface ValidationPort {
   validate<T>(data: unknown, schema: object): Promise<T>;
   createSchema(schemaDefinition: object): object;
-}
-
-export interface QualityAnalyzer {
-  analyzeCode(code: string, language: string): Promise<QualityReport>;
-  analyzeDataStructure(structure: object): Promise<QualityReport>;
-  checkComplexity(code: string): Promise<number>;
-  detectSpecialCases(code: string): Promise<string[]>;
 }
 
 /** The only JEV endpoint. No setting, env var, or argument may change it. */

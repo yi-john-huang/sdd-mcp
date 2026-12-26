@@ -104,4 +104,23 @@ describe('SteeringDocumentService contracts', () => {
       mode: SteeringMode.MANUAL,
     });
   });
+
+  it('scopes neutral conditional sample http-handlers.md strictly to src/http/*', async () => {
+    await service.createSteeringDocument(root, {
+      name: 'http-handlers.md',
+      type: SteeringDocumentType.CUSTOM,
+      mode: SteeringMode.CONDITIONAL,
+      content: '# HTTP Handlers\n\n## Inclusion\nMode: Conditional\nPattern: src/http/*\n\n- Validate input before calling a service.',
+    });
+    const context = await service.loadSteeringContext(root);
+
+    for (const filePath of ['src/http/index.ts', 'src/http/orders/create.ts']) {
+      const result = await service.applySteeringContext(context, { filePath });
+      expect(result.appliedDocuments).toContain('http-handlers.md');
+    }
+    for (const filePath of ['src/http-client/index.ts', 'src/routes/index.ts', 'other/http/index.ts', 'src/controllers/a.ts']) {
+      const result = await service.applySteeringContext(context, { filePath });
+      expect(result.appliedDocuments).not.toContain('http-handlers.md');
+    }
+  });
 });

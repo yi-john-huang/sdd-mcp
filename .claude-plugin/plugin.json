@@ -47,13 +47,8 @@
         },
         {
           "name": "sdd-steering",
-          "description": "Create project steering documents",
+          "description": "Create project and custom steering documents",
           "command": "/sdd-steering"
-        },
-        {
-          "name": "sdd-steering-custom",
-          "description": "Create custom steering documents",
-          "command": "/sdd-steering-custom"
         },
         {
           "name": "simple-task",
@@ -71,9 +66,14 @@
           "command": "/sdd-security-check"
         },
         {
-          "name": "sdd-test-gen",
-          "description": "TDD test generation",
-          "command": "/sdd-test-gen"
+          "name": "sdd-correct",
+          "description": "Fix repeated agent failures at the strongest tier",
+          "command": "/sdd-correct"
+        },
+        {
+          "name": "output-clarity-ladder",
+          "description": "Clear explanations, summaries, and teaching replies (invoked automatically)",
+          "command": "/output-clarity-ladder"
         }
       ]
     },
@@ -107,11 +107,6 @@
           "name": "security-auditor",
           "role": "security",
           "description": "Security vulnerability analysis"
-        },
-        {
-          "name": "tdd-guide",
-          "role": "tester",
-          "description": "TDD methodology guidance"
         }
       ]
     }
@@ -151,32 +146,12 @@
       "description": "Record the optional test-case review checkpoint"
     },
     {
-      "name": "sdd-quality-check",
-      "description": "Code quality analysis"
-    },
-    {
       "name": "sdd-context-load",
       "description": "Load project context"
     },
     {
-      "name": "sdd-template-render",
-      "description": "Render templates"
-    },
-    {
       "name": "sdd-steering",
       "description": "Create or update steering documents"
-    },
-    {
-      "name": "sdd-steering-custom",
-      "description": "Create custom steering documents"
-    },
-    {
-      "name": "sdd-validate-design",
-      "description": "Interactive design quality review"
-    },
-    {
-      "name": "sdd-validate-gap",
-      "description": "Analyze implementation gap"
     },
     {
       "name": "sdd-spec-impl",

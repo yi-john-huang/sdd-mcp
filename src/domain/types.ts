@@ -212,45 +212,6 @@ export interface Task {
   readonly completed: boolean;
 }
 
-export interface QualityReport {
-  readonly score: TasteScore;
-  readonly issues: QualityIssue[];
-  readonly recommendations: string[];
-}
-
-export enum TasteScore {
-  GOOD = "good",
-  PASSABLE = "passable",
-  GARBAGE = "garbage",
-}
-
-export interface QualityIssue {
-  readonly type: IssueType;
-  readonly message: string;
-  readonly severity: IssueSeverity;
-  readonly location?: CodeLocation;
-}
-
-export enum IssueType {
-  COMPLEXITY = "complexity",
-  SPECIAL_CASE = "special-case",
-  DATA_STRUCTURE = "data-structure",
-  BREAKING_CHANGE = "breaking-change",
-  PRACTICALITY = "practicality",
-}
-
-export enum IssueSeverity {
-  ERROR = "error",
-  WARNING = "warning",
-  INFO = "info",
-}
-
-export interface CodeLocation {
-  readonly file: string;
-  readonly line: number;
-  readonly column: number;
-}
-
 // Requirements Clarification Types
 
 export interface ClarificationQuestion {

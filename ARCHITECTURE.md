@@ -9,7 +9,7 @@ SDD-MCP combines one packaged MCP runtime with target-native, progressively load
 
 ```mermaid
 graph TB
-    Claude[Claude Code] --> Runtime[Canonical 17-tool MCP runtime]
+    Claude[Claude Code] --> Runtime[Canonical 12-tool MCP runtime]
     Codex[Codex] --> Runtime
     OMP[Oh My Pi] --> Runtime
     AGY[Antigravity CLI] --> Runtime
@@ -59,17 +59,16 @@ Both `sdd-entry.js` and the documented `mcp-server.js` launcher call the compile
 
 ## Canonical MCP surface
 
-The runtime defines 17 tools on every surface (16 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
+The runtime defines 12 tools on every surface (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
 
 | Workflow | Context and status | Validation and project guidance |
 |---|---|---|
-| `sdd-init` | `sdd-status` | `sdd-quality-check` |
-| `sdd-requirements` | `sdd-context-load` | `sdd-template-render` |
-| `sdd-design` | `sdd-approve` | `sdd-steering` |
-| `sdd-tasks` | `sdd-review-test-cases` | `sdd-steering-custom` |
-| `sdd-implement` |  | `sdd-validate-design` |
-| `sdd-spec-impl` |  | `sdd-validate-gap` |
-|  |  | `sdd-jev-check` |
+| `sdd-init` | `sdd-status` | `sdd-steering` |
+| `sdd-requirements` | `sdd-context-load` | `sdd-jev-check` |
+| `sdd-design` | `sdd-approve` |  |
+| `sdd-tasks` | `sdd-review-test-cases` |  |
+| `sdd-implement` |  |  |
+| `sdd-spec-impl` |  |  |
 
 `sdd-jev-check` is opt-in and advisory. `JevAdvisoryService` reads a read-only snapshot from the workflow engine. It reaches JEV through an injected HTTPS port and `git` through an injected read-only port. It saves results as sidecar files bound to the artifact hash. It never writes `spec.json` and never affects approval. See [docs/WORKFLOW.md](docs/WORKFLOW.md#optional-jev-advisory).
 

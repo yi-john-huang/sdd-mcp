@@ -261,7 +261,7 @@ For an OMP migration, Codex TOML agents remain preserved but are not executable 
 After this one-time migration, use a normal install without `--refresh-generated` for subsequent v5 updates. Review conflicts, then reload/restart the host and accept project trust before invoking a native phase Skill.
 
 ## Integrator/runtime reference: canonical v5 inventory
-Every packaged entrypoint defines the same 17 tools (16 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
+Every packaged entrypoint defines the same 12 tools (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
 
 1. `sdd-init`
 2. `sdd-requirements`
@@ -271,15 +271,10 @@ Every packaged entrypoint defines the same 17 tools (16 are registered by defaul
 6. `sdd-status`
 7. `sdd-approve`
 8. `sdd-review-test-cases`
-9. `sdd-quality-check`
-10. `sdd-context-load`
-11. `sdd-template-render`
-12. `sdd-steering`
-13. `sdd-steering-custom`
-14. `sdd-validate-design`
-15. `sdd-validate-gap`
-16. `sdd-spec-impl`
-17. `sdd-jev-check`
+9. `sdd-context-load`
+10. `sdd-steering`
+11. `sdd-spec-impl`
+12. `sdd-jev-check`
 
 `sdd-jev-check` is opt-in and advisory. It is off by default and never changes workflow state. For a PR or branch review, its code checks accept an optional `baseRef` to judge committed changes. See [Optional JEV advisory](docs/WORKFLOW.md#optional-jev-advisory).
 
@@ -344,7 +339,7 @@ See [docs/MODEL-ROUTING.md](docs/MODEL-ROUTING.md) for enforcement and fallback 
 ## Project guidance sources
 
 - **Design Principles**: `rules/coding-style.md`
-- **TDD Methodology**: `agents/tdd-guide.md`
+- **TDD Methodology**: `skills/sdd-implement/REFERENCE.md`
 - **Security Guidance**: `rules/security.md`
 - **Workflow**: [docs/WORKFLOW.md](docs/WORKFLOW.md)
 - **Architecture**: [ARCHITECTURE.md](ARCHITECTURE.md)

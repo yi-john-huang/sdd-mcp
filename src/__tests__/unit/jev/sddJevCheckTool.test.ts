@@ -7,7 +7,7 @@ import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFile
 import { SDD_TOOL_DEFINITIONS, SDD_TOOL_NAMES, SDD_TOOL_VALIDATION_SCHEMAS } from '../../../infrastructure/mcp/sddToolDefinitions';
 import { FakeGitPort, FakeJevHttpPort, silentLogger } from './helpers';
 
-const PREVIOUS_16 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sdd-tools-16.json'), 'utf8')) as Array<{ name: string; inputSchema: object }>;
+const RETAINED_11 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sdd-tools-11.json'), 'utf8')) as Array<{ name: string; inputSchema: object }>;
 const dependency = {} as never;
 const validator = new AjvValidationAdapter();
 const strictSchema = SDD_TOOL_VALIDATION_SCHEMAS['sdd-jev-check'];
@@ -19,16 +19,16 @@ const unit = { id: 'U1', path: 'src/a.ts', line: 10, summary: 'handler' };
 const evidence = { command: 'npx jest', exitCode: 1, summary: 'failed' };
 
 describe('sdd-jev-check tool definition', () => {
-  it('is the 17th tool, appended after the existing 16 in stable order', () => {
+  it('is the 12th tool, appended after the 11 retained tools in stable order', () => {
     const names: readonly string[] = SDD_TOOL_NAMES;
-    expect(names).toHaveLength(17);
-    expect(names.slice(0, 16)).toEqual(PREVIOUS_16.map(({ name }) => name));
-    expect(names[16]).toBe('sdd-jev-check');
+    expect(names).toHaveLength(12);
+    expect(names.slice(0, 11)).toEqual(RETAINED_11.map(({ name }) => name));
+    expect(names[11]).toBe('sdd-jev-check');
     expect(SDD_TOOL_DEFINITIONS.map(({ name }) => name)).toEqual(names);
   });
 
-  it('keeps every enforced rule of the existing 16 tools unchanged', () => {
-    for (const { name, inputSchema } of PREVIOUS_16) {
+  it('keeps every enforced rule of the 11 retained tools unchanged', () => {
+    for (const { name, inputSchema } of RETAINED_11) {
       expect(JSON.parse(JSON.stringify(SDD_TOOL_VALIDATION_SCHEMAS[name as keyof typeof SDD_TOOL_VALIDATION_SCHEMAS]))).toEqual(inputSchema);
     }
   });
@@ -83,12 +83,12 @@ describe('sdd-jev-check tool definition', () => {
 
 describe('sdd-jev-check handler', () => {
   const build = (service: unknown): Record<string, (args: Record<string, unknown>) => Promise<unknown>> => {
-    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, dependency, dependency, service as never, dependency, {});
+    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, service as never, dependency, {});
     return Object.fromEntries(adapter.getSDDTools({ jevEnabled: true }).map(({ name, handler }) => [name, handler]));
   };
 
   it('is registered with the advertised schema and the strict validation schema', () => {
-    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, dependency, dependency, dependency, dependency, {});
+    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, dependency, dependency, {});
     const tool = adapter.getSDDTools({ jevEnabled: true }).find(({ name }) => name === 'sdd-jev-check');
     expect(tool?.tool.inputSchema).toEqual(advertisedSchema);
     expect(tool?.validationSchema).toBe(strictSchema);

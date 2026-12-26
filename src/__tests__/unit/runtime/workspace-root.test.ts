@@ -72,8 +72,6 @@ function handlers(): Record<string, (args: Record<string, unknown>) => Promise<u
   );
   const analysisService = new CodebaseAnalysisService(fileSystem, logger, {} as never);
   const adapter = new SDDToolAdapter(
-    {} as never,
-    {} as never,
     steeringService,
     analysisService,
     {} as never,
@@ -148,12 +146,8 @@ describe('runtime workspace root selection', () => {
     await writeFile(invalidRoot, 'file roots are invalid', 'utf8');
     process.env.CLAUDE_PROJECT_DIR = invalidRoot;
 
-    await expect(handlers()['sdd-steering-custom']({
-      fileName: 'selected.md',
-      topic: 'Selected root',
-      inclusionMode: 'always',
-    })).rejects.toThrow();
-    await expect(access(path.join(workingRoot, '.spec', 'steering', 'selected.md'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(handlers()['sdd-steering']({ updateMode: 'update' })).rejects.toThrow();
+    await expect(access(path.join(workingRoot, '.spec'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('uses the selected project package and directories when generating steering', async () => {

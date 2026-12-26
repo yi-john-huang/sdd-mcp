@@ -43,4 +43,4 @@ Report task states, artifacts, RED/GREEN/verification evidence, security decisio
 
 ## Optional Reference
 
-Read [REFERENCE.md](REFERENCE.md) only for progress examples, evidence errors, Mandatory Checks, SOLID, OWASP, or completion checklists.
+Read [REFERENCE.md](REFERENCE.md) only for test design, focused test commands, progress examples, evidence errors, Mandatory Checks, SOLID, OWASP, or completion checklists.

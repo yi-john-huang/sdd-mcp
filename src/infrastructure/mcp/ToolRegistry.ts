@@ -212,8 +212,7 @@ export class ToolRegistry {
     
     const toolsByCategory: Record<string, string[]> = {
       'Project Management': ['sdd-init', 'sdd-status', 'sdd-context-load'],
-      'Workflow': ['sdd-requirements', 'sdd-design', 'sdd-tasks'],
-      'Quality Assurance': ['sdd-quality-check']
+      'Workflow': ['sdd-requirements', 'sdd-design', 'sdd-tasks']
     };
 
     return {

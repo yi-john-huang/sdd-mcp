@@ -19,7 +19,7 @@ import {
   type ContextLoadResult,
 } from './ContextCompactionService.js';
 import { InvalidFeatureNameError, SpecPathResolver, validateFeatureName } from './SpecPathResolver.js';
-import { WorkflowValidationService, taskAcceptanceCriteria, type DesignValidationResult } from './WorkflowValidationService.js';
+import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowValidationService.js';
 import { GovernanceError } from './WorkflowErrors.js';
 import { assertTreeBinding, parseTreeBinding, serializeTreeBinding } from './TreeBindingCodec.js';
 import { DEFAULT_TREE_DEADLINE_MS, compareTree } from './WorkingTreeFingerprint.js';
@@ -885,15 +885,6 @@ export class WorkflowEngineService {
 
   async loadProject(request: FeatureRequest): Promise<Project> {
     return this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ projectRoot, spec }) => this.hydrateProject(projectRoot, request.featureName, spec));
-  }
-
-
-  async validateDesignArtifact(request: FeatureRequest): Promise<DesignValidationResult> {
-    return this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ featureRoot }) => {
-      const requirements = await this.requireArtifact(featureRoot, 'requirements');
-      const design = await this.requireArtifact(featureRoot, 'design');
-      return this.validator.validateDesign(design, requirements);
-    });
   }
 
   /** Serializes task actions on one feature, including the evidence command, without holding the feature lock. */

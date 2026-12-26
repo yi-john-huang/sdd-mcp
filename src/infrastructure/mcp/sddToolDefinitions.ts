@@ -2,9 +2,8 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 
 export const SDD_TOOL_NAMES = [
   'sdd-init', 'sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement', 'sdd-status',
-  'sdd-approve', 'sdd-review-test-cases', 'sdd-quality-check', 'sdd-context-load',
-  'sdd-template-render', 'sdd-steering', 'sdd-steering-custom', 'sdd-validate-design',
-  'sdd-validate-gap', 'sdd-spec-impl', 'sdd-jev-check',
+  'sdd-approve', 'sdd-review-test-cases', 'sdd-context-load', 'sdd-steering', 'sdd-spec-impl',
+  'sdd-jev-check',
 ] as const;
 
 export type SDDToolName = (typeof SDD_TOOL_NAMES)[number];
@@ -133,7 +132,6 @@ const STRICT_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = [
   { name: 'sdd-status', description: 'Get one feature status or list all features', inputSchema: { type: 'object', properties: { featureName }, additionalProperties: false } },
   { name: 'sdd-approve', description: 'Approve an exact validated phase revision', inputSchema: featureSchema({ phase, expectedRevision: revision, expectedArtifactSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' }, approvedBy: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,39}$', description: 'Delegated approval only: reviewer name allowed by approval.reviewers' }, reviewSidecar: { type: 'string', pattern: '^review/[a-z0-9._-]{1,120}\\.json$', description: 'Delegated approval only: review/<reviewer>-<phase>-r<revision>.json' } }, ['phase', 'expectedRevision', 'expectedArtifactSha256']) },
   { name: 'sdd-review-test-cases', description: 'Record review for an exact tasks revision', inputSchema: featureSchema({ expectedTasksRevision: revision, expectedArtifactSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' } }, ['expectedTasksRevision', 'expectedArtifactSha256']) },
-  { name: 'sdd-quality-check', description: 'Perform code quality analysis', inputSchema: { type: 'object', properties: { code: { type: 'string' }, language: { type: 'string' } }, required: ['code'], additionalProperties: false } },
   {
     name: 'sdd-context-load',
     description: 'Load phase-aware governed context. includeUnapproved requires mode full.',
@@ -157,11 +155,7 @@ const STRICT_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = [
       }],
     },
   },
-  { name: 'sdd-template-render', description: 'Render an optional SDD scaffold', inputSchema: featureSchema({ templateType: phase, customTemplate: { type: 'string' } }, ['templateType']) },
   { name: 'sdd-steering', description: 'Create or update project steering documents', inputSchema: { type: 'object', properties: { updateMode: { type: 'string', enum: ['create', 'update'] } }, additionalProperties: false } },
-  { name: 'sdd-steering-custom', description: 'Create a custom steering document', inputSchema: { type: 'object', properties: { fileName: { type: 'string' }, topic: { type: 'string' }, inclusionMode: { type: 'string', enum: ['always', 'conditional', 'manual'] }, filePattern: { type: 'string' } }, required: ['fileName', 'topic', 'inclusionMode'], additionalProperties: false } },
-  { name: 'sdd-validate-design', description: 'Validate design artifact', inputSchema: featureSchema() },
-  { name: 'sdd-validate-gap', description: 'Analyze the implementation gap', inputSchema: featureSchema() },
   {
     name: 'sdd-spec-impl', description: 'Record governed task progress. record-red and record-green need run.argv (verified mode: the server runs it and records the exit code) or evidence (self-reported mode). complete needs affectedArtifacts and may omit run when a verify command is configured. block needs blocker.',
     inputSchema: {

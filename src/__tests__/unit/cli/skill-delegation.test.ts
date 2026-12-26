@@ -5,7 +5,6 @@ const advisorRoutes = {
   'sdd-requirements': 'planner',
   'sdd-tasks': 'planner',
   'sdd-steering': 'planner',
-  'sdd-steering-custom': 'planner',
   'sdd-design': 'architect',
   'sdd-review': 'reviewer',
   'sdd-security-check': 'security-auditor',
@@ -40,7 +39,7 @@ describe('skill execution guidance', () => {
     expect(content).toMatch(/reuse the answer/i);
   });
 
-  it.each(['sdd-implement', 'sdd-test-gen', 'simple-task'])('%s asks only for independent slices and never splits to justify agents', skill => {
+  it.each(['sdd-implement', 'simple-task'])('%s asks only for independent slices and never splits to justify agents', skill => {
     const content = fs.readFileSync(path.resolve(process.cwd(), 'skills', skill, 'SKILL.md'), 'utf8');
     expect(content).toContain('## Execution Mode');
     expect(content).toMatch(/(?:never|do not) create a serial(?: implementation)? specialist/i);
@@ -51,17 +50,17 @@ describe('skill execution guidance', () => {
     expect(content).toMatch(/record one fallback and finish/i);
   });
 
-  it.each(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-steering', 'sdd-steering-custom'])('%s never asks for an execution mode', skill => {
+  it.each(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-steering'])('%s never asks for an execution mode', skill => {
     const content = fs.readFileSync(path.resolve(process.cwd(), 'skills', skill, 'SKILL.md'), 'utf8');
     expect(content).not.toMatch(/ask once per session/i);
   });
 
-  it.each(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-steering', 'sdd-steering-custom', 'sdd-review', 'sdd-security-check', 'sdd-implement', 'sdd-test-gen', 'simple-task', 'sdd-correct'])('%s reports execution mode, agents, parallelism, routes, and fallbacks', skill => {
+  it.each(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-steering', 'sdd-review', 'sdd-security-check', 'sdd-implement', 'simple-task', 'sdd-correct'])('%s reports execution mode, agents, parallelism, routes, and fallbacks', skill => {
     const content = fs.readFileSync(path.resolve(process.cwd(), 'skills', skill, 'SKILL.md'), 'utf8');
     expect(content).toMatch(/Execution report: mode \(inline\|sdd-agent; asked\|reused\|not offered\), agents and parallelism, configured model\/effort \(never unobserved values\), fallbacks\./);
   });
 
-  it.each(['sdd-implement', 'sdd-test-gen', 'simple-task', 'sdd-commit', 'sdd-correct'])(
+  it.each(['sdd-implement', 'simple-task', 'sdd-commit', 'sdd-correct'])(
     '%s remains inline for serial work',
     skill => {
       const content = fs.readFileSync(
@@ -81,7 +80,7 @@ describe('skill execution guidance', () => {
   });
 
   it('keeps each repeated delegation and execution-mode block short', () => {
-    for (const skill of [...Object.keys(advisorRoutes), 'sdd-implement', 'sdd-test-gen', 'simple-task']) {
+    for (const skill of [...Object.keys(advisorRoutes), 'sdd-implement', 'simple-task']) {
       const content = fs.readFileSync(path.resolve(process.cwd(), 'skills', skill, 'SKILL.md'), 'utf8');
       const block = content.match(/## (?:Specialist Delegation|Execution Mode)\n\n([\s\S]*?)\n\n## /)?.[1] ?? '';
       expect(block.length).toBeGreaterThan(0);

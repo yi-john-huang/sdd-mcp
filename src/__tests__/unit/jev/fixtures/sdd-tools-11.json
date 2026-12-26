@@ -273,25 +273,6 @@
     }
   },
   {
-    "name": "sdd-quality-check",
-    "description": "Perform code quality analysis",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "code": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "code"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
     "name": "sdd-context-load",
     "description": "Load phase-aware governed context",
     "inputSchema": {
@@ -361,36 +342,6 @@
     }
   },
   {
-    "name": "sdd-template-render",
-    "description": "Render an optional SDD scaffold",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "featureName": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
-          "description": "Feature name under .spec/specs"
-        },
-        "templateType": {
-          "type": "string",
-          "enum": [
-            "requirements",
-            "design",
-            "tasks"
-          ]
-        },
-        "customTemplate": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "featureName",
-        "templateType"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
     "name": "sdd-steering",
     "description": "Create or update project steering documents",
     "inputSchema": {
@@ -404,74 +355,6 @@
           ]
         }
       },
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "sdd-steering-custom",
-    "description": "Create a custom steering document",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "fileName": {
-          "type": "string"
-        },
-        "topic": {
-          "type": "string"
-        },
-        "inclusionMode": {
-          "type": "string",
-          "enum": [
-            "always",
-            "conditional",
-            "manual"
-          ]
-        },
-        "filePattern": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "fileName",
-        "topic",
-        "inclusionMode"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "sdd-validate-design",
-    "description": "Validate design artifact",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "featureName": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
-          "description": "Feature name under .spec/specs"
-        }
-      },
-      "required": [
-        "featureName"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "sdd-validate-gap",
-    "description": "Analyze the implementation gap",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "featureName": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
-          "description": "Feature name under .spec/specs"
-        }
-      },
-      "required": [
-        "featureName"
-      ],
       "additionalProperties": false
     }
   },

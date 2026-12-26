@@ -4,8 +4,6 @@ import path from "node:path";
 import { injectable, inject } from "inversify";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { TYPES } from "../../infrastructure/di/types.js";
-import { TemplateService } from "../../application/services/TemplateService.js";
-import { QualityService } from "../../application/services/QualityService.js";
 import { SteeringDocumentService } from "../../application/services/SteeringDocumentService.js";
 import { CodebaseAnalysisService } from "../../application/services/CodebaseAnalysisService.js";
 import { RequirementsClarificationService } from "../../application/services/RequirementsClarificationService.js";
@@ -16,7 +14,7 @@ import type { JevAdvisoryService } from "../../application/services/JevAdvisoryS
 import type { JevCheckKind, JevCheckRequest } from "../../application/services/JevCheckTypes.js";
 import { readProjectJevSetting, resolveJevSettings } from "../../application/services/JevSettings.js";
 import { FileSystemPort, LoggerPort } from "../../domain/ports.js";
-import { Project, ClarificationAnswers } from "../../domain/types.js";
+import { ClarificationAnswers } from "../../domain/types.js";
 import { ensureStaticSteeringDocuments } from "../../application/services/staticSteering.js";
 import {
   SDD_TOOL_DEFINITIONS,
@@ -39,10 +37,6 @@ export interface SDDToolHandler {
 @injectable()
 export class SDDToolAdapter {
   constructor(
-    @inject(TYPES.TemplateService)
-    private readonly templateService: TemplateService,
-    @inject(TYPES.QualityService)
-    private readonly qualityService: QualityService,
     @inject(TYPES.SteeringDocumentService)
     private readonly steeringService: SteeringDocumentService,
     @inject(TYPES.CodebaseAnalysisService)
@@ -86,13 +80,8 @@ export class SDDToolAdapter {
       "sdd-status": this.handleProjectStatus.bind(this),
       "sdd-approve": this.handleApprove.bind(this),
       "sdd-review-test-cases": this.handleReviewTestCases.bind(this),
-      "sdd-quality-check": this.handleQualityCheck.bind(this),
       "sdd-context-load": this.handleContextLoad.bind(this),
-      "sdd-template-render": this.handleTemplateRender.bind(this),
       "sdd-steering": this.handleSteering.bind(this),
-      "sdd-steering-custom": this.handleSteeringCustom.bind(this),
-      "sdd-validate-design": this.handleValidateDesign.bind(this),
-      "sdd-validate-gap": this.handleValidateGap.bind(this),
       "sdd-spec-impl": this.handleSpecImplementation.bind(this),
       "sdd-jev-check": this.handleJevCheck.bind(this),
     };
@@ -150,12 +139,6 @@ export class SDDToolAdapter {
   }
 
 
-  private async requireFeatureProject(featureName: unknown): Promise<Project> {
-    return this.workflowEngineService.loadProject({
-      projectRoot: this.resolveWorkspaceRoot(),
-      featureName: this.requireFeatureName(featureName),
-    });
-  }
   private requireFeatureName(featureName: unknown): string {
     if (typeof featureName !== "string" || featureName.length === 0) {
       throw new Error("Invalid argument: featureName must be a non-empty string");
@@ -248,23 +231,6 @@ export class SDDToolAdapter {
     });
   }
 
-  private async handleQualityCheck(
-    args: Record<string, unknown>,
-  ): Promise<string> {
-    const { code, language = "typescript" } = args;
-
-    if (typeof code !== "string") {
-      throw new Error("Invalid argument: code must be a string");
-    }
-
-    const report = await this.qualityService.performQualityCheck({
-      code,
-      language: language as string,
-    });
-
-    return this.qualityService.formatQualityReport(report);
-  }
-
   private async handleContextLoad(
     args: Record<string, unknown>,
   ): Promise<unknown> {
@@ -286,51 +252,6 @@ export class SDDToolAdapter {
       ifNoneMatch: ifNoneMatch as string | undefined,
       includeUnapproved: includeUnapproved as boolean | undefined,
     });
-  }
-  private async handleTemplateRender(args: Record<string, unknown>): Promise<unknown> {
-    const project = await this.requireFeatureProject(args.featureName);
-    const templateType = args.templateType;
-    if (args.customTemplate !== undefined) {
-      if (typeof args.customTemplate !== "string") {
-        throw new Error("Invalid argument: customTemplate must be a string");
-      }
-      return {
-        featureName: project.name,
-        templateType,
-        content: args.customTemplate,
-      };
-    }
-    let content: string;
-    switch (templateType) {
-      case "requirements":
-        content = await this.templateService.generateRequirementsTemplate(project);
-        break;
-      case "design":
-        content = await this.templateService.generateDesignTemplate(project);
-        break;
-      case "tasks":
-        content = await this.templateService.generateTasksTemplate(project);
-        break;
-      default:
-        throw new Error("Invalid argument: templateType must be requirements, design, or tasks");
-    }
-    return { featureName: project.name, templateType, content };
-  }
-
-  private async handleValidateDesign(args: Record<string, unknown>): Promise<unknown> {
-    const projectRoot = this.resolveWorkspaceRoot();
-    return this.workflowEngineService.validateDesignArtifact({
-      projectRoot,
-      featureName: this.requireFeatureName(args.featureName),
-    });
-  }
-
-  private async handleValidateGap(args: Record<string, unknown>): Promise<unknown> {
-    const project = await this.requireFeatureProject(args.featureName);
-    return {
-      featureName: project.name,
-      analysis: await this.codebaseAnalysisService.analyzeCodebase(project.path),
-    };
   }
 
   private async handleSpecImplementation(args: Record<string, unknown>): Promise<unknown> {
@@ -453,62 +374,6 @@ Pass \`--target claude-code|codex|omp|antigravity\` to set up one host only.`;
         `Failed to generate steering documents: ${(error as Error).message}`,
       );
     }
-  }
-
-  private async handleSteeringCustom(
-    args: Record<string, unknown>,
-  ): Promise<string> {
-    const { fileName, topic, inclusionMode, filePattern } = args;
-    const projectPath = this.resolveWorkspaceRoot();
-
-    if (
-      typeof fileName !== "string" ||
-      typeof topic !== "string" ||
-      typeof inclusionMode !== "string"
-    ) {
-      throw new Error(
-        "Invalid arguments: fileName, topic, and inclusionMode must be strings",
-      );
-    }
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(fileName)) {
-      throw new Error("Invalid argument: fileName must be a Markdown basename");
-    }
-    if (!["always", "conditional", "manual"].includes(inclusionMode)) {
-      throw new Error("Invalid argument: inclusionMode must be always, conditional, or manual");
-    }
-
-
-    const content = `# ${topic}
-
-## Purpose
-Define the purpose and scope of this steering document.
-
-## Guidelines
-- Guideline 1
-- Guideline 2
-
-## Usage
-Describe when and how this steering document should be applied.
-
-## Inclusion Mode
-Mode: ${inclusionMode}${filePattern
-        ? `
-Pattern: ${filePattern}`
-        : ""
-      }
-
-Generated on: ${new Date().toISOString()}
-`;
-
-    await this.steeringService.createSteeringDocument(projectPath, {
-      name: fileName,
-      type: "CUSTOM" as any,
-      mode: inclusionMode.toUpperCase() as any,
-      patterns: filePattern ? [filePattern as string] : [],
-      content,
-    });
-
-    return `Custom steering document "${fileName}" created successfully with ${inclusionMode} inclusion mode.`;
   }
 
   private async generateProductSteering(analysis: any, projectPath: string): Promise<string> {

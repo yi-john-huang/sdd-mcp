@@ -14,9 +14,7 @@ const skillNames = [
   'sdd-review',
   'sdd-security-check',
   'sdd-steering',
-  'sdd-steering-custom',
   'sdd-tasks',
-  'sdd-test-gen',
   'simple-task',
 ] as const;
 
@@ -37,11 +35,13 @@ const requiredCoreChecks: Record<typeof skillNames[number], RegExp[]> = {
   'sdd-requirements': [/ears/i, /acceptance criteria/i, /approve these requirements/i, /label line or the next lines/i],
   'sdd-review': [/correctness/i, /security/i, /verification/i, /reproducible command or test/i, /unconfirmed/i],
   'sdd-security-check': [/owasp/i, /secret/i, /severity/i],
-  'sdd-steering': [/preserve.*user/i, /security/i, /validate/i],
-  'sdd-steering-custom': [/fileName/i, /\.md/, /preserve.*user/i],
+  'sdd-steering': [
+    /preserve.*user/i, /security/i, /validate/i,
+    /`fileName` only as a basename ending in `\.md`/, /reject separators, absolute paths, traversal, control characters, and non-Markdown/i,
+    /`always`.*`conditional`.*globs.*`manual`/, /never overwrite unrelated steering or weaken mandatory security guidance/i,
+  ],
   'sdd-tasks': [/design.*approved/i, /test.case.review/i, /approve these implementation tasks/i],
-  'sdd-test-gen': [/failing.*test/i, /observable.*behavior/i, /focused.*test/i, /one git worktree per slice/i],
-  'simple-task': [/failing.*test/i, /security/i, /focused.*test/i, /Unverified \/ Could Not Run/, /one git worktree per slice/i],
+  'simple-task': [/failing.*test/i, /observable.*behavior/i, /test-only change/i, /security/i, /focused.*test/i, /Unverified \/ Could Not Run/, /one git worktree per slice/i],
 };
 
 function read(relativePath: string): string {
@@ -83,7 +83,56 @@ describe('requirements and design Skill wording', () => {
   });
 });
 
+describe('guidance merged from retired Skills', () => {
+  it.each(['sdd-implement', 'simple-task'])('%s REFERENCE holds the test matrix, quality rules, and runner commands', (skill) => {
+    const reference = read(`skills/${skill}/REFERENCE.md`);
+    expect(reference).toMatch(/## Test Design/);
+    expect(reference).toMatch(/minimum\/maximum boundary.*idempotency.*concurrent transition.*authorization/);
+    expect(reference).toMatch(/mock only external or nondeterministic boundaries/i);
+    expect(reference).toMatch(/syntax, import, or setup failure is not valid RED/i);
+    expect(reference).toMatch(/never weaken assertions.*add sleeps/i);
+    expect(reference).toMatch(/do not assume Jest/i);
+    for (const runner of ['npx jest', 'pytest', 'go test', 'cargo test']) expect(reference).toContain(runner);
+  });
+
+  it('keeps the test-only exception mandatory in simple-task SKILL.md and its checklist', () => {
+    const skill = read('skills/simple-task/SKILL.md');
+    const reference = read('skills/simple-task/REFERENCE.md');
+    expect(skill).toMatch(/\*\*Test-only exception:\*\*.*delegated slice.*do not modify production code/i);
+    expect(skill).toMatch(/existing behavior may pass immediately/i);
+    expect(skill).toMatch(/missing behavior stays RED/i);
+    expect(skill).toMatch(/Each delegated slice follows the workflow above, including the test-only exception/i);
+    expect(reference).toMatch(/## Test-Only Work\n\n.*do not change production code/);
+    expect(reference).toMatch(/immediate-pass evidence for existing behavior or RED evidence for missing behavior without changing production code/i);
+    const implementer = read('agents/implementer.md');
+    expect(implementer).toMatch(/test-only slice, do not modify production code/i);
+    expect(implementer).toMatch(/existing behavior may pass immediately/i);
+    expect(implementer).toMatch(/missing behavior stays RED/i);
+    expect(implementer).toMatch(/\*\*Verification evidence\*\*.*test-only slice, immediate-pass or RED-only evidence without modifying production code/i);
+  });
+
+  it('keeps the custom template, scope examples, and sample domain steering in the steering REFERENCE', () => {
+    const reference = read('skills/sdd-steering/REFERENCE.md');
+    for (const heading of ['## Custom Document Template', '## Inclusion Examples', '## Sample Domain Steering']) expect(reference).toContain(heading);
+    expect(reference).toMatch(/`Mode: Always`, `Mode: Conditional`, or `Mode: Manual`/);
+    expect(reference).toMatch(/near-miss paths/);
+  });
+});
+
 describe('canonical progressive assets', () => {
+  it('ships exactly the canonical Skill and agent catalogs, and the plugin manifest lists both', () => {
+    const catalog = [...skillNames, 'output-clarity-ladder'].sort();
+    const agents = ['architect', 'implementer', 'planner', 'reviewer', 'security-auditor'];
+    expect(fs.readdirSync(skillRoot).sort()).toEqual(catalog);
+    expect(fs.readdirSync(agentRoot).sort()).toEqual(agents.map(name => `${name}.md`));
+
+    const { components } = JSON.parse(read('.claude-plugin/plugin.json')) as {
+      components: Record<'skills' | 'agents', { items: Array<{ name: string }> }>;
+    };
+    expect(components.skills.items.map(({ name }) => name).sort()).toEqual(catalog);
+    expect(components.agents.items.map(({ name }) => name).sort()).toEqual(agents);
+  });
+
   it('keeps every skill manual-only, concise, bounded, and safety-complete', () => {
     let totalBytes = 0;
     let totalDescriptionBytes = 0;
@@ -102,7 +151,7 @@ describe('canonical progressive assets', () => {
       totalDescriptionBytes += utf8Bytes(description!);
     }
 
-    expect(totalBytes).toBeLessThanOrEqual(32_000);
+    expect(totalBytes).toBeLessThanOrEqual(29_500);
     expect(totalDescriptionBytes).toBeLessThanOrEqual(1_400);
   });
 
@@ -152,13 +201,13 @@ describe('canonical progressive assets', () => {
     expect(implement).toMatch(/resume.*persisted/is);
   });
   it('keeps serial execution local and bounds advisor handoffs', () => {
-    for (const skillName of ['sdd-implement', 'sdd-test-gen', 'simple-task', 'sdd-commit']) {
+    for (const skillName of ['sdd-implement', 'simple-task', 'sdd-commit']) {
       const content = read(`skills/${skillName}/SKILL.md`);
       expect(content).toMatch(/execute.*in this turn|run.*locally|work inline/i);
       expect(content).not.toMatch(/^## Specialist Delegation$/m);
     }
 
-    for (const skillName of ['sdd-requirements', 'sdd-design', 'sdd-review', 'sdd-security-check', 'sdd-steering', 'sdd-steering-custom', 'sdd-tasks']) {
+    for (const skillName of ['sdd-requirements', 'sdd-design', 'sdd-review', 'sdd-security-check', 'sdd-steering', 'sdd-tasks']) {
       const content = read(`skills/${skillName}/SKILL.md`);
       expect(content).toMatch(/specialistDepth:\s*1/);
       expect(content).toMatch(/exactly one/i);
@@ -169,7 +218,7 @@ describe('canonical progressive assets', () => {
 
   it('bounds specialist bodies and requires their compact result contract', () => {
     const files = fs.readdirSync(agentRoot).filter(file => file.endsWith('.md')).sort();
-    expect(files).toHaveLength(6);
+    expect(files).toHaveLength(5);
 
     let totalBytes = 0;
     for (const file of files) {
@@ -190,7 +239,7 @@ describe('canonical progressive assets', () => {
       }
       totalBytes += utf8Bytes(content);
     }
-    expect(totalBytes).toBeLessThanOrEqual(18_000);
+    expect(totalBytes).toBeLessThanOrEqual(9_000);
   });
 
   it('moves duplicate workflow rules into the commit reference', () => {

@@ -3,14 +3,8 @@
 export const TYPES = {
   // Domain ports
   FileSystemPort: Symbol.for("FileSystemPort"),
-  TemplateEngine: Symbol.for("TemplateEngine"),
   LoggerPort: Symbol.for("LoggerPort"),
   ValidationPort: Symbol.for("ValidationPort"),
-  QualityAnalyzer: Symbol.for("QualityAnalyzer"),
-  TemplateRendererPort: Symbol.for("TemplateRendererPort"),
-  TemplateManagerPort: Symbol.for("TemplateManagerPort"),
-  FileGeneratorPort: Symbol.for("FileGeneratorPort"),
-  CodeQualityAnalyzerPort: Symbol.for("CodeQualityAnalyzerPort"),
   JevHttpPort: Symbol.for("JevHttpPort"),
   GitPort: Symbol.for("GitPort"),
   /** Kept only so wiring tests can assert the old binding is gone. */
@@ -20,9 +14,6 @@ export const TYPES = {
   EvidenceRunner: Symbol.for("EvidenceRunner"),
 
   // Application services
-  TemplateService: Symbol.for("TemplateService"),
-  QualityService: Symbol.for("QualityService"),
-  QualityGateService: Symbol.for("QualityGateService"),
   WorkflowEngineService: Symbol.for("WorkflowEngineService"),
   JevAdvisoryService: Symbol.for("JevAdvisoryService"),
   WorkflowValidationService: Symbol.for("WorkflowValidationService"),

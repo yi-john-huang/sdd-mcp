@@ -363,9 +363,9 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       expect(skillsManifest.targets[target].registrations).toEqual([]);
       const extension = target === 'codex' ? 'toml' : 'md';
       expect(fs.readdirSync(path.join(locations.agentsRoot, 'agents')).sort())
-        .toEqual(['architect', 'implementer', 'planner', 'reviewer', 'security-auditor', 'tdd-guide'].map(role => `${role}.${extension}`));
+        .toEqual(['architect', 'implementer', 'planner', 'reviewer', 'security-auditor'].map(role => `${role}.${extension}`));
       const agentsManifest = JSON.parse(fs.readFileSync(path.join(locations.agentsRoot, locations.agentsStateDirectory, 'install-manifest.json'), 'utf8'));
-      expect(Object.keys(agentsManifest.targets[target].files)).toHaveLength(6);
+      expect(Object.keys(agentsManifest.targets[target].files)).toHaveLength(5);
       expect(agentsManifest.targets[target].registrations).toEqual([]);
       for (const forbidden of ['AGENTS.md', 'CLAUDE.md', '.spec', '.gitignore', 'rules', 'hooks', 'contexts']) {
         expect(fs.existsSync(path.join(locations.skillsRoot, forbidden))).toBe(false);
@@ -414,6 +414,7 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       ['a missing explicit file', () => '~/absent.yaml'],
       ['a malformed default file', () => { writeDefault('modelRoles: ['); return undefined; }],
       ['an invalid default file', () => { writeDefault('modelRoles:\n  unknown: a/b:low\n'); return undefined; }],
+      ['a default file with the retired tdd-guide role', () => { writeDefault('modelRoles:\n  tdd-guide: a/b:low\n'); return undefined; }],
       ['a dangling default symlink', () => {
         fs.mkdirSync(path.dirname(defaultFile()), { recursive: true });
         fs.symlinkSync(path.join(home, 'absent.yaml'), defaultFile());

@@ -38,12 +38,11 @@ describe('install target policy', () => {
       expect(ROLE_MODEL_ROUTES[role].omp).toEqual({ model: 'openai-codex/gpt-6-sol', thinkingLevel: 'xhigh' });
       expect(ROLE_MODEL_ROUTES[role].taskClass).toBe('advisor');
     }
-    for (const role of ['implementer', 'tdd-guide'] as const) {
-      expect(ROLE_MODEL_ROUTES[role].codex).toEqual({ model: 'gpt-6-luna', reasoningEffort: 'medium' });
-      expect(ROLE_MODEL_ROUTES[role].claudeCode).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
-      expect(ROLE_MODEL_ROUTES[role].omp).toEqual({ model: 'openai-codex/gpt-6-luna', thinkingLevel: 'medium' });
-      expect(ROLE_MODEL_ROUTES[role].taskClass).toBe('implementation');
-    }
+    expect(ROLE_MODEL_ROUTES.implementer.codex).toEqual({ model: 'gpt-6-luna', reasoningEffort: 'medium' });
+    expect(ROLE_MODEL_ROUTES.implementer.claudeCode).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+    expect(ROLE_MODEL_ROUTES.implementer.omp).toEqual({ model: 'openai-codex/gpt-6-luna', thinkingLevel: 'medium' });
+    expect(ROLE_MODEL_ROUTES.implementer.taskClass).toBe('implementation');
+    expect(Object.keys(ROLE_MODEL_ROUTES)).toEqual(['planner', 'architect', 'reviewer', 'security-auditor', 'implementer']);
     expect(SUPPORTED_CODEX_MODELS).toEqual(['gpt-6-sol', 'gpt-6-luna']);
   });
 
@@ -51,6 +50,7 @@ describe('install target policy', () => {
     expect(SKILL_AGENT_ROUTES['sdd-design']).toBe('architect');
     expect(SKILL_AGENT_ROUTES['sdd-implement']).toBe('implementer');
     expect(SKILL_AGENT_ROUTES['sdd-review']).toBe('reviewer');
+    for (const skill of Object.keys(SKILL_AGENT_ROUTES)) expect(fs.existsSync(path.resolve('skills', skill, 'SKILL.md'))).toBe(true);
   });
 });
 
