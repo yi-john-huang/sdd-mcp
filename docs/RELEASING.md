@@ -56,7 +56,7 @@ The planner always counts from the released tag. So a rerun gives the same targe
 The script does not write release prose. Update these parts by hand when a release needs them:
 
 - The `> **vX.Y.Z** —` highlight line at the top of `README.md`
-- Upgrade notes such as "For an update from 5.2.0 to 5.3.0" in `docs/INSTALL-GUIDE.md`
+- The `Changes by version` table and the version range under `Later updates` in `docs/INSTALL-GUIDE.md`
 
 Write changelog entries under `[Unreleased]` as you merge work to `develop`. The GitHub Release uses that section as its notes.
 
