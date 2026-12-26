@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Rewrote long sentences and dense paragraphs in `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md`, `docs/WORKFLOW.md`, and `docs/MODEL-ROUTING.md` as short sentences, lists, and tables. No behavior changes.
 - `docs/MODEL-ROUTING.md` no longer calls the execution routes "v4". The routes are the current ones.
+- Updated `docs/INSTALL-GUIDE.md` for 6.2.0. It adds a `Later updates` path for 5.x and 6.x installations, with a `Changes by version` table. It also adds the evidence settings for an update to 6.0.0 or later. Dense paragraphs are now lists and tables.
 
 ### Fixed
 - `docs/WORKFLOW.md` now states that the default allowlist has no shell. A project list in `evidence.allowedCommands` replaces the default list.
