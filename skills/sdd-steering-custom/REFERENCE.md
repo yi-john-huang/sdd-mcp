@@ -25,3 +25,7 @@ How a maintainer proves compliance.
 - Manual: release procedure, rare migration playbook, or domain glossary.
 
 Use forward-slash globs and test both matching and near-miss paths. Avoid a broad `**/*` conditional scope when manual inclusion is honest. A custom file supplements rather than contradicts mandatory security or workflow gates. Examples should use synthetic values and contain no live credentials or private endpoints.
+
+## Specialist Handoff
+
+Include only domain facts, intended file scope, project constraints, and output contract. The specialist must not delegate again.

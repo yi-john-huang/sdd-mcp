@@ -102,7 +102,7 @@ describe('canonical progressive assets', () => {
       totalDescriptionBytes += utf8Bytes(description!);
     }
 
-    expect(totalBytes).toBeLessThanOrEqual(40_000);
+    expect(totalBytes).toBeLessThanOrEqual(32_000);
     expect(totalDescriptionBytes).toBeLessThanOrEqual(1_400);
   });
 
@@ -136,7 +136,11 @@ describe('canonical progressive assets', () => {
       expect(content).toMatch(/compact approved context|approved compact context/i);
       expect(content).toMatch(/exact revision and artifact/i);
       expect(content).toMatch(/reread status/i);
-      expect(content).toMatch(/never (ask|tell).*raw MCP|never ask.*backend tool/is);
+      expect(content).toMatch(/never ask the user to call a backend tool/i);
+      expect(content).toMatch(/read that exact file and incorporate or replace its content before acknowledging its hash/i);
+      expect(content).toMatch(/host permission blocks the runtime.*never substitute manual backend steps/i);
+      expect(content).toMatch(/failed validation is a durable draft.*do not request approval/i);
+      expect(content).toMatch(/never self-approve/i);
     }
 
     expect(tasks).toMatch(/saved test-case-review choice is authoritative/i);

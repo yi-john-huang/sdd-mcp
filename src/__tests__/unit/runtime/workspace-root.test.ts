@@ -83,6 +83,8 @@ function handlers(): Record<string, (args: Record<string, unknown>) => Promise<u
     workflowService,
     logger,
     {} as never,
+    fileSystem,
+    {},
   );
   return Object.fromEntries(adapter.getSDDTools().map(({ name, handler }) => [name, handler]));
 }

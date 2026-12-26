@@ -43,8 +43,19 @@ describe('JEV Skill steps', () => {
 
   it.each(AFFECTED)('%s never asks the user to operate an MCP tool for JEV', (name) => {
     const text = skill(name);
-    expect(text).not.toContain('sdd-jev-check');
     expect(text).not.toMatch(/(?:you|user)\s+(?:must|should|can|then)?\s*(?:call|run|invoke)\s+`?sdd-/i);
+  });
+
+  it.each(AFFECTED)('%s runs its JEV step only when the tool is registered', (name) => {
+    const text = skill(name);
+    const condition = text.search(/if `sdd-jev-check` is available,/i);
+    expect(condition).toBeGreaterThan(-1);
+    expect(text.search(/JEV `/)).toBeGreaterThan(condition);
+    expect(text.match(/sdd-jev-check/g)).toHaveLength(1);
+  });
+
+  it.each(['sdd-review', 'sdd-security-check'])('%s keeps its own severity without JEV', (name) => {
+    expect(skill(name)).toMatch(/Without JEV, keep the (?:model's|audit) severity/);
   });
 
   it('keeps the commit lookup local, read-only, and free of extra questions', () => {
@@ -56,7 +67,7 @@ describe('JEV Skill steps', () => {
   it('keeps every Skill within the byte budgets', () => {
     for (const name of AFFECTED) expect(bytes(skill(name))).toBeLessThanOrEqual(4_000);
     const all = fs.readdirSync(path.join(root, 'skills')).map((name) => bytes(skill(name)));
-    expect(all.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(40_000);
+    expect(all.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(35_000);
   });
 });
 

@@ -14,12 +14,14 @@ import { WorkflowEngineService } from "../../application/services/WorkflowEngine
 import { GovernanceError } from "../../application/services/WorkflowErrors.js";
 import type { JevAdvisoryService } from "../../application/services/JevAdvisoryService.js";
 import type { JevCheckKind, JevCheckRequest } from "../../application/services/JevCheckTypes.js";
-import { LoggerPort } from "../../domain/ports.js";
+import { readProjectJevSetting, resolveJevSettings } from "../../application/services/JevSettings.js";
+import { FileSystemPort, LoggerPort } from "../../domain/ports.js";
 import { Project, ClarificationAnswers } from "../../domain/types.js";
 import { ensureStaticSteeringDocuments } from "../../application/services/staticSteering.js";
 import {
   SDD_TOOL_DEFINITIONS,
   SDD_TOOL_NAMES,
+  SDD_TOOL_VALIDATION_SCHEMAS,
   SDDToolName,
 } from "../../infrastructure/mcp/sddToolDefinitions.js";
 export { SDD_TOOL_NAMES };
@@ -27,7 +29,10 @@ export { SDD_TOOL_NAMES };
 
 export interface SDDToolHandler {
   name: string;
+  /** Advertised definition returned by tools/list. */
   tool: Tool;
+  /** Strict schema for server-side argument validation; defaults to tool.inputSchema. */
+  validationSchema?: object;
   handler: (args: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -49,13 +54,29 @@ export class SDDToolAdapter {
     @inject(TYPES.LoggerPort) private readonly logger: LoggerPort,
     @inject(TYPES.JevAdvisoryService)
     private readonly jevService: JevAdvisoryService,
+    @inject(TYPES.FileSystemPort) private readonly fileSystem: FileSystemPort,
+    @inject(TYPES.ProcessEnvironment)
+    private readonly env: Readonly<Record<string, string | undefined>>,
   ) { }
 
   private resolveWorkspaceRoot(): string {
     return path.resolve(process.env.CLAUDE_PROJECT_DIR || process.cwd());
   }
 
-  getSDDTools(): SDDToolHandler[] {
+  /**
+   * Tools to register for this server. An unreadable or invalid project config counts as
+   * "no JEV setting", so it can never stop startup.
+   */
+  async getEnabledSDDTools(): Promise<SDDToolHandler[]> {
+    const envDecides = (this.env.SDD_JEV_ENABLED ?? '').trim() !== '';
+    const projectSetting = envDecides
+      ? undefined
+      : await readProjectJevSetting(this.resolveWorkspaceRoot(), this.fileSystem);
+    return this.getSDDTools({ jevEnabled: resolveJevSettings(this.env, projectSetting).enabled });
+  }
+
+  /** `sdd-jev-check` is included only when `jevEnabled` is true. */
+  getSDDTools(options: { jevEnabled?: boolean } = {}): SDDToolHandler[] {
     const handlers: Record<SDDToolName, (args: Record<string, unknown>) => Promise<unknown>> = {
       "sdd-init": this.handleProjectInit.bind(this),
       "sdd-requirements": this.handleRequirements.bind(this),
@@ -76,9 +97,12 @@ export class SDDToolAdapter {
       "sdd-jev-check": this.handleJevCheck.bind(this),
     };
 
-    return SDD_TOOL_DEFINITIONS.map((tool) => ({
+    return SDD_TOOL_DEFINITIONS.filter(
+      ({ name }) => name !== "sdd-jev-check" || options.jevEnabled === true,
+    ).map((tool) => ({
       name: tool.name,
       tool,
+      validationSchema: SDD_TOOL_VALIDATION_SCHEMAS[tool.name],
       handler: handlers[tool.name],
     }));
   }

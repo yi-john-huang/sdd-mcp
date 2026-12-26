@@ -23,3 +23,7 @@ Record responsibilities of top-level directories, source/test locations, naming 
 - guidance describes this project rather than generic best practices;
 - conflicts between documentation and code are reported instead of silently resolved;
 - update mode changes only sections supported by new evidence.
+
+## Specialist Handoff
+
+Include only verified project facts, existing conventions, requested scope, and unresolved decisions. The specialist must not delegate again.

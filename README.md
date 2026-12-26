@@ -261,7 +261,7 @@ For an OMP migration, Codex TOML agents remain preserved but are not executable 
 After this one-time migration, use a normal install without `--refresh-generated` for subsequent v5 updates. Review conflicts, then reload/restart the host and accept project trust before invoking a native phase Skill.
 
 ## Integrator/runtime reference: canonical v5 inventory
-Every packaged entrypoint exposes the same 17 tools:
+Every packaged entrypoint defines the same 17 tools (16 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
 
 1. `sdd-init`
 2. `sdd-requirements`

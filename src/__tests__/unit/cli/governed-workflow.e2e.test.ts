@@ -58,7 +58,7 @@ describe('packed Skill-governed workflow distribution', () => {
     ];
     const child = spawn(process.execPath, [entrypoint], {
       cwd: sandbox,
-      env: { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0' },
+      env: { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0', SDD_JEV_ENABLED: '0' },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     child.stdin.end(`${requests.map((request) => JSON.stringify(request)).join('\n')}\n`);
@@ -83,11 +83,13 @@ describe('packed Skill-governed workflow distribution', () => {
         if (code !== null && code !== 0) reject(new Error(`Packed runtime exited ${code}: ${stdout}`));
       });
     }).finally(() => child.kill());
-    expect(tools).toHaveLength(17);
+    expect(tools).toHaveLength(16);
+    expect(tools.map(({ name }) => name)).not.toContain('sdd-jev-check');
     const submit = tools.find(({ name }) => name === 'sdd-requirements')!;
     expect(submit.inputSchema.required).toEqual(['featureName', 'content', 'expectedRevision', 'expectedArtifactSha256']);
     const progress = tools.find(({ name }) => name === 'sdd-spec-impl')!;
-    expect(progress.inputSchema.allOf).toHaveLength(3);
+    expect(progress.inputSchema).not.toHaveProperty('allOf');
+    expect(progress.inputSchema.required).toEqual(['featureName', 'taskNumber', 'action', 'expectedRevision']);
   }, 30_000);
 
   describe('verified execution evidence through the packed stdio runtime', () => {

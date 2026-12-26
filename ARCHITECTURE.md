@@ -59,7 +59,7 @@ Both `sdd-entry.js` and the documented `mcp-server.js` launcher call the compile
 
 ## Canonical MCP surface
 
-The runtime exposes exactly 17 tools on every surface:
+The runtime defines 17 tools on every surface (16 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
 
 | Workflow | Context and status | Validation and project guidance |
 |---|---|---|

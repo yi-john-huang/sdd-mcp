@@ -163,10 +163,11 @@ describe('documented MCP tool contract', () => {
     for (const name of names) expect(content).toContain(`\`${name}\``);
   });
 
-  it.each(inventoryDocs)('%s states 17 tools and no stale 16-tool inventory', (file) => {
+  it.each(inventoryDocs)('%s states 17 defined tools with 16 registered by default when JEV is off', (file) => {
     const content = read(file);
-    expect(content).toMatch(/\b17\b[- ]tools?|exactly 17 tools|same 17 tools/);
-    expect(content).not.toMatch(/\b16[- ]tools?\b|exactly 16 tools|same 16 tools/);
+    expect(content).toMatch(/\b17\b[- ]tools?|defines (?:the same )?17 tools/);
+    expect(content).toMatch(/16 are registered by default.*`sdd-jev-check` is registered only when JEV is enabled/);
+    expect(content).not.toMatch(/exactly 16 tools|same 16 tools/);
   });
 
   it('lists exactly the defined tools in the Claude plugin manifest', () => {

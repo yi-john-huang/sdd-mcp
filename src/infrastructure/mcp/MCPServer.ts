@@ -143,7 +143,7 @@ export class MCPServer {
           content: [
             {
               type: 'text',
-              text: typeof result === 'string' ? result : JSON.stringify(result, null, 2)
+              text: typeof result === 'string' ? result : JSON.stringify(result)
             }
           ]
         };
@@ -198,7 +198,7 @@ export class MCPServer {
           content: [
             {
               type: 'text',
-              text: typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)
+              text: typeof result.data === 'string' ? result.data : JSON.stringify(result.data)
             }
           ]
         };

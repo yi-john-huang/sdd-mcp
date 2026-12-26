@@ -394,7 +394,7 @@ The `sdd-commit` Skill reads a matching code-review sidecar. It shows one warnin
 
 ## Integrator/runtime reference: exact inventory
 
-This section is for protocol integrators and runtime maintainers. The sole packaged runtime exposes exactly 17 tools. End users invoke phase Skills instead:
+This section is for protocol integrators and runtime maintainers. The sole packaged runtime defines 17 tools (16 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). End users invoke phase Skills instead:
 
 `sdd-init`, `sdd-requirements`, `sdd-design`, `sdd-tasks`, `sdd-implement`, `sdd-status`, `sdd-approve`, `sdd-review-test-cases`, `sdd-quality-check`, `sdd-context-load`, `sdd-template-render`, `sdd-steering`, `sdd-steering-custom`, `sdd-validate-design`, `sdd-validate-gap`, `sdd-spec-impl`, and `sdd-jev-check`.
 

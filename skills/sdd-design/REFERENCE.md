@@ -67,3 +67,7 @@ Use this only when `.spec/sdd-config.json` sets `approval.mode` to `delegated-re
 - The reviewer reads the exact submitted artifact and writes `review/<reviewer>-design-r<revision>.json` in the feature directory with `reviewer`, `phase`, `revision`, `artifact_sha256`, and `verdict` (`approve` or `reject`).
 - Only an `approve` verdict for the current revision and hash permits the internal approval call, with `approvedBy` and `reviewSidecar`. The runtime refuses any mismatch.
 - A `reject` verdict is not approval. Report the findings, revise, and resubmit.
+
+## Specialist Handoff
+
+Include only approved requirements, architecture facts, constraints, and needed decisions. The specialist must not delegate again.

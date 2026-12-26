@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # SDD Tasks
 
-The user invokes this Skill; backend lifecycle calls are internal. Never tell the user to call a raw MCP tool or expose revision, hash, fingerprint, or backend JSON except in explicit debug output.
+MCP calls are internal: never ask the user to call a backend tool, and show revisions, hashes, fingerprints, or backend JSON only in explicit debug output.
 
 ## Resolve and Restore
 
@@ -14,9 +14,9 @@ The user invokes this Skill; backend lifecycle calls are internal. Never tell th
 2. Design and requirements must be approved. If durable status says otherwise, present the persisted blocker and make no file change.
 3. Load the latest approved compact context before method work. Load an unapproved tasks draft only with full mode and explicit unapproved inclusion.
 4. The saved test-case-review choice is authoritative. Ask once only when status has no choice; reuse it on every revision.
-5. If status reports an observed artifact identity for an orphan or manual edit, read that exact tasks file before revising. Never acknowledge its hash without inspecting it and incorporating or replacing it.
+5. If status reports an observed artifact identity (orphan or manual edit), read that exact file and incorporate or replace its content before acknowledging its hash.
 
-If the runtime is unavailable by host permission, report a reload/trust or policy blocker; never substitute manual backend instructions.
+If host permission blocks the runtime, report a reload/trust or policy blocker; never substitute manual backend steps.
 
 ## Method and Artifact Contract
 
@@ -26,11 +26,11 @@ If the runtime is unavailable by host permission, report a reload/trust or polic
 4. `TDD` is exactly `required` or `not-applicable — <reason>`. Behavioral work uses RED → GREEN → REFACTOR and covers boundaries, errors, transitions, security, migration, and integration.
 5. Mark concurrency only for independent slices.
 
-Internally submit complete Markdown with the exact revision and artifact identity last observed and the persisted review choice. Submission is the canonical write. A failed validation stays a durable draft and cannot advance.
+Internally submit the complete Markdown with the exact revision and artifact identity last observed and the persisted review choice; submission is the canonical write. Present the saved path and validation result. A failed validation is a durable draft: load it, revise it, and do not request approval.
 
 ## Human Gates
 
-Before the test-case or approval question, internally run the JEV `testcases` check; when it asks for a case list, send one, flagged tasks first, and show its line. It never records the checkpoint.
+Before the test-case or approval question, if `sdd-jev-check` is available, internally run the JEV `testcases` check; when it asks for a case list, send one, flagged tasks first, and show its line. It never records the checkpoint.
 
 If test-case review is required, present the concrete behavior, boundary, and error cases. Only explicit confirmation records the internal checkpoint for the exact tasks revision and artifact. This is separate from approval.
 
@@ -38,12 +38,12 @@ After validation and any required review, ask **“Approve these implementation 
 
 ## Specialist Delegation
 
-Target renderers provide the `planner` route. When a native advisor is required, dispatch exactly one compact handoff with `specialistDepth: 1`; include only approved decisions, constraints, and the task contract. The specialist must not delegate again. Keep handoff and summary within 2,048 estimated tokens. If unavailable, record one fallback and continue in the parent without retrying or selecting a generic child.
+Route: `planner`, only when a native advisor is required: exactly one compact handoff (`specialistDepth: 1`, ≤2,048 estimated tokens each way), no nesting, retry, or generic child. If unavailable, record one fallback and continue in the parent.
 
 ## Output
 
-Return the saved path, traceability, checkpoint choice, validation evidence, the current human decision, and durable blockers. Do not present raw MCP operations as next steps. Execution report: mode (inline|project-agent; asked|reused|not offered), agents started and whether parallel, configured model/effort per agent (never claim unobserved values), and any fallback to the parent.
+Return the saved path, traceability, checkpoint choice, validation evidence, the current human decision, and durable blockers. Execution report: mode (inline|project-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 
-Read [REFERENCE.md](REFERENCE.md) only for the task template, sizing, dependency diagrams, checklist, or case-list format.
+Read [REFERENCE.md](REFERENCE.md) only for handoff contents, the task template, sizing, dependency diagrams, checklist, or case-list format.

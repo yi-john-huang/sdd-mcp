@@ -26,16 +26,20 @@ interface JsonRpcResponse {
   result?: {
     tools?: Array<{ name: string; inputSchema: Record<string, unknown> }>;
     content?: Array<{ type: string; text: string }>;
+    isError?: boolean;
   };
   error?: unknown;
 }
 
 async function listTools(
-  entrypoint: string
+  entrypoint: string,
+  options: { cwd?: string; env?: Record<string, string> } = {},
 ): Promise<Array<{ name: string; inputSchema: Record<string, unknown> }>> {
+  const env: NodeJS.ProcessEnv = { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0' };
+  delete env.SDD_JEV_ENABLED;
   const child = spawn(process.execPath, [path.join(repositoryRoot, entrypoint)], {
-    cwd: repositoryRoot,
-    env: { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0' },
+    cwd: options.cwd ?? repositoryRoot,
+    env: { ...env, ...options.env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   let stdout = '';
@@ -116,9 +120,13 @@ async function callTool(
 }
 
 describe.each(['sdd-entry.js', 'mcp-server.js'])('%s stdio runtime', (entrypoint) => {
-  it('publishes the exact canonical inventory and schemas', async () => {
-    const tools = await listTools(entrypoint);
-    expect(tools.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES);
+  it('publishes the exact canonical inventory and slim schemas, with the JEV tool only when enabled', async () => {
+    const tools = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '0' } });
+    expect(tools.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check'));
+    expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThanOrEqual(6_000);
+    const withJev = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '1' } });
+    expect(withJev.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES);
+    expect(Buffer.byteLength(JSON.stringify(withJev), 'utf8')).toBeLessThanOrEqual(7_600);
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool.inputSchema]));
     expect(byName['sdd-approve']).toMatchObject({
       required: ['featureName', 'phase', 'expectedRevision', 'expectedArtifactSha256'],
@@ -129,12 +137,12 @@ describe.each(['sdd-entry.js', 'mcp-server.js'])('%s stdio runtime', (entrypoint
         featureName: { type: 'string' },
         mode: { enum: ['compact', 'standard', 'full'] },
         phase: { enum: ['requirements', 'design', 'tasks', 'implementation'] },
-        maxEstimatedTokens: { type: 'integer', minimum: 1 },
+        maxEstimatedTokens: { type: 'integer' },
         ifNoneMatch: { type: 'string' },
         includeUnapproved: { type: 'boolean' },
       },
     });
-    expect(byName['sdd-spec-impl']).toHaveProperty('allOf');
+    expect(JSON.stringify(tools)).not.toMatch(/"(?:pattern|minLength|maxLength|minItems|maxItems|uniqueItems|minimum|additionalProperties|allOf|if|then)":/);
   });
 });
 
@@ -165,12 +173,27 @@ describe('compiled stdio JEV advisory tool', () => {
     return JSON.parse(response.result?.content?.[0]?.text ?? '{}') as Record<string, unknown>;
   };
 
-  it('reports disabled by default and creates nothing in the project', async () => {
-    await expect(call({ check: 'requirements', featureName: 'payments' })).resolves.toMatchObject({
-      check: 'requirements', status: 'unavailable', reason: 'disabled', line: 'JEV: unavailable (disabled)', persisted: false,
-    });
-    await expect(call({ check: 'commit' })).resolves.toMatchObject({ status: 'skipped', skipReason: 'disabled', line: null });
+  const isListed = async (env: Record<string, string> = {}): Promise<boolean> => {
+    const tools = await listTools('sdd-entry.js', { cwd: serverCwd, env: { ...env, CLAUDE_PROJECT_DIR: projectRoot } });
+    return tools.some(({ name }) => name === 'sdd-jev-check');
+  };
+
+  it('is not registered by default and creates nothing in the project', async () => {
+    await expect(isListed()).resolves.toBe(false);
+    const response = await callTool('sdd-entry.js', serverCwd, 'sdd-jev-check', { check: 'commit' }, projectRoot);
+    expect(response.result).toMatchObject({ isError: true });
+    expect(JSON.parse(response.result?.content?.[0]?.text ?? '{}')).toMatchObject({ code: 'InternalError' });
     await expect(readdir(projectRoot)).resolves.toEqual([]);
+  });
+
+  it('follows the project setting, lets a falsy environment override it, and survives an invalid config', async () => {
+    const config = path.join(projectRoot, '.spec', 'sdd-config.json');
+    await mkdir(path.dirname(config), { recursive: true });
+    await writeFile(config, JSON.stringify({ jev: { enabled: true } }), 'utf8');
+    await expect(isListed()).resolves.toBe(true);
+    await expect(isListed({ SDD_JEV_ENABLED: 'false' })).resolves.toBe(false);
+    await writeFile(config, '{ not json', 'utf8');
+    await expect(isListed()).resolves.toBe(false);
   });
 
   it('reports no-key when enabled without a key and still creates nothing', async () => {
@@ -180,9 +203,12 @@ describe('compiled stdio JEV advisory tool', () => {
     await expect(readdir(projectRoot)).resolves.toEqual([]);
   });
 
-  it('rejects arguments that violate the published schema before running anything', async () => {
+  it('rejects arguments that violate the strict schema before running anything', async () => {
+    process.env.SDD_JEV_ENABLED = '1';
     const response = await callTool('sdd-entry.js', serverCwd, 'sdd-jev-check', { check: 'requirements' }, projectRoot);
-    expect(JSON.stringify(response)).toMatch(/featureName|InvalidParams|Validation failed/);
+    expect(JSON.parse(response.result?.content?.[0]?.text ?? '{}')).toMatchObject({
+      code: 'InvalidParams', message: expect.stringContaining('featureName'),
+    });
     await expect(readdir(projectRoot)).resolves.toEqual([]);
   });
 });
@@ -220,10 +246,18 @@ describe('compiled stdio workspace selection', () => {
         { featureName: 'global-root-smoke' },
         projectRoot,
       );
-      expect(JSON.parse(statusResponse.result?.content?.[0]?.text ?? '{}')).toMatchObject({
+      const statusText = statusResponse.result?.content?.[0]?.text ?? '{}';
+      expect(JSON.parse(statusText)).toMatchObject({
         featureName: 'global-root-smoke',
         currentPhase: 'init',
       });
+      expect(statusText).toBe(JSON.stringify(JSON.parse(statusText)));
+
+      // A string result stays raw Markdown instead of becoming a quoted JSON string.
+      const qualityResponse = await callTool('sdd-entry.js', configRoot, 'sdd-quality-check', { code: 'export {};' }, projectRoot);
+      const qualityText = qualityResponse.result?.content?.[0]?.text ?? '';
+      expect(qualityText).toContain('\n');
+      expect(() => JSON.parse(qualityText)).toThrow();
 
       const contextResponse = await callTool(
         'sdd-entry.js',

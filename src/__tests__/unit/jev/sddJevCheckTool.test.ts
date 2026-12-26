@@ -4,14 +4,15 @@ import { SDDToolAdapter } from '../../../adapters/cli/SDDToolAdapter';
 import { JevAdvisoryService } from '../../../application/services/JevAdvisoryService';
 import { AjvValidationAdapter } from '../../../infrastructure/adapters/AjvValidationAdapter';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
-import { SDD_TOOL_DEFINITIONS, SDD_TOOL_NAMES } from '../../../infrastructure/mcp/sddToolDefinitions';
+import { SDD_TOOL_DEFINITIONS, SDD_TOOL_NAMES, SDD_TOOL_VALIDATION_SCHEMAS } from '../../../infrastructure/mcp/sddToolDefinitions';
 import { FakeGitPort, FakeJevHttpPort, silentLogger } from './helpers';
 
-const PREVIOUS_16 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sdd-tools-16.json'), 'utf8')) as Array<{ name: string }>;
+const PREVIOUS_16 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sdd-tools-16.json'), 'utf8')) as Array<{ name: string; inputSchema: object }>;
 const dependency = {} as never;
 const validator = new AjvValidationAdapter();
-const schemaOf = (name: string): object => SDD_TOOL_DEFINITIONS.find((tool) => tool.name === name)!.inputSchema;
-const accepts = async (data: unknown): Promise<boolean> => validator.validate(data, schemaOf('sdd-jev-check')).then(() => true, () => false);
+const strictSchema = SDD_TOOL_VALIDATION_SCHEMAS['sdd-jev-check'];
+const advertisedSchema = SDD_TOOL_DEFINITIONS.find((tool) => tool.name === 'sdd-jev-check')!.inputSchema;
+const accepts = async (data: unknown): Promise<boolean> => validator.validate(data, strictSchema).then(() => true, () => false);
 
 const finding = { id: 'F1', path: 'src/a.ts', line: 10, title: 'Injection', severity: 'high' };
 const unit = { id: 'U1', path: 'src/a.ts', line: 10, summary: 'handler' };
@@ -26,8 +27,10 @@ describe('sdd-jev-check tool definition', () => {
     expect(SDD_TOOL_DEFINITIONS.map(({ name }) => name)).toEqual(names);
   });
 
-  it('leaves the existing 16 tool definitions byte-for-byte unchanged', () => {
-    expect(JSON.parse(JSON.stringify(SDD_TOOL_DEFINITIONS.slice(0, 16)))).toEqual(PREVIOUS_16);
+  it('keeps every enforced rule of the existing 16 tools unchanged', () => {
+    for (const { name, inputSchema } of PREVIOUS_16) {
+      expect(JSON.parse(JSON.stringify(SDD_TOOL_VALIDATION_SCHEMAS[name as keyof typeof SDD_TOOL_VALIDATION_SCHEMAS]))).toEqual(inputSchema);
+    }
   });
 
   it.each([
@@ -80,18 +83,20 @@ describe('sdd-jev-check tool definition', () => {
 
 describe('sdd-jev-check handler', () => {
   const build = (service: unknown): Record<string, (args: Record<string, unknown>) => Promise<unknown>> => {
-    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, dependency, dependency, service as never);
-    return Object.fromEntries(adapter.getSDDTools().map(({ name, handler }) => [name, handler]));
+    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, dependency, dependency, service as never, dependency, {});
+    return Object.fromEntries(adapter.getSDDTools({ jevEnabled: true }).map(({ name, handler }) => [name, handler]));
   };
 
-  it('is registered with the published schema', () => {
-    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, dependency, dependency, dependency);
-    const tool = adapter.getSDDTools().find(({ name }) => name === 'sdd-jev-check');
-    expect(tool?.tool.inputSchema).toEqual(schemaOf('sdd-jev-check'));
+  it('is registered with the advertised schema and the strict validation schema', () => {
+    const adapter = new SDDToolAdapter(dependency, dependency, dependency, dependency, dependency, dependency, dependency, dependency, dependency, {});
+    const tool = adapter.getSDDTools({ jevEnabled: true }).find(({ name }) => name === 'sdd-jev-check');
+    expect(tool?.tool.inputSchema).toEqual(advertisedSchema);
+    expect(tool?.validationSchema).toBe(strictSchema);
   });
 
-  it('publishes baseRef as an optional bounded string and keeps the required set and closed shape', () => {
-    const schema = schemaOf('sdd-jev-check') as {
+  it('enforces baseRef as an optional bounded string and keeps the required set and closed shape', () => {
+    expect((advertisedSchema.properties as Record<string, unknown>).baseRef).toEqual({ type: 'string' });
+    const schema = strictSchema as unknown as {
       properties: Record<string, unknown>; required: string[]; additionalProperties: boolean;
     };
     expect(schema.properties.baseRef).toEqual({ type: 'string', minLength: 1, maxLength: 256 });
