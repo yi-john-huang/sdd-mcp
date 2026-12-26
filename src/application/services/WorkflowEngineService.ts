@@ -11,7 +11,7 @@ import type { EvidenceRunner, ObservedEvidence } from './EvidenceRunner.js';
 import { resolveEvidenceSettings, type EvidenceMode, type EvidenceSettings } from './EvidenceSettings.js';
 import { readProjectConfig } from './ProjectConfig.js';
 import { resolveApprovalSettings, reviewSidecarPath } from './ApprovalSettings.js';
-import { ProjectRepository, LoggerPort, FileSystemPort, type GitPort } from '../../domain/ports.js';
+import { LoggerPort, FileSystemPort, type GitPort } from '../../domain/ports.js';
 import {
   ContextCompactionService,
   type ApprovablePhase,
@@ -241,7 +241,6 @@ export class WorkflowEngineService {
   private readonly validator = new WorkflowValidationService();
 
   constructor(
-    @inject(TYPES.ProjectRepository) private readonly projectRepository: ProjectRepository,
     @inject(TYPES.ContextCompactionService) private readonly contextCompactionService: ContextCompactionService,
     @inject(TYPES.LoggerPort) private readonly logger: LoggerPort,
     @inject(TYPES.FileSystemPort) private readonly fileSystem?: FileSystemPort,
@@ -1393,8 +1392,7 @@ export class WorkflowEngineService {
 
   private async hydrateProject(projectRoot: string, featureName: string, spec: WorkflowSpecV5): Promise<Project> {
     const approvals = spec.approvals;
-    const project: Project = { id: `disk:${featureName}`, name: featureName, path: projectRoot, phase: spec.phase, metadata: { createdAt: new Date(String(spec.created_at ?? 0)), updatedAt: new Date(String(spec.updated_at ?? 0)), language: spec.language, approvals, workflowOptions: { reviewTestCases: spec.workflow_options.review_test_cases }, checkpoints: { testCases: { required: spec.checkpoints.test_cases.required, reviewed: spec.checkpoints.test_cases.reviewed, reviewedAt: spec.checkpoints.test_cases.reviewed_at ? new Date(spec.checkpoints.test_cases.reviewed_at) : undefined, reviewedRevision: spec.checkpoints.test_cases.reviewed_revision, reviewedArtifactSha256: spec.checkpoints.test_cases.reviewed_artifact_sha256 } } } };
-    await this.projectRepository.save(project); return project;
+    return { id: `disk:${featureName}`, name: featureName, path: projectRoot, phase: spec.phase, metadata: { createdAt: new Date(String(spec.created_at ?? 0)), updatedAt: new Date(String(spec.updated_at ?? 0)), language: spec.language, approvals, workflowOptions: { reviewTestCases: spec.workflow_options.review_test_cases }, checkpoints: { testCases: { required: spec.checkpoints.test_cases.required, reviewed: spec.checkpoints.test_cases.reviewed, reviewedAt: spec.checkpoints.test_cases.reviewed_at ? new Date(spec.checkpoints.test_cases.reviewed_at) : undefined, reviewedRevision: spec.checkpoints.test_cases.reviewed_revision, reviewedArtifactSha256: spec.checkpoints.test_cases.reviewed_artifact_sha256 } } } };
   }
 
   private assertPriorApproved(phase: ApprovablePhase, approvals: Record<ApprovablePhase, PhaseRecord>): void {

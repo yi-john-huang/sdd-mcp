@@ -3,8 +3,7 @@ import path from 'node:path';
 import { ContextCompactionService } from '../../../application/services/ContextCompactionService';
 import { EvidenceRunner } from '../../../application/services/EvidenceRunner';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
-import type { GitPort, LoggerPort, ProcessPort, ProcessRunRequest, ProcessRunResult, ProjectRepository } from '../../../domain/ports';
-import type { Project } from '../../../domain/types';
+import type { GitPort, LoggerPort, ProcessPort, ProcessRunRequest, ProcessRunResult } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 
 export const requirements = [
@@ -64,17 +63,6 @@ export function independentTasks(count: number): string {
 
 export const logger: LoggerPort = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 
-export function repository(): ProjectRepository {
-  const projects: Project[] = [];
-  return {
-    async save(project) { const index = projects.findIndex(({ id }) => id === project.id); if (index < 0) projects.push(project); else projects[index] = project; },
-    async findById(id) { return projects.find((project) => project.id === id) ?? null; },
-    async findByPath(projectPath) { return projects.find((project) => project.path === projectPath) ?? null; },
-    async list() { return [...projects]; },
-    async delete(id) { const index = projects.findIndex((project) => project.id === id); if (index >= 0) projects.splice(index, 1); },
-  };
-}
-
 /** Returns scripted results in order (the last one repeats), after an optional delay, and counts calls. */
 export class ScriptedProcessPort implements ProcessPort {
   readonly requests: ProcessRunRequest[] = [];
@@ -103,7 +91,7 @@ export interface EngineOptions {
 
 export function createEngine(fileSystem: NodeFileSystemAdapter, options: EngineOptions = {}): WorkflowEngineService {
   const runner = options.withoutRunner ? undefined : new EvidenceRunner(options.port ?? new ScriptedProcessPort([exited('', 0)]));
-  const engine = new WorkflowEngineService(repository(), new ContextCompactionService(fileSystem, logger), logger, fileSystem, runner, options.env ?? {}, options.git);
+  const engine = new WorkflowEngineService(new ContextCompactionService(fileSystem, logger), logger, fileSystem, runner, options.env ?? {}, options.git);
   if (options.treeDeadlineMs !== undefined) Object.assign(engine, { treeDeadlineMs: options.treeDeadlineMs });
   return engine;
 }

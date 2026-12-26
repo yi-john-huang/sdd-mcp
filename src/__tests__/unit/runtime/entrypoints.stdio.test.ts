@@ -24,6 +24,7 @@ const requests = [
 interface JsonRpcResponse {
   id?: number;
   result?: {
+    capabilities?: Record<string, unknown>;
     tools?: Array<{ name: string; inputSchema: Record<string, unknown> }>;
     content?: Array<{ type: string; text: string }>;
     isError?: boolean;
@@ -31,19 +32,22 @@ interface JsonRpcResponse {
   error?: unknown;
 }
 
-async function listTools(
+/** Starts the server, sends initialize and tools/list, and returns every response up to tools/list. */
+async function startupResponses(
   entrypoint: string,
   options: { cwd?: string; env?: Record<string, string> } = {},
-): Promise<Array<{ name: string; inputSchema: Record<string, unknown> }>> {
-  const env: NodeJS.ProcessEnv = { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0' };
+): Promise<JsonRpcResponse[]> {
+  const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
+  delete env.MCP_MODE;
   delete env.SDD_JEV_ENABLED;
   const child = spawn(process.execPath, [path.join(repositoryRoot, entrypoint)], {
     cwd: options.cwd ?? repositoryRoot,
     env: { ...env, ...options.env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  let stdout = '';
+  let buffer = '';
   let stderr = '';
+  const responses: JsonRpcResponse[] = [];
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', chunk => {
     stderr += chunk;
@@ -52,27 +56,37 @@ async function listTools(
 
   try {
     for await (const chunk of child.stdout) {
-      stdout += chunk.toString();
-      const responses = stdout
-        .split('\n')
-        .filter(line => line.trim().length > 0)
-        .flatMap(line => {
-          try {
-            return [JSON.parse(line) as JsonRpcResponse];
-          } catch {
-            return [];
-          }
-        });
-      const response = responses.find(({ id }) => id === 2);
-      if (response?.result?.tools) return response.result.tools;
-      if (response?.error) {
-        throw new Error(`tools/list failed for ${entrypoint}: ${JSON.stringify(response.error)}`);
+      buffer += chunk.toString();
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (line.trim().length === 0) continue;
+        let parsed: JsonRpcResponse;
+        try {
+          parsed = JSON.parse(line) as JsonRpcResponse;
+        } catch (error) {
+          throw new Error(`Non-JSON stdout from ${entrypoint}: ${line} (${error instanceof Error ? error.message : String(error)})`);
+        }
+        responses.push(parsed);
       }
+      if (responses.some(({ id }) => id === 2)) return responses;
+    }
+    if (buffer.trim().length > 0) {
+      throw new Error(`Incomplete or non-JSON trailing stdout from ${entrypoint}: ${buffer}`);
     }
   } finally {
     child.kill();
   }
-  throw new Error(`tools/list failed for ${entrypoint}: ${stderr || stdout}`);
+  throw new Error(`tools/list failed for ${entrypoint}: ${stderr || JSON.stringify(responses)}`);
+}
+
+async function listTools(
+  entrypoint: string,
+  options: { cwd?: string; env?: Record<string, string> } = {},
+): Promise<Array<{ name: string; inputSchema: Record<string, unknown> }>> {
+  const response = (await startupResponses(entrypoint, options)).find(({ id }) => id === 2);
+  if (response?.result?.tools) return response.result.tools;
+  throw new Error(`tools/list failed for ${entrypoint}: ${JSON.stringify(response?.error)}`);
 }
 
 async function callTool(
@@ -119,7 +133,7 @@ async function callTool(
   throw new Error(`tools/call failed for ${entrypoint}: ${stderr || stdout}`);
 }
 
-describe.each(['sdd-entry.js', 'mcp-server.js'])('%s stdio runtime', (entrypoint) => {
+describe.each(['sdd-entry.js', 'mcp-server.js', 'dist/index.js'])('%s stdio runtime', (entrypoint) => {
   it('publishes the exact canonical inventory and slim schemas, with the JEV tool only when enabled', async () => {
     const tools = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '0' } });
     expect(tools.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check'));
@@ -144,6 +158,21 @@ describe.each(['sdd-entry.js', 'mcp-server.js'])('%s stdio runtime', (entrypoint
     });
     expect(JSON.stringify(tools)).not.toMatch(/"(?:pattern|minLength|maxLength|minItems|maxItems|uniqueItems|minimum|additionalProperties|allOf|if|then)":/);
   });
+
+  it('advertises only tools and logging, and startup writes nothing into its cwd', async () => {
+    const serverCwd = await mkdtemp(path.join(os.tmpdir(), 'sdd-stdio-startup-'));
+    try {
+      // An empty CLAUDE_PROJECT_DIR makes the server cwd the project root too.
+      const responses = await startupResponses(entrypoint, { cwd: serverCwd, env: { CLAUDE_PROJECT_DIR: '' } });
+      const capabilities = responses.find(({ id }) => id === 1)?.result?.capabilities;
+      expect(capabilities).toEqual({ tools: { listChanged: true }, logging: {} });
+      expect(capabilities).not.toHaveProperty('prompts');
+      expect(capabilities).not.toHaveProperty('resources');
+      await expect(readdir(serverCwd)).resolves.toEqual([]);
+    } finally {
+      await rm(serverCwd, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('compiled stdio JEV advisory tool', () => {
@@ -154,7 +183,7 @@ describe('compiled stdio JEV advisory tool', () => {
 
   beforeEach(async () => {
     for (const name of jevVariables) delete process.env[name];
-    // The server writes its own data/plugins directories into its cwd, so keep the project root separate.
+    // Keep the project root separate from the server cwd to prove CLAUDE_PROJECT_DIR selects the project.
     const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-stdio-jev-'));
     projectRoot = path.join(temporaryRoot, 'project');
     serverCwd = path.join(temporaryRoot, 'server');

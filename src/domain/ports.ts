@@ -1,14 +1,6 @@
 // Port interfaces for Clean Architecture
 
-import { Project, QualityReport, Task } from './types.js';
-
-export interface ProjectRepository {
-  save(project: Project): Promise<void>;
-  findById(id: string): Promise<Project | null>;
-  findByPath(path: string): Promise<Project | null>;
-  list(): Promise<Project[]>;
-  delete(id: string): Promise<void>;
-}
+import { QualityReport } from './types.js';
 
 export interface FileSystemPort {
   readFile(path: string): Promise<string>;
@@ -31,12 +23,6 @@ export interface TemplateEngine {
 
 export interface TemplateFunction {
   (data: Record<string, unknown>): string;
-}
-
-export interface ConfigurationPort {
-  get<T>(key: string): T | undefined;
-  set<T>(key: string, value: T): void;
-  has(key: string): boolean;
 }
 
 export interface LoggerPort {
@@ -117,11 +103,4 @@ export type ProcessRunResult =
 export interface ProcessPort {
   /** Runs one program without a shell, with no stdin. Never rejects. */
   run(request: ProcessRunRequest): Promise<ProcessRunResult>;
-}
-
-export interface TaskTracker {
-  getTasks(projectId: string): Promise<Task[]>;
-  updateTask(projectId: string, taskId: string, completed: boolean): Promise<void>;
-  addTask(projectId: string, task: Omit<Task, 'id'>): Promise<Task>;
-  removeTask(projectId: string, taskId: string): Promise<void>;
 }

@@ -11,7 +11,6 @@ import { ContextCompactionService } from '../../../application/services/ContextC
 import { SteeringDocumentService } from '../../../application/services/SteeringDocumentService';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
-import { InMemoryProjectRepository } from '../../../infrastructure/repositories/InMemoryProjectRepository';
 
 const featureName = 'workspace-selection';
 const originalCwd = process.cwd();
@@ -62,7 +61,6 @@ function handlers(): Record<string, (args: Record<string, unknown>) => Promise<u
   };
   const contextService = new ContextCompactionService(fileSystem, logger);
   const workflowService = new WorkflowEngineService(
-    new InMemoryProjectRepository(),
     contextService,
     logger,
     fileSystem,
@@ -70,7 +68,6 @@ function handlers(): Record<string, (args: Record<string, unknown>) => Promise<u
   const steeringService = new SteeringDocumentService(
     fileSystem,
     logger,
-    {} as never,
     {} as never,
   );
   const analysisService = new CodebaseAnalysisService(fileSystem, logger, {} as never);

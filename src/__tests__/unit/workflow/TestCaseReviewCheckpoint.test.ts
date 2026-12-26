@@ -1,7 +1,11 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { ContextCompactionService } from '../../../application/services/ContextCompactionService';
+import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import { WorkflowDomainService } from '../../../domain/services/DomainService';
 import { WorkflowPhase, Project } from '../../../domain/types';
-import { AjvValidationAdapter } from '../../../infrastructure/adapters/AjvValidationAdapter';
-import { projectSchema } from '../../../infrastructure/schemas/project.schema';
+import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 
 function createReadyProject(checkpoint: { required: boolean; reviewed: boolean }): Project {
   return {
@@ -53,22 +57,42 @@ describe('TDD test-case review checkpoint', () => {
     expect(WorkflowDomainService.isReadyForImplementation(project)).toBe(true);
   });
 
-  it('validates checkpoint metadata with in-memory Date values', async () => {
-    const project = {
-      ...createReadyProject({ required: true, reviewed: true }),
-      metadata: {
-        ...createReadyProject({ required: true, reviewed: true }).metadata,
-        checkpoints: {
-          testCases: {
-            required: true,
-            reviewed: true,
-            reviewedAt: new Date('2026-06-21T00:00:00.000Z')
-          }
-        }
-      }
-    };
-    const validator = new AjvValidationAdapter();
+  it('hydrates checkpoint metadata dates through WorkflowEngineService.loadProject()', async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-checkpoint-'));
+    try {
+      const featureName = 'checkout-flow';
+      const featureRoot = path.join(projectRoot, '.spec', 'specs', featureName);
+      const stamp = '2026-06-21T00:00:00.000Z';
+      const sha = 'a'.repeat(64);
+      const phase = { generated: true, approved: true, revision: 1, artifact_sha256: sha, validation: { status: 'passed', blockers: [] } };
+      await mkdir(featureRoot, { recursive: true });
+      await writeFile(path.join(featureRoot, 'spec.json'), JSON.stringify({
+        schema_version: 5,
+        feature_name: featureName,
+        description: 'Verify checkpoint hydration',
+        created_at: stamp,
+        updated_at: stamp,
+        language: 'en',
+        phase: 'tasks',
+        approvals: { requirements: phase, design: phase, tasks: phase },
+        workflow_options: { review_test_cases: true },
+        checkpoints: { test_cases: { required: true, reviewed: true, reviewed_at: stamp, reviewed_revision: 1, reviewed_artifact_sha256: sha } },
+      }), 'utf8');
 
-    await expect(validator.validate(project, projectSchema)).resolves.toEqual(project);
+      const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
+      const fileSystem = new NodeFileSystemAdapter();
+      const engine = new WorkflowEngineService(new ContextCompactionService(fileSystem, logger), logger, fileSystem);
+      const loaded = await engine.loadProject({ projectRoot, featureName });
+
+      expect(loaded.metadata.createdAt).toBeInstanceOf(Date);
+      expect(loaded.metadata.updatedAt).toBeInstanceOf(Date);
+      expect(loaded.metadata.checkpoints.testCases.reviewedAt).toBeInstanceOf(Date);
+      expect(loaded.metadata.createdAt.toISOString()).toBe(stamp);
+      expect(loaded.metadata.updatedAt.toISOString()).toBe(stamp);
+      expect(loaded.metadata.checkpoints.testCases.reviewedAt?.toISOString()).toBe(stamp);
+      expect(WorkflowDomainService.isReadyForImplementation(loaded)).toBe(true);
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
   });
 });

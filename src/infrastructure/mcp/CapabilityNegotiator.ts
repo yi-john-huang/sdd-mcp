@@ -8,8 +8,6 @@ export interface NegotiatedCapabilities {
   client: ClientCapabilities;
   features: {
     tools: boolean;
-    resources: boolean;
-    prompts: boolean;
     logging: boolean;
     roots: boolean;
   };
@@ -26,20 +24,11 @@ export class CapabilityNegotiator {
       tools: {
         listChanged: true
       },
-      resources: {
-        subscribe: true,
-        listChanged: true
-      },
-      prompts: {
-        listChanged: true
-      },
       logging: {}
     };
 
     const features = {
       tools: true, // Always support tools for SDD workflow
-      resources: true,
-      prompts: true,
       logging: true,
       roots: clientCapabilities?.roots !== undefined
     };
@@ -58,19 +47,6 @@ export class CapabilityNegotiator {
   }
 
   getToolCapabilities(): NonNullable<ServerCapabilities['tools']> {
-    return {
-      listChanged: true
-    };
-  }
-
-  getResourceCapabilities(): NonNullable<ServerCapabilities['resources']> {
-    return {
-      subscribe: true,
-      listChanged: true
-    };
-  }
-
-  getPromptCapabilities(): NonNullable<ServerCapabilities['prompts']> {
     return {
       listChanged: true
     };
