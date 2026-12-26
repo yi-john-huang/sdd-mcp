@@ -1,23 +1,25 @@
 # SDD-MCP Workflow
 
-SDD-MCP uses one durable workflow. It renders that workflow for Claude Code, Codex, and Oh My Pi (OMP). Users run manual-only workflow Skills. The registered MCP runtime stays behind the Skill boundary.
+SDD-MCP uses one durable workflow. It renders that workflow for Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI. Users run manual-only workflow Skills. The registered MCP runtime stays behind the Skill boundary.
+
+For a short task-by-task overview of each Skill and common Skill combinations, see the [Quick Guide](QUICK-GUIDE.md).
 
 ## Start in the host
 
-1. Run `npx -y sdd-mcp-server@latest setup-global` once per local user or OMP profile. From a POSIX source checkout, run `./bootstrap.sh` instead. You can select one host with `--target claude-code`, `--target codex`, or `--target omp`. A repository-scoped or team-scoped `install` is an alternative, not a required second step. If you want personal scope, do not run `install` in the `sdd-mcp-server` checkout.
+1. Run `npx -y sdd-mcp-server@latest setup-global` once per local user or OMP profile. From a POSIX source checkout, run `./bootstrap.sh` instead. You can select one host with `--target claude-code`, `--target codex`, `--target omp`, or `--target antigravity`. A repository-scoped or team-scoped `install` is an alternative, not a required second step. If you want personal scope, do not run `install` in the `sdd-mcp-server` checkout.
 2. Reload or restart the host, and accept project trust. Claude organization or project `ask` or `deny` rules can still take precedence.
 3. Invoke the native Skill:
 
-| Path | Claude Code | Codex | OMP |
-|---|---|---|---|
-| Small change | `/simple-task` | `$simple-task` | `/skill:simple-task` |
-| Formal SDD | `/sdd-requirements <feature>` | `$sdd-requirements <feature>` | `/skill:sdd-requirements <feature>` |
+| Path | Claude Code | Codex | OMP | Antigravity |
+|---|---|---|---|---|
+| Small change | `/simple-task` | `$simple-task` | `/skill:simple-task` | `/simple-task` |
+| Formal SDD | `/sdd-requirements <feature>` | `$sdd-requirements <feature>` | `/skill:sdd-requirements <feature>` | `/sdd-requirements <feature>` |
 
 Continue Formal SDD with the same host prefix for `sdd-design`, `sdd-tasks`, and `sdd-implement`. Do not call backend tools. Do not paste workflow JSON. Each Skill restores durable state and approved compact context.
 
-Personal runtime files are `~/.claude.json` (or `<CLAUDE_CONFIG_DIR>/.claude.json`), `~/.codex/config.toml` (or `<CODEX_HOME>/config.toml`), and `<omp config path>/mcp.json`. Personal Skills live in `~/.claude/skills/` (or `<CLAUDE_CONFIG_DIR>/skills/`), `~/.agents/skills/`, and `<omp config path>/skills/`. OMP defaults to `~/.omp/agent`. OMP needs one setup per named profile. Global setup leaves Claude permissions unchanged. It installs no repository guidance and no agents. Its scope is the local machine or profile. It is not Claude cloud or Cowork Skill distribution.
+Personal runtime files are `~/.claude.json` (or `<CLAUDE_CONFIG_DIR>/.claude.json`), `~/.codex/config.toml` (or `<CODEX_HOME>/config.toml`), `<omp config path>/mcp.json`, and `~/.gemini/config/mcp_config.json`. Personal Skills live in `~/.claude/skills/` (or `<CLAUDE_CONFIG_DIR>/skills/`), `~/.agents/skills/`, `<omp config path>/skills/`, and `~/.gemini/config/skills/`. OMP defaults to `~/.omp/agent`. OMP needs one setup per named profile. Global setup leaves Claude permissions unchanged. It installs no repository guidance and no agents. Its scope is the local machine or profile. It is not Claude cloud or Cowork Skill distribution.
 
-Verify with `claude mcp get sdd-mcp`, `codex mcp get sdd-mcp`, or OMP `/mcp test sdd-mcp`. Run the command from a directory that is not this package checkout and has no project `sdd-mcp` entry. Project entries in `.mcp.json`, `.codex/config.toml`, and `.omp/mcp.json` win. Remove only that entry yourself. In this checkout, the pinned `npx` command exits with `sh: sdd-mcp-server: command not found`. This lasts until `node_modules/.bin/sdd-mcp-server` executes `node ./sdd-entry.js`. Skill-name precedence is a separate host rule. See the [installation guide](INSTALL-GUIDE.md#one-time-personal-setup) for exact overrides, OMP fallback, ownership, and safe reruns.
+Verify with `claude mcp get sdd-mcp`, `codex mcp get sdd-mcp`, OMP `/mcp test sdd-mcp`, or `agy mcp list` (shows the entry; it does not connect). Run the command from a directory that is not this package checkout and has no project `sdd-mcp` entry. Project entries in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, and `.agents/mcp_config.json` win. Remove only that entry yourself. In this checkout, the pinned `npx` command exits with `sh: sdd-mcp-server: command not found`. This lasts until `node_modules/.bin/sdd-mcp-server` executes `node ./sdd-entry.js`. Skill-name precedence is a separate host rule. See the [installation guide](INSTALL-GUIDE.md#one-time-personal-setup) for exact overrides, OMP fallback, ownership, and safe reruns.
 
 The runtime resolves project operations from a nonempty `CLAUDE_PROJECT_DIR`. Otherwise it uses its working directory. Specifications and approvals stay in that project's `.spec`. Personal setup does not create workflow state in the user configuration directory.
 
@@ -43,6 +45,25 @@ Only an unambiguous affirmative response inside the active phase Skill can appro
 Requirement metadata accepts inline values. It also accepts values on lines below their labels. For example, a numbered list may follow `**Acceptance Criteria:**` on the label line or on later lines. The runtime accepts this documented shape starting in 5.0.1, and the `sdd-requirements` Skill describes both forms. See the [Requirements Reference](../skills/sdd-requirements/REFERENCE.md) for the complete document shape.
 
 A design may add an optional `## Interface Spike` section when two interface shapes are both plausible. The spike is throwaway code under `.spec/specs/<feature>/spike/` that production code never imports. The section names the question, the path, and the decision it settled. Validation ignores the extra heading, and approval still needs the explicit human answer.
+
+## Delegated reviewer approval
+
+By default only the human answers the approval question. A project can let a named reviewer, such as a headless `agy` review, answer instead:
+
+```json
+{ "approval": { "mode": "delegated-reviewer", "reviewers": ["agy"] } }
+```
+
+| Setting | Meaning |
+|---|---|
+| `approval.mode` | `human` (default) or `delegated-reviewer`. An unknown value falls back to `human`. There is no environment override, so delegation is always a committed project decision. |
+| `approval.reviewers` | Reviewer names that may approve. Default `["agy"]`. Each name matches `^[a-z0-9][a-z0-9._-]{0,39}$`. |
+
+- The reviewer writes `.spec/specs/<feature>/review/<reviewer>-<phase>-r<revision>.json` with `reviewer`, `phase`, `revision`, `artifact_sha256`, and `verdict` (`approve` or `reject`).
+- `sdd-approve` then takes `approvedBy` and `reviewSidecar` together. The runtime refuses the call (`PhaseNotApproved`) when the mode is `human`, the reviewer is not listed, the path is not the canonical one, or any field differs from the current revision and artifact hash. A `reject` verdict never approves.
+- `spec.json` records `approved_by` and `review_sidecar` on that phase. A human approval records neither, as before.
+- The test-case checkpoint stays human. A delegated reviewer cannot record it.
+- Limit: the runtime checks the binding, not who wrote the file. Keep the reviewer in a separate process from the authoring agent.
 
 ## Durable authority and continuation
 
@@ -80,18 +101,19 @@ flowchart LR
     Resolver --> Claude[CLAUDE.md and .claude]
     Resolver --> Codex[AGENTS.md, .agents/skills, .codex/guidance/rules, .codex/agents]
     Resolver --> OMP[.omp/AGENTS.md, .omp/skills, .omp/rules, .omp/agents]
+    Resolver --> AGY[.agents/AGENTS.md, .agents/skills, .agents/rules, .agents/agents]
 ```
 
-| Component | Claude Code | Codex | OMP |
-|---|---|---|---|
-| Skills | `.claude/skills` | `.agents/skills` | `.omp/skills` |
-| Rules | `.claude/rules` with `paths` | `.codex/guidance/rules` pointers | `.omp/rules` with `globs`, `alwaysApply: false` |
-| Agents | `.claude/agents` | `.codex/agents` | `.omp/agents` |
-| Contexts | `.claude/contexts` | `.codex/guidance/contexts` | `.omp/contexts` |
+| Component | Claude Code | Codex | OMP | Antigravity |
+|---|---|---|---|---|
+| Skills | `.claude/skills` | `.agents/skills` | `.omp/skills` | `.agents/skills` (shared with Codex) |
+| Rules | `.claude/rules` with `paths` | `.codex/guidance/rules` pointers | `.omp/rules` with `globs`, `alwaysApply: false` | `.agents/rules` with `trigger: glob` |
+| Agents | `.claude/agents` | `.codex/agents` | `.omp/agents` | `.agents/agents` |
+| Contexts | `.claude/contexts` | `.codex/guidance/contexts` | `.omp/contexts` | `.agents/contexts` |
 
 Rules and references are progressive guidance. They are not always-on workflow authority. Mandatory checks stay in the invoked skill and the MCP state machine.
 
-Claude Code and Codex may install only their supported lifecycle or hook integration. OMP does **not** execute packaged Markdown as a hook. This project claims no native executable OMP hook. An explicit `--target omp --hooks` request fails.
+Claude Code and Codex may install only their supported lifecycle or hook integration. OMP does **not** execute packaged Markdown as a hook. This project claims no native executable OMP hook. The same applies to Antigravity. An explicit `--hooks` request fails for both targets.
 
 ## Model execution during a skill
 
@@ -108,6 +130,10 @@ Implementation and TDD run inline on the parent. Generated agent definitions def
 OMP runs invoked SDD skills inline. The installed `.omp/extensions/sdd-skill-routing.js` switches the parent to the role's configured model and thinking level for that skill turn. The defaults are `openai-codex/gpt-6-sol`/xhigh and `openai-codex/gpt-6-luna`/medium. The extension then restores the prior route. Automatic high-effort children are intentionally disabled, because real A/B runs increased median cost. A user may explicitly opt into one generated `.omp/agents` advisor. That child has no spawn capability, no nesting path, and no retry path. Implementation, TDD, and simple tasks also stay inline. They change only when at least two independent slices are truly dispatched concurrently.
 
 Pass `--model-roles <file>` at install time to override SDD role models and efforts per host. The installer validates the YAML before it writes. Generic host agents stay unchanged. OMP requires project extension discovery. If the model is unavailable, the invocation aborts instead of falling back. See [MODEL-ROUTING.md](MODEL-ROUTING.md#configure-installed-model-routes) for the six role keys, selector syntax, and the Claude/Codex/OMP execution boundaries.
+
+### Antigravity CLI
+
+Skills run inline on the model that the user selected in Antigravity. Generated `.agents/agents` definitions use `model: inherit`. The review and security agents get only the `read_file` tool. `--model-roles` does not change Antigravity.
 
 ## Installation and migration flow
 

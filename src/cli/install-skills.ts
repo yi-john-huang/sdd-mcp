@@ -12,6 +12,7 @@ import { createAntigravitySymlinks } from './tool-support/antigravity.js';
 import { resolvePackageComponentPath } from './utils/find-package-root.js';
 import {
   CliUsageError,
+  INSTALL_TARGETS,
   ROLE_MODEL_ROUTES,
   InstallCancelledError,
   getTargetPolicy,
@@ -26,6 +27,7 @@ import {
 } from './install-target.js';
 import { installClaudeCodeTarget } from './tool-support/claude-code.js';
 import { installCodexTarget } from './tool-support/codex.js';
+import { installAntigravityTarget } from './tool-support/antigravity-target.js';
 import { installOmpTarget } from './tool-support/omp.js';
 import { updateGeneratedIgnores } from './utils/gitignore-manager.js';
 import { PreservingWriter } from './utils/preserving-writer.js';
@@ -74,11 +76,13 @@ export interface CLIOptions {
   hooksOnly: boolean;
   /** Components to install (empty means all) */
   components: ComponentType[];
+  /** Set by --all: select every component that the target supports */
+  allComponents?: boolean;
   /** Generate Codex CLI AGENTS.md */
   codex: boolean;
-  /** Create Antigravity symlinks (.agent/) */
+  /** Deprecated: create legacy Antigravity symlinks (.agent/) */
   antigravity: boolean;
-  /** Enable all tool integrations (codex + antigravity) */
+  /** Enable all tool integrations (every native target) */
   allTools: boolean;
   /** Installation profile for default unified install */
   installProfile: InstallProfile;
@@ -87,6 +91,8 @@ export interface CLIOptions {
   /** YAML role override file, resolved relative to the project directory. */
   modelRolesPath?: string;
 }
+
+const HOOKLESS_TARGETS: ReadonlySet<InstallTarget> = new Set(['omp', 'antigravity']);
 
 /**
  * CLI for installing SDD components to a project
@@ -187,7 +193,7 @@ export class InstallSkillsCLI {
         case '--target': {
           const target = requireOptionValue(args, ++i, '--target');
           if (!isInstallTarget(target)) {
-            throw new CliUsageError(`Unsupported target "${target}". Choose codex, claude-code, or omp.`);
+            throw new CliUsageError(`Unsupported target "${target}". Choose codex, claude-code, omp, or antigravity.`);
           }
           options.target = target;
           break;
@@ -234,7 +240,8 @@ export class InstallSkillsCLI {
           }
           break;
         case '--all':
-          // Install all component types
+          // Install every component type that the target supports
+          options.allComponents = true;
           options.installProfile = 'full';
           options.components = ['skills', 'steering', 'rules', 'contexts', 'agents', 'hooks'];
           break;
@@ -293,7 +300,7 @@ export class InstallSkillsCLI {
         profile: options.installProfile,
       }, this.promptIO);
     const targets: InstallTarget[] = options.allTools
-      ? ['claude-code', 'codex', 'omp']
+      ? [...INSTALL_TARGETS]
       : [resolvedTarget.target];
     const projectRoot = process.cwd();
     const modelRoutes = options.modelRolesPath
@@ -316,15 +323,7 @@ export class InstallSkillsCLI {
     for (const target of targets) {
       const policy = getTargetPolicy(target);
       const paths = resolveInstallPaths(policy, options.allTools ? {} : overrides);
-      const components = options.components.length > 0
-        ? [...options.components]
-        : this.getDefaultComponents(options.installProfile, target);
-      if (target === 'omp' && components.includes('hooks')) {
-        if (!options.allTools) {
-          throw new CliUsageError('Oh My Pi does not support packaged Markdown hooks; omit --hooks.');
-        }
-        components.splice(components.indexOf('hooks'), 1);
-      }
+      const components = this.selectComponents(options, target);
       const request = {
         projectRoot,
         paths,
@@ -338,7 +337,9 @@ export class InstallSkillsCLI {
         ? await installCodexTarget(request)
         : target === 'omp'
           ? await installOmpTarget(request)
-          : await installClaudeCodeTarget(request);
+          : target === 'antigravity'
+            ? await installAntigravityTarget(request)
+            : await installClaudeCodeTarget(request);
       installed += report.installed.length;
       skipped += report.skipped.length;
       conflicts += report.conflicts.length;
@@ -364,7 +365,7 @@ export class InstallSkillsCLI {
       }
     }
 
-    if (options.antigravity || options.allTools) {
+    if (options.antigravity) {
       const antigravityPaths = getTargetPolicy('claude-code').defaultPaths;
       for (const failure of await createAntigravitySymlinks(projectRoot, {
         skillsPath: antigravityPaths.skills,
@@ -395,11 +396,28 @@ export class InstallSkillsCLI {
     console.log('\n✨ Installation complete!\n');
   }
 
+  /** Drop hooks for hosts without hook support, unless the user asked for hooks explicitly. */
+  private selectComponents(options: CLIOptions, target: InstallTarget): ComponentType[] {
+    const components = options.components.length > 0
+      ? [...options.components]
+      : this.getDefaultComponents(options.installProfile, target);
+    if (!HOOKLESS_TARGETS.has(target) || !components.includes('hooks')) return components;
+    if (options.allTools || (options.allComponents && !options.hooksOnly)) {
+      return components.filter(component => component !== 'hooks');
+    }
+    throw new CliUsageError(`${target === 'omp' ? 'Oh My Pi' : 'Antigravity'} does not support packaged Markdown hooks; omit --hooks.`);
+  }
+
   private getDefaultComponents(profile: InstallProfile, target: InstallTarget): ComponentType[] {
     if (target === 'omp') {
       return profile === 'full'
         ? ['skills', 'steering', 'agents', 'rules', 'contexts']
         : ['skills', 'steering', 'agents'];
+    }
+    if (target === 'antigravity') {
+      return profile === 'full'
+        ? ['skills', 'steering', 'agents', 'rules', 'contexts']
+        : ['skills', 'steering'];
     }
     if (profile === 'full') return ['skills', 'steering', 'rules', 'contexts', 'agents', 'hooks'];
     return ['skills', 'steering', 'hooks'];
@@ -572,8 +590,8 @@ Examples:
   npx sdd-mcp-server install-skills --path ./    # Install to current directory
   npx sdd-mcp-server install-skills --list       # List available skills
 
-Skills are installed for the selected target. Invoke /<name> in Claude Code,
-$<name> in Codex, or /skill:<name> in OMP (for example, sdd-requirements).
+Skills are installed for the selected target. Invoke /<name> in Claude Code
+or Antigravity, $<name> in Codex, or /skill:<name> in OMP (for example, sdd-requirements).
 `;
   }
 
@@ -588,17 +606,17 @@ SDD Unified Installer
 Usage: npx sdd-mcp-server install [options]
 
 Installs SDD components to your project. Lean/full selections are target-aware;
-OMP lean includes native agents and OMP profiles never install Markdown hooks.
+OMP lean includes native agents. OMP and Antigravity never install Markdown hooks.
 
 Component Options (install specific types):
-  --target <target>     Primary agent target: codex, claude-code, or omp
+  --target <target>     Primary agent target: codex, claude-code, omp, or antigravity
   --skills              Install skills only (to the selected target)
   --steering            Install steering documents only (to .spec/steering)
   --rules               Install rules only (to the selected target)
   --contexts            Install contexts only (to the selected target)
   --agents              Install agents only (to the selected target)
   --hooks               Install hooks only (to the selected target)
-  --all                 Install all component types
+  --all                 Install every component the target supports
   --profile <profile>   Install profile when no component flags are provided:
                         lean (default) or full
   --refresh-generated  One-time legacy upgrade: back up and rebuild selected generated files
@@ -614,7 +632,7 @@ Path Options (customize installation targets):
 
 Multi-Tool Support:
   --codex               Deprecated alias for --target codex
-  --antigravity         Also create .agent/ symlinks for Google Antigravity
+  --antigravity         Deprecated: also create legacy .agent/ symlinks; use --target antigravity
   --all-tools           Install Claude Code, Codex, OMP, and Antigravity
 
 Other Options:
@@ -634,8 +652,8 @@ Guidance:
 Other examples:
   npx sdd-mcp-server install --skills --rules     # Install selected components
   npx sdd-mcp-server install --list               # List available components
-  npx sdd-mcp-server install --profile full       # Prompt for Codex, Claude Code, or OMP
-  npx sdd-mcp-server install --all-tools           # All native targets + Antigravity
+  npx sdd-mcp-server install --profile full       # Prompt for the target agent
+  npx sdd-mcp-server install --all-tools           # All four native targets
   npx sdd-mcp-server install --profile full --target codex --model-roles models.yaml
 
 Component Types:
@@ -650,12 +668,14 @@ After installation, invoke the selected host's skills:
   Claude Code: /sdd-requirements <feature-name>
   Codex: $sdd-requirements <feature-name>
   OMP: /skill:sdd-requirements <feature-name>
+  Antigravity: /sdd-requirements <feature-name>
   Continue with sdd-design, sdd-tasks, and sdd-implement after each approval.
 
 Model Routing (defaults; override generated SDD roles with --model-roles):
   Codex custom agents: gpt-6-sol/xhigh advisors, gpt-6-luna/medium implementation/TDD
   Claude Code skills and agents: claude-opus-5-5/high advisors, claude-sonnet-5-5/medium implementation/TDD
   OMP invoked skills and opt-in project agents: openai-codex/gpt-6-sol/xhigh advisors, openai-codex/gpt-6-luna/medium implementation/TDD
+  Antigravity skills and agents use the host-selected model; --model-roles does not change them.
   Inline Codex and generic host agents are not reconfigured; OMP skills require the installed extension.
 `;
   }
@@ -718,7 +738,8 @@ function createProcessTargetPromptIO(): TargetPromptIO {
             'Choose the primary LLM agent target:\n'
             + '  1) Codex (.agents/skills, .codex/agents)\n'
             + '  2) Claude Code (.claude/skills, .claude/agents)\n'
-            + '  3) Oh My Pi (.omp/skills, .omp/agents)\nSelection: ',
+            + '  3) Oh My Pi (.omp/skills, .omp/agents)\n'
+            + '  4) Antigravity (.agents/skills, .agents/agents)\nSelection: ',
           ).catch(() => null);
           if (answer === null) {
             cancelled = true;
@@ -730,7 +751,8 @@ function createProcessTargetPromptIO(): TargetPromptIO {
             return 'claude-code';
           }
           if (normalized === '3' || normalized === 'omp' || normalized === 'oh-my-pi') return 'omp';
-          console.warn('Choose 1 (Codex), 2 (Claude Code), or 3 (Oh My Pi).');
+          if (normalized === '4' || normalized === 'agy' || normalized === 'antigravity') return 'antigravity';
+          console.warn('Choose 1 (Codex), 2 (Claude Code), 3 (Oh My Pi), or 4 (Antigravity).');
         }
         return null;
       } catch {

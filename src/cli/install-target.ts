@@ -1,6 +1,7 @@
 import * as path from 'path';
 
-export type InstallTarget = 'codex' | 'claude-code' | 'omp';
+export const INSTALL_TARGETS = ['claude-code', 'codex', 'omp', 'antigravity'] as const;
+export type InstallTarget = typeof INSTALL_TARGETS[number];
 export type InstallProfile = 'lean' | 'full';
 export type ComponentType = 'skills' | 'steering' | 'rules' | 'contexts' | 'agents' | 'hooks';
 export type AgentRole =
@@ -135,6 +136,12 @@ export const SKILL_AGENT_ROUTES: Readonly<Record<string, AgentRole>> = {
   'sdd-security-check': 'security-auditor',
 };
 
+/**
+ * Codex and Antigravity both read .agents/skills, so their rendered skill files stay
+ * byte-identical and either target may upgrade a file that the other one installed.
+ */
+export const SHARED_SKILL_TARGETS: ReadonlySet<InstallTarget> = new Set(['codex', 'antigravity']);
+
 /** Skills the model may invoke automatically; every other skill is manual-only. */
 export const MODEL_INVOCABLE_SKILLS: ReadonlySet<string> = new Set(['output-clarity-ladder']);
 
@@ -189,10 +196,24 @@ const TARGET_POLICIES: Readonly<Record<InstallTarget, TargetPolicy>> = {
     },
     ignoreEntries: ['.omp/', '.sdd-mcp/', ...JEV_REVIEW_IGNORES],
   },
+  antigravity: {
+    target: 'antigravity',
+    defaultPaths: {
+      skills: '.agents/skills',
+      steering: '.spec/steering',
+      rules: '.agents/rules',
+      contexts: '.agents/contexts',
+      agents: '.agents/agents',
+      hooks: '.agents/hooks',
+      rootGuidance: '.agents/AGENTS.md',
+      runtimeConfig: '.agents/mcp_config.json',
+    },
+    ignoreEntries: ['.agents/', '.sdd-mcp/', ...JEV_REVIEW_IGNORES],
+  },
 };
 
 export function isInstallTarget(value: string): value is InstallTarget {
-  return value === 'codex' || value === 'claude-code' || value === 'omp';
+  return (INSTALL_TARGETS as readonly string[]).includes(value);
 }
 
 export function getTargetPolicy(target: InstallTarget): TargetPolicy {
@@ -251,6 +272,6 @@ export async function resolveInstallTarget(
     if (!target) throw new InstallCancelledError();
     return { target, source: 'interactive' };
   }
-  io.writeNotice('No target selected; using claude-code. Use --target codex, --target claude-code, or --target omp.');
+  io.writeNotice('No target selected; using claude-code. Use --target codex, --target claude-code, --target omp, or --target antigravity.');
   return { target: 'claude-code', source: 'compatibility-default' };
 }

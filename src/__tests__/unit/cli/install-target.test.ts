@@ -143,7 +143,7 @@ describe('resolveInstallTarget', () => {
 });
 
 describe('JEV code-review sidecar ignore policy', () => {
-  const targets = ['claude-code', 'codex', 'omp'] as const;
+  const targets = ['claude-code', 'codex', 'omp', 'antigravity'] as const;
   const reviewEntries = ['.spec/reviews/', '.spec/specs/*/review/jev-review-*'];
 
   it.each(targets)('ignores code-review sidecars for %s', (target) => {

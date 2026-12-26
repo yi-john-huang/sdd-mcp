@@ -353,7 +353,7 @@ describe('InstallSkillsCLI', () => {
       expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('(none)'));
     });
 
-    it('installs all three native targets and merges their manifest records', async () => {
+    it('installs all four native targets and merges their manifest records', async () => {
       const originalCwd = process.cwd();
       const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-all-tools-'));
       const source = path.join(temporaryRoot, 'source/sdd-design');
@@ -372,7 +372,9 @@ describe('InstallSkillsCLI', () => {
           temporaryRoot,
           '.sdd-mcp/install-manifest.json',
         ), 'utf8'));
-        expect(Object.keys(manifest.targets).sort()).toEqual(['claude-code', 'codex', 'omp']);
+        expect(Object.keys(manifest.targets).sort()).toEqual(['antigravity', 'claude-code', 'codex', 'omp']);
+        expect(fs.existsSync(path.join(temporaryRoot, '.agents/mcp_config.json'))).toBe(true);
+        expect(fs.existsSync(path.join(temporaryRoot, '.agent'))).toBe(false);
       } finally {
         process.chdir(originalCwd);
         fs.rmSync(temporaryRoot, { recursive: true, force: true });
@@ -388,6 +390,10 @@ describe('InstallSkillsCLI', () => {
         target: 'omp',
         components: ['hooks'],
       }))).rejects.toThrow('does not support packaged Markdown hooks');
+      await expect(cli.runUnified(createOptions({
+        target: 'antigravity',
+        components: ['hooks'],
+      }))).rejects.toThrow('Antigravity does not support packaged Markdown hooks');
     });
   });
 

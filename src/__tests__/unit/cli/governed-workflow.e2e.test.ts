@@ -28,6 +28,7 @@ describe('packed Skill-governed workflow distribution', () => {
     ['claude-code', '.claude/skills/sdd-requirements/SKILL.md', '.mcp.json'],
     ['codex', '.agents/skills/sdd-requirements/SKILL.md', '.codex/config.toml'],
     ['omp', '.omp/skills/sdd-requirements/SKILL.md', '.omp/mcp.json'],
+    ['antigravity', '.agents/skills/sdd-requirements/SKILL.md', '.agents/mcp_config.json'],
   ])('installs lean %s Skills and mandatory runtime registration', (target, skillPath, runtimePath) => {
     const project = mkdtempSync(path.join(os.tmpdir(), `sdd-packed-${target}-`));
     try {

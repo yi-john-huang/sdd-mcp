@@ -56,13 +56,12 @@ describe('target-aware documentation consistency', () => {
     const deployment = read('DEPLOYMENT.md');
     expect(deployment).toContain('npm run lint:baseline');
     expect(deployment).toMatch(/npm run typecheck[\s\S]*npm run lint[\s\S]*npm test/);
-    // The release bump moves Unreleased notes under the new version, so check both sections.
+    // These notes shipped in 6.1.0; pin that section so later releases do not move the check.
     const sections = read('CHANGELOG.md').split(/\n## \[/).slice(1);
     expect(sections[0]).toMatch(/^Unreleased\]/);
-    const version = JSON.parse(read('package.json')).version as string;
-    const pending = [sections[0], sections.find((s) => s.startsWith(`${version}]`)) ?? ''].join('\n');
+    const release = sections.find((s) => s.startsWith('6.1.0]')) ?? '';
     for (const term of ['RedSetupFailure', 'verifyCommand', 'drift', 'sdd-correct', 'lint ratchet', 'schema version 5', '17 tools', 'Rollback']) {
-      expect(pending).toContain(term);
+      expect(release).toContain(term);
     }
     const readme = read('README.md');
     expect(readme).toContain('sdd-correct');
@@ -292,5 +291,20 @@ describe('documented JEV advisory feature', () => {
     expect(unreleased).toMatch(/zero-based/i);
     expect(unreleased).not.toMatch(/one-based|1-based|inferred/i);
     expect(read('README.md')).toContain('`baseRef`');
+  });
+
+  it('gives a quick guide that covers every shipped Skill and is linked from the entry docs', () => {
+    const guide = read('docs/QUICK-GUIDE.md');
+    const skills = fs.readdirSync(path.resolve(process.cwd(), 'skills'))
+      .filter((name) => fs.existsSync(path.resolve(process.cwd(), 'skills', name, 'SKILL.md')));
+
+    expect(skills.length).toBeGreaterThan(0);
+    for (const skill of skills) expect(guide).toContain(`\`/${skill}\``);
+    for (const prefix of ['/', '$', '/skill:']) expect(guide).toContain(`\`${prefix}sdd-requirements`);
+    expect(guide).toMatch(/reload|restart/i);
+    expect(guide).toMatch(/trust/i);
+    expect(guide).not.toMatch(/\b(?:user|you)\s+(?:must|should|can|then)?\s*call\s+`?sdd-(?:init|status|approve|context-load|review-test-cases|spec-impl)/i);
+    expect(read('README.md')).toContain('(docs/QUICK-GUIDE.md)');
+    expect(read('docs/WORKFLOW.md')).toContain('(QUICK-GUIDE.md)');
   });
 });

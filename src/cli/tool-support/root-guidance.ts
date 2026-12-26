@@ -29,7 +29,7 @@ export function buildCompactRootGuidance(
       ]
       : [
         'Planning, architecture, implementation, and TDD run inline on the host-selected parent.',
-        'Review and security run inline unless the user chooses one project agent, which uses its configured route. On agent failure, record one fallback and continue inline without retrying.',
+        `Review and security run inline unless the user chooses one project agent, which uses ${target === 'antigravity' ? 'the host-selected model' : 'its configured route'}. On agent failure, record one fallback and continue inline without retrying.`,
       ];
   const lines = [
     heading || `# SDD guidance for ${target}`,

@@ -3,9 +3,9 @@
 [![npm version](https://badge.fury.io/js/sdd-mcp-server.svg)](https://www.npmjs.com/package/sdd-mcp-server)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-blue.svg)](https://modelcontextprotocol.io)
 
-A Model Context Protocol server and target-native installer for governed Spec-Driven Development (SDD) in Claude Code, Codex, and Oh My Pi (OMP).
+A Model Context Protocol server and target-native installer for governed Spec-Driven Development (SDD) in Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI.
 
-> **v6.0.0** — Task evidence is now verified. The server runs each RED, GREEN, and completion test command from `run.argv` and records the exit code it observes, so an agent cannot type a passing result. This is a breaking default: set `SDD_EVIDENCE_MODE=self-reported` to keep the 5.5.0 behavior. Optional JEV advisory checks (from 5.5.0) can judge RED validity from the recorded output. Claude Code requires 2.1.284+ for the pinned 5.5 model defaults.
+> **v6.2.0** — Antigravity CLI is now a native install target: use `--target antigravity`. You can also let a named reviewer agent approve a phase (`approval.mode: delegated-reviewer`). This is off by default, and the test-case checkpoint always stays human. Upgrading from 5.x? Since 6.0.0, the server runs each test command itself and records the result. To keep the old behavior, set `SDD_EVIDENCE_MODE=self-reported`.
 
 ## Why sdd-mcp?
 
@@ -29,7 +29,7 @@ Answer these questions in order. Each path ends at one option.
 flowchart TD
     A[New piece of work] --> B{Small, clear change?}
     B -->|Yes| S[sdd-mcp simple-task<br/>or any light tool]
-    B -->|No| C{Host is Claude Code,<br/>Codex, or OMP?}
+    B -->|No| C{Host is Claude Code, Codex,<br/>OMP, or Antigravity CLI?}
     C -->|No| D{Want the agent to apply<br/>a method automatically?}
     D -->|Yes| SP[Superpowers]
     D -->|No| OS[OpenSpec]
@@ -56,7 +56,7 @@ This table uses each project's own README as of October 2026. Check the linked p
 | | sdd-mcp | [Superpowers](https://github.com/obra/superpowers) | [OpenSpec](https://github.com/Fission-AI/OpenSpec) |
 |---|---|---|---|
 | Core idea | Governed phases with a state runtime | A development method built from composable skills | Lightweight specs organized as changes |
-| Hosts | Claude Code, Codex, OMP | 18+ coding agents | 30+ AI tools |
+| Hosts | Claude Code, Codex, OMP, Antigravity CLI | 18+ coding agents | 30+ AI tools |
 | How it starts | You invoke a phase Skill | Skills activate automatically before a task | You run slash commands such as `/opsx:propose` |
 | Phase gates | Enforced by the MCP runtime | Approval asked in the conversation | None by design ("no rigid phase gates") |
 | Approval record | Revision and hash in `spec.json` | Not described as a stored record | No approval record in the core workflow |
@@ -69,7 +69,7 @@ This table uses each project's own README as of October 2026. Check the linked p
 
 | Choice | What you gain | What you pay |
 |---|---|---|
-| sdd-mcp | Enforced gates, an auditable approval record, and resumable state | More ceremony, an MCP runtime to install, and only three hosts |
+| sdd-mcp | Enforced gates, an auditable approval record, and resumable state | More ceremony, an MCP runtime to install, and only four hosts |
 | Superpowers | A strong default method that the agent applies without commands, on many hosts | Gates live in the conversation, so nothing outside the agent enforces them |
 | OpenSpec | Low ceremony, free iteration, change history through archive, and many hosts | Alignment depends on team discipline, because no tool blocks a skipped step |
 
@@ -77,7 +77,7 @@ A short rule: choose sdd-mcp when a missed approval costs more than the extra st
 
 ## One-time personal setup
 
-Install the runtime and manual Skills for Claude Code, Codex, and OMP once per local user/profile, from any directory:
+Install the runtime and manual Skills for Claude Code, Codex, OMP, and Antigravity CLI once per local user/profile, from any directory:
 
 ```bash
 npx -y sdd-mcp-server@latest setup-global
@@ -95,14 +95,15 @@ The wrapper requires Node.js/npm (`npx`), not `sudo` or a global npm install. `S
 | Claude Code | `~/.claude.json`; with nonempty `CLAUDE_CONFIG_DIR`: `<CLAUDE_CONFIG_DIR>/.claude.json` | `~/.claude/skills/` or `<CLAUDE_CONFIG_DIR>/skills/` |
 | Codex | `~/.codex/config.toml` or `<CODEX_HOME>/config.toml` | `~/.agents/skills/` (not relocated by `CODEX_HOME`) |
 | OMP | `<omp config path>/mcp.json` | `<omp config path>/skills/` |
+| Antigravity CLI | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` |
 
 OMP defaults to `~/.omp/agent`; named profiles need their own setup. [The installation guide](docs/INSTALL-GUIDE.md#one-time-personal-setup) details discovery, environment fallback, separate ownership stores, and safe upgrades.
 
 Global setup changes **no Claude permission file** and installs no root guidance, agents, rules, hooks, steering, or repository files. These are local-machine assets, not Claude cloud/Cowork Skills. Reload the host and accept its normal trust/permission prompts.
 
-From a directory that is not this package checkout and has no shadowing project registration, verify `claude mcp get sdd-mcp`, `codex mcp get sdd-mcp`, or OMP `/mcp test sdd-mcp`. Two local conditions make that check fail even after a successful `setup-global`:
+From a directory that is not this package checkout and has no shadowing project registration, verify `claude mcp get sdd-mcp`, `codex mcp get sdd-mcp`, OMP `/mcp test sdd-mcp`, or `agy mcp list` (shows the entry; it does not connect). Two local conditions make that check fail even after a successful `setup-global`:
 
-- A project `install` in this checkout writes `.mcp.json`, `.codex/config.toml`, or `.omp/mcp.json`. Those same-name entries hide the personal runtime. Remove only the project's `sdd-mcp` entry; setup does not do that.
+- A project `install` in this checkout writes `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json`. Those same-name entries hide the personal runtime. Remove only the project's `sdd-mcp` entry; setup does not do that.
 - While the host's working directory is this checkout, the pinned `npx -y sdd-mcp-server@<version>` command exits with `sh: sdd-mcp-server: command not found` before the handshake. npm resolves the package name to this tree, and `npm install` does not put this package's own bin on `PATH`. After `npm install && npm run build`, link it once:
 
 ```bash
@@ -127,12 +128,13 @@ Use this path when the repository has never had sdd-mcp-generated guidance. The 
 
 ```bash
 # Recommended explicit lean installation
-npx sdd-mcp-server@6.1.0 install --profile lean --target claude-code
-npx sdd-mcp-server@6.1.0 install --profile lean --target codex
-npx sdd-mcp-server@6.1.0 install --profile lean --target omp
+npx sdd-mcp-server@6.2.0 install --profile lean --target claude-code
+npx sdd-mcp-server@6.2.0 install --profile lean --target codex
+npx sdd-mcp-server@6.2.0 install --profile lean --target omp
+npx sdd-mcp-server@6.2.0 install --profile lean --target antigravity
 
-# Interactive full installation: choose Claude Code, Codex, or OMP
-npx sdd-mcp-server@6.1.0 install --profile full
+# Interactive full installation: choose the host
+npx sdd-mcp-server@6.2.0 install --profile full
 ```
 
 Use the local entrypoint only when this checkout itself is the intended project install. It does not repair personal runtime connection. Build once, then install explicitly:
@@ -149,7 +151,7 @@ Do not use `--refresh-generated` for a new project. A normal installation record
 
 After installation, restart or reload the host and accept its project trust prompt. Then invoke the native requirements Skill with a feature name and goal; the Skill initializes or resumes durable state automatically.
 
-A non-interactive install without `--target` retains the compatibility default, `claude-code`, and prints a notice. `--codex` remains a deprecated Codex-only alias. `--all-tools` installs all three native targets plus Antigravity; it does not make Codex artifacts executable by OMP.
+A non-interactive install without `--target` retains the compatibility default, `claude-code`, and prints a notice. `--codex` remains a deprecated Codex-only alias. `--all-tools` installs all four native targets; it does not make Codex artifacts executable by OMP. `--antigravity` is deprecated: it only adds legacy `.agent/` symlinks to the Claude Code files. Use `--target antigravity`.
 
 ### Configure SDD models and efforts
 
@@ -177,6 +179,8 @@ The six SDD roles are `planner`, `architect`, `reviewer`, `security-auditor`, `i
 
 ## Manual workflow invocation
 
+New to the Skills? The [Quick Guide](docs/QUICK-GUIDE.md) shows when to use each Skill and how to combine them.
+
 SDD workflow skills are explicit commands and do not activate implicitly from ordinary prose. The one exception is `output-clarity-ladder`, which the model applies on its own (see the last row).
 
 | Path | Claude Code | Codex | Oh My Pi |
@@ -192,18 +196,18 @@ Approvals and optional test-case review are explicit questions inside the releva
 
 ## Profiles and native paths
 
-| Component | Claude Code | Codex | Oh My Pi |
-|---|---|---|---|
-| Root guidance | `CLAUDE.md` | `AGENTS.md` | `.omp/AGENTS.md` |
-| Skills | `.claude/skills/` | `.agents/skills/` | `.omp/skills/` |
-| Agents | `.claude/agents/` | `.codex/agents/` | `.omp/agents/` |
-| Rules | `.claude/rules/` | `.codex/guidance/rules/` | `.omp/rules/` |
-| Context references | `.claude/contexts/` | `.codex/guidance/contexts/` | `.omp/contexts/` |
-| Steering | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` |
+| Component | Claude Code | Codex | Oh My Pi | Antigravity CLI |
+|---|---|---|---|---|
+| Root guidance | `CLAUDE.md` | `AGENTS.md` | `.omp/AGENTS.md` | `.agents/AGENTS.md` |
+| Skills | `.claude/skills/` | `.agents/skills/` | `.omp/skills/` | `.agents/skills/` (shared with Codex) |
+| Agents | `.claude/agents/` | `.codex/agents/` | `.omp/agents/` | `.agents/agents/` |
+| Rules | `.claude/rules/` | `.codex/guidance/rules/` | `.omp/rules/` | `.agents/rules/` |
+| Context references | `.claude/contexts/` | `.codex/guidance/contexts/` | `.omp/contexts/` | `.agents/contexts/` |
+| Steering | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` |
 
-Claude Code and Codex lean profiles install skills, steering, and their supported hook guidance. OMP lean installs skills, steering, and agents. Full profiles add rules, contexts, and agents as supported by each host. OMP does not install Markdown as an executable hook; `--target omp --hooks` fails with an explanation.
+Claude Code and Codex lean profiles install skills, steering, and their supported hook guidance. OMP lean installs skills, steering, and agents. Full profiles add rules, contexts, and agents as supported by each host. Antigravity lean installs skills and steering. OMP and Antigravity do not install Markdown as an executable hook; `--hooks` fails for both with an explanation.
 
-**Project agents and execution mode.** Whether a skill can use project agents depends on the profile. With no agents installed (Claude Code/Codex `lean`), every skill runs inline and does not ask. With agents installed (`full`; OMP always), these skills ask once per session, inline or project agent: `sdd-review`, `sdd-security-check`, and any run with at least two independent implementation slices. Planning skills (requirements, design, tasks, steering) never ask. Every skill reports the mode, agents started, parallelism, configured model/effort, and fallbacks. To verify on each host, see [Model Routing](docs/MODEL-ROUTING.md#execution-mode-and-reporting). SDD agents are subagents, not the Claude Code `/advisor` tool.
+**Project agents and execution mode.** Whether a skill can use project agents depends on the profile. With no agents installed (Claude Code/Codex/Antigravity `lean`), every skill runs inline and does not ask. With agents installed (`full`; OMP always), these skills ask once per session, inline or project agent: `sdd-review`, `sdd-security-check`, and any run with at least two independent implementation slices. Planning skills (requirements, design, tasks, steering) never ask. Every skill reports the mode, agents started, parallelism, configured model/effort, and fallbacks. To verify on each host, see [Model Routing](docs/MODEL-ROUTING.md#execution-mode-and-reporting). SDD agents are subagents, not the Claude Code `/advisor` tool.
 
 See [Installation Guide](docs/INSTALL-GUIDE.md) and [Model Routing](docs/MODEL-ROUTING.md).
 
@@ -216,8 +220,8 @@ Use this path when the project already contains generated sdd-mcp files from an 
 3. Run one reversible refresh:
 
 ```bash
-# Replace <target> with claude-code, codex, or omp
-npx sdd-mcp-server@6.1.0 install \
+# Replace <target> with claude-code, codex, omp, or antigravity
+npx sdd-mcp-server@6.2.0 install \
   --profile full \
   --target <target> \
   --refresh-generated

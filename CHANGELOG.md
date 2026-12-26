@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.2.0] - 2026-12-26
+
+### Added
+- Antigravity CLI (`agy`) as a native target: `install --target antigravity` writes `.agents/` Skills, rules, agents, contexts, guidance, and `mcp_config.json`; `setup-global --target antigravity` writes `~/.gemini/config/`. `setup-global` without `--target` and `--all-tools` now include it. The MCP entry sets `timeoutSeconds: 660`. Codex and Antigravity share `.agents/skills` without conflicts.
+- Delegated reviewer approval (opt-in): `.spec/sdd-config.json` `approval.mode` `human` (default) or `delegated-reviewer`, with `approval.reviewers` (default `["agy"]`). `sdd-approve` accepts `approvedBy` and `reviewSidecar` together; the runtime checks that `review/<reviewer>-<phase>-r<revision>.json` holds an `approve` verdict for the exact revision and artifact SHA-256, and records `approved_by` and `review_sidecar` in `spec.json`. Human approvals are unchanged. The test-case checkpoint stays human.
+- `docs/QUICK-GUIDE.md`: when to use each Skill, with examples and common Skill combinations. README and WORKFLOW link to it.
+
+### Changed
+- `--all-tools` no longer creates legacy `.agent/` symlinks. `--antigravity` still creates them and is deprecated; use `--target antigravity`.
+
+### Fixed
+- `install --target omp --all` no longer fails with a hooks error. `--all` skips hooks for hosts without hook support; an explicit `--hooks` still fails.
+
 ## [6.1.0] - 2026-11-24
 
 ### Added

@@ -7,6 +7,8 @@ import { atomicWriteFile } from '../../utils/atomicWrite.js';
 import { withFilesystemLock } from '../../utils/withFilesystemLock.js';
 import {
   getTargetPolicy,
+  isInstallTarget,
+  SHARED_SKILL_TARGETS,
   type ComponentType,
   type InstallConflict,
   type InstallProfile,
@@ -53,6 +55,7 @@ export const LEGACY_V351_TOMBSTONES: Readonly<Record<InstallTarget, readonly str
   'claude-code': ['.claude/rules/git-workflow.md', '.claude/rules/sdd-workflow.md'],
   codex: ['.codex/guidance/rules/git-workflow.md', '.codex/guidance/rules/sdd-workflow.md'],
   omp: [],
+  antigravity: [],
 };
 
 export function validateChildName(name: string): void {
@@ -265,7 +268,8 @@ export class PreservingWriter {
       return { outcome: 'installed' };
     }
 
-    if (prior && existingHash === prior.sha256) {
+    const owners = [...(prior ? [prior] : []), ...sharedSkillOwners(manifest, target, component, relative)];
+    if (owners.some(record => record.sha256 === existingHash)) {
       generated.set(relative, { sha256: desiredHash, component });
       this.trackPendingWrite(target, filePath, Buffer.from(existing), Buffer.from(content));
       await this.replaceManagedBytesCas(filePath, Buffer.from(existing), Buffer.from(content));
@@ -282,7 +286,7 @@ export class PreservingWriter {
         component,
         name,
         path: filePath,
-        reason: prior ? 'modified' : 'legacy-unmanaged',
+        reason: owners.length > 0 ? 'modified' : 'legacy-unmanaged',
       },
     };
   }
@@ -366,6 +370,7 @@ export class PreservingWriter {
 
     for (const [relative, record] of Object.entries(previous)) {
       if (generated.has(relative) || !selected.has(record.component)) continue;
+      if (hasOtherOwner(manifest, target, relative)) continue;
       const destination = path.join(this.projectRoot, relative);
       if (!await pathExists(destination)) continue;
       this.validateDestination(destination);
@@ -419,6 +424,7 @@ export class PreservingWriter {
       files: { ...retainedUnselected, ...Object.fromEntries(generated) },
       registrations: runtime ? [runtime.registration] : previousTarget?.registrations ?? [],
     };
+    this.syncSharedSkillOwners(latest, target, generated);
     Object.assign(latest.shared, Object.fromEntries(this.pendingShared));
     const priorManifestBytes = manifestSnapshot.bytes;
     const nextManifestBytes = Buffer.from(`${JSON.stringify(latest, null, 2)}\n`);
@@ -451,6 +457,19 @@ export class PreservingWriter {
     });
     this.markTargetCommitted(target);
     return conflicts;
+  }
+
+  /** The disk now holds this target's rendering, so the other shared owner must not keep an older hash. */
+  private syncSharedSkillOwners(
+    manifest: InstallManifest,
+    target: InstallTarget,
+    generated: ReadonlyMap<string, ManifestFile>,
+  ): void {
+    const preserved = this.preservedModifiedFiles.get(target);
+    for (const [relative, { component, sha256: hash }] of generated) {
+      if (preserved?.has(relative)) continue;
+      for (const record of sharedSkillOwners(manifest, target, component, relative)) record.sha256 = hash;
+    }
   }
 
   async recordShared(
@@ -819,12 +838,28 @@ function buffersEqual(left: Buffer | null, right: Buffer | null): boolean {
   return left === null || right === null ? left === right : left.equals(right);
 }
 
-function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
-  return Object.keys(record).every((key) => allowed.includes(key));
+/** Records of the same skill file held by other targets that render it identically. */
+function sharedSkillOwners(
+  manifest: InstallManifest,
+  target: InstallTarget,
+  component: ManifestFile['component'],
+  relative: string,
+): ManifestFile[] {
+  if (component !== 'skills' || !SHARED_SKILL_TARGETS.has(target)) return [];
+  return [...SHARED_SKILL_TARGETS]
+    .filter(owner => owner !== target)
+    .flatMap(owner => manifest.targets[owner]?.files[relative] ?? [])
+    .filter(record => record.component === 'skills');
 }
 
-function isInstallTarget(value: string): value is InstallTarget {
-  return value === 'claude-code' || value === 'codex' || value === 'omp';
+/** Any other target that records the path keeps it on disk, whatever its format. */
+function hasOtherOwner(manifest: InstallManifest, target: InstallTarget, relative: string): boolean {
+  return Object.entries(manifest.targets)
+    .some(([owner, record]) => owner !== target && record?.files[relative] !== undefined);
+}
+
+function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(record).every((key) => allowed.includes(key));
 }
 
 function isManifestComponent(value: unknown): value is ManifestFile['component'] {
