@@ -185,7 +185,6 @@ describe('JevAdvisoryService RED validity check', () => {
   describe('engine-sourced RED', () => {
     /** A second engine over the same project that can run commands through a scripted port. */
     const engineWithRunner = (output: string): WorkflowEngineService => new WorkflowEngineService(
-      { save: async () => undefined, findById: async () => null, findByPath: async () => null, list: async () => [], delete: async () => undefined },
       new ContextCompactionService(project.fileSystem, silentLogger()),
       silentLogger(),
       project.fileSystem,

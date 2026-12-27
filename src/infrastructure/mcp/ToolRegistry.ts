@@ -39,7 +39,7 @@ export class ToolRegistry {
     
     this.logger.info('Initializing tool registry', { correlationId });
 
-    const sddTools = sddToolAdapter.getSDDTools();
+    const sddTools = await sddToolAdapter.getEnabledSDDTools();
     
     for (const toolHandler of sddTools) {
       this.registerTool(toolHandler);
@@ -52,7 +52,7 @@ export class ToolRegistry {
   }
 
   registerTool(toolHandler: SDDToolHandler): void {
-    const { name, tool, handler } = toolHandler;
+    const { name, tool, handler, validationSchema } = toolHandler;
     
     // Validate tool definition
     if (!name || !tool || !handler) {
@@ -65,8 +65,10 @@ export class ToolRegistry {
 
     this.tools.set(name, toolHandler);
     
-    if (tool.inputSchema) {
-      this.toolSchemas.set(name, tool.inputSchema);
+    // Clients see only the slim tool.inputSchema; arguments are checked against the strict schema.
+    const argumentSchema = validationSchema ?? tool.inputSchema;
+    if (argumentSchema) {
+      this.toolSchemas.set(name, argumentSchema);
     }
 
     this.logger.info('Tool registered successfully', {
@@ -188,126 +190,17 @@ export class ToolRegistry {
     name: string;
     description: string;
     inputSchema?: object;
-    examples?: Array<{
-      description: string;
-      arguments: Record<string, unknown>;
-    }>;
   } | null {
     const handler = this.tools.get(toolName);
     if (!handler) {
       return null;
     }
 
-    const examples = this.getToolExamples(toolName);
-
     return {
       name: handler.tool.name,
       description: handler.tool.description ?? '',
-      inputSchema: handler.tool.inputSchema,
-      examples
+      inputSchema: handler.tool.inputSchema
     };
-  }
-
-  private getToolExamples(toolName: string): Array<{
-    description: string;
-    arguments: Record<string, unknown>;
-  }> {
-    const examples: Record<string, Array<{
-      description: string;
-      arguments: Record<string, unknown>;
-    }>> = {
-      'sdd-init': [
-        {
-          description: 'Initialize a new SDD project',
-          arguments: {
-            name: 'my-api-project',
-            path: '/workspace/my-api',
-            language: 'en'
-          }
-        }
-      ],
-      'sdd-status': [
-        {
-          description: 'Check project status by ID',
-          arguments: {
-            projectId: 'proj_123456'
-          }
-        },
-        {
-          description: 'Check project status by path',
-          arguments: {
-            projectPath: '/workspace/my-api'
-          }
-        }
-      ],
-      'sdd-requirements': [
-        {
-          description: 'Generate requirements document',
-          arguments: {
-            projectId: 'proj_123456'
-          }
-        }
-      ],
-      'sdd-design': [
-        {
-          description: 'Generate design document',
-          arguments: {
-            projectId: 'proj_123456'
-          }
-        }
-      ],
-      'sdd-tasks': [
-        {
-          description: 'Generate implementation tasks without extra TDD test-case review',
-          arguments: {
-            projectId: 'proj_123456',
-            reviewTestCases: false
-          }
-        },
-        {
-          description: 'Generate implementation tasks and require TDD test-case review before implementation',
-          arguments: {
-            projectId: 'proj_123456',
-            reviewTestCases: true
-          }
-        }
-      ],
-      'sdd-review-test-cases': [
-        {
-          description: 'Mark optional TDD test-case review checkpoint as reviewed',
-          arguments: {
-            projectId: 'proj_123456'
-          }
-        }
-      ],
-      'sdd-quality-check': [
-        {
-          description: 'Perform Linus-style code review',
-          arguments: {
-            code: 'function example() {\n  if (condition) {\n    return result;\n  }\n}',
-            language: 'typescript'
-          }
-        }
-      ],
-      'sdd-context-load': [
-        {
-          description: 'Load compact handoff context for routine continuation',
-          arguments: {
-            projectId: 'proj_123456',
-            mode: 'compact'
-          }
-        },
-        {
-          description: 'Load full phase documents only when detailed audit context is required',
-          arguments: {
-            projectId: 'proj_123456',
-            mode: 'full'
-          }
-        }
-      ]
-    };
-
-    return examples[toolName] || [];
   }
 
   getToolStats(): {
@@ -319,8 +212,7 @@ export class ToolRegistry {
     
     const toolsByCategory: Record<string, string[]> = {
       'Project Management': ['sdd-init', 'sdd-status', 'sdd-context-load'],
-      'Workflow': ['sdd-requirements', 'sdd-design', 'sdd-tasks'],
-      'Quality Assurance': ['sdd-quality-check']
+      'Workflow': ['sdd-requirements', 'sdd-design', 'sdd-tasks']
     };
 
     return {

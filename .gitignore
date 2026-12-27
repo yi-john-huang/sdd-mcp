@@ -31,15 +31,12 @@ build/
 # This repository also keeps spec-phase JEV sidecars local (installed projects still track them)
 .spec/specs/*/review/jev-*
 
-# Generated SDD agent installs
-# Created by: npx sdd-mcp-server@latest install --all
-.claude/agents/
-.claude/contexts/
-.claude/hooks/
-.claude/rules/
-.claude/skills/
-.agents/
+# Local AI host overrides and scratch state (v7 installs globally via setup-global)
+.claude/
 .codex/
+.omp/
+.agents/
+.sdd-mcp/
 
 # OS files
 .DS_Store
@@ -82,9 +79,3 @@ temp/
 
 # Claude Code local settings
 .claude/settings.local.json
-
-# BEGIN sdd-mcp generated agent files
-.claude/
-.omp/
-.sdd-mcp/
-# END sdd-mcp generated agent files

@@ -3,8 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ContextCompactionService } from '../../../application/services/ContextCompactionService';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
-import type { LoggerPort, ProjectRepository } from '../../../domain/ports';
-import type { Project } from '../../../domain/types';
+import type { LoggerPort } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 
 const FEATURE = 'payments';
@@ -50,17 +49,6 @@ const tasks = [
 
 const logger: LoggerPort = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 
-function repository(): ProjectRepository {
-  const projects: Project[] = [];
-  return {
-    async save(project) { const index = projects.findIndex(({ id }) => id === project.id); if (index < 0) projects.push(project); else projects[index] = project; },
-    async findById(id) { return projects.find((project) => project.id === id) ?? null; },
-    async findByPath(projectPath) { return projects.find((project) => project.path === projectPath) ?? null; },
-    async list() { return [...projects]; },
-    async delete(id) { const index = projects.findIndex((project) => project.id === id); if (index >= 0) projects.splice(index, 1); },
-  };
-}
-
 const SHA = 'a'.repeat(64);
 const OBSERVED_AT = '2026-11-21T10:00:00.000Z';
 
@@ -99,7 +87,7 @@ describe('WorkflowEngineService additive evidence entries', () => {
   let specPath: string;
 
   const createWorkflow = (): WorkflowEngineService =>
-    new WorkflowEngineService(repository(), new ContextCompactionService(fileSystem, logger), logger, fileSystem, undefined, { SDD_EVIDENCE_MODE: 'self-reported' });
+    new WorkflowEngineService(new ContextCompactionService(fileSystem, logger), logger, fileSystem, undefined, { SDD_EVIDENCE_MODE: 'self-reported' });
 
   async function prepareImplementation(workflow: WorkflowEngineService): Promise<void> {
     await workflow.initializeFeature({ projectRoot, featureName: FEATURE, description: 'Govern checkout', language: 'en' });

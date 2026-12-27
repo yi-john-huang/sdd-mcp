@@ -28,7 +28,6 @@ const configSchema = z.object({
     reviewer: roleSchema.optional(),
     'security-auditor': roleSchema.optional(),
     implementer: roleSchema.optional(),
-    'tdd-guide': roleSchema.optional(),
   }).strict(),
 }).strict();
 

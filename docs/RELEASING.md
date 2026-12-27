@@ -1,6 +1,6 @@
 # Releasing
 
-A merge from `develop` to `master` releases a new version. GitHub Actions bumps the version, tags it, creates a GitHub Release, and publishes the package to npm. Nobody edits version numbers by hand.
+A merge from `develop` to `master` releases a new version. GitHub Actions bumps the version, tags it, creates a GitHub Release, and publishes the package to npm. Nobody needs to edit version numbers by hand.
 
 ## How a release flows
 
@@ -40,7 +40,7 @@ The planner starts from the highest `vX.Y.Z` tag. It reads the Conventional Comm
 
 To override the result, add one label to the pull request: `release:patch`, `release:minor`, or `release:major`. The planner fails when the pull request has more than one release label. A label change reruns the planner, and it replaces the earlier bump.
 
-The planner always counts from the released tag. So a rerun gives the same target, and the job commits nothing when `develop` already holds that version.
+The planner always counts from the released tag. So a rerun gives the same target, and the job commits nothing when `develop` already holds that version and `[Unreleased]` is empty.
 
 ## What the bump changes
 
@@ -50,13 +50,16 @@ The planner always counts from the released tag. So a rerun gives the same targe
 - `.claude-plugin/plugin.json`
 - `src/shared/version.ts`
 - The `Current version:` line in `.spec/steering/tech.md`
-- The pinned `sdd-mcp-server@X.Y.Z` commands and `sdd-mcp-server-X.Y.Z.tgz` names in `README.md` and `docs/INSTALL-GUIDE.md`
+- The `**Version**` line at the top of `ARCHITECTURE.md`
+- Any `sdd-mcp-server@X.Y.Z` pin and `sdd-mcp-server-X.Y.Z.tgz` name in `README.md` and `docs/INSTALL-GUIDE.md` that names the previous version
 - `CHANGELOG.md`: the `[Unreleased]` entries move into a dated `[X.Y.Z]` section, and an empty `[Unreleased]` section stays on top
 
 The script does not write release prose. Update these parts by hand when a release needs them:
 
 - The `> **vX.Y.Z** —` highlight line at the top of `README.md`
-- The `Changes by version` table and the version range under `Later updates` in `docs/INSTALL-GUIDE.md`
+- The `Behavior changes by version` table in `docs/INSTALL-GUIDE.md`
+- The `**Last Updated**` line at the top of `ARCHITECTURE.md`
+- `INSTALL_RENDERER_VERSION` in `src/shared/version.ts`, when the rendered Skills, agents, or runtime entries change
 
 Write changelog entries under `[Unreleased]` as you merge work to `develop`. The GitHub Release uses that section as its notes.
 

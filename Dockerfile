@@ -18,9 +18,6 @@ COPY src/ ./src/
 # Build the application
 RUN npm run build
 
-# Create necessary directories for runtime
-RUN mkdir -p ./plugins ./templates ./data
-
 # Dependencies stage - install production dependencies in regular image
 # (distroless doesn't have package managers, so we prepare dependencies here)
 FROM node:18-alpine AS deps
@@ -38,7 +35,7 @@ RUN npm ci --only=production && \
 # - Contains only Node.js runtime and essential libraries
 # - No shell, package managers, or unnecessary binaries
 # - Minimal attack surface and reduced CVE exposure
-FROM gcr.io/distroless/nodejs18-debian11 AS production
+FROM gcr.io/distroless/nodejs18-debian11:nonroot AS production
 
 WORKDIR /app
 
@@ -46,21 +43,14 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package*.json ./
 
-# Copy built application and directories from builder stage
+# Copy built application from builder stage
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/plugins ./plugins
-COPY --from=builder /app/templates ./templates
-COPY --from=builder /app/data ./data
-
-# Expose port
-EXPOSE 3000
 
 # Set environment variables
 ENV NODE_ENV=production
 ENV LOG_LEVEL=info
-ENV PLUGIN_DIR=/app/plugins
-ENV TEMPLATE_DIR=/app/templates
-ENV DATA_DIR=/app/data
 
-# Start the application (distroless runs as non-root user by default)
+# Run as the distroless non-root user (override with --user UID:GID when mounting a host project)
+USER 65532:65532
+
 CMD ["dist/index.js"]

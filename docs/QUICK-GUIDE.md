@@ -4,13 +4,14 @@ This guide shows which Skill to use for a task, and how to combine Skills into a
 
 ## Before you start
 
-1. Install sdd-mcp once: `npx -y sdd-mcp-server@latest setup-global`. Or install it in one project: `npx sdd-mcp-server@latest install --profile lean --target claude-code`.
+1. Install sdd-mcp once per user: `npx -y sdd-mcp-server@latest setup-global`. No project needs its own install.
 2. Reload or restart your host (Claude Code, Codex, Oh My Pi, or Antigravity CLI).
-3. Accept the project trust prompt.
+3. Accept the trust prompt of the host.
+4. Does a repository still hold files from a 3.x to 6.x install? Preview the cleanup there with `npx -y sdd-mcp-server@latest clean-repo`. See the [migration steps](INSTALL-GUIDE.md#upgrade-from-3x-to-6x).
 
 You use Skills only. You do not call MCP tools, and you do not paste workflow JSON. Each Skill restores its saved state when it starts.
 
-**A Skill is missing?** Your installed Skills are older than the package. For example, `/sdd-correct` arrived in 6.1.0. Run `setup-global` again (or `install` again in the project), then reload the host.
+**A Skill is missing?** Your installed Skills are older than the package. For example, `/sdd-correct` arrived in 6.1.0. Run `setup-global` again, then reload the host.
 
 ## How to call a Skill
 
@@ -36,7 +37,7 @@ flowchart TD
     Q1 -- Yes --> Q3{Small and clear?}
     Q3 -- Yes --> Simple["/simple-task"]
     Q3 -- "No: new feature or several parts" --> Formal["/sdd-requirements → /sdd-design → /sdd-tasks → /sdd-implement"]
-    Q1 -- Only add tests --> TestGen["/sdd-test-gen"]
+    Q1 -- Only add tests --> Simple
     Q1 -- An agent repeats a mistake --> Correct["/sdd-correct"]
 ```
 
@@ -44,21 +45,23 @@ flowchart TD
 |---|---|
 | Fix a bug, or make a small change with clear behavior | `/simple-task` |
 | Build a feature that needs requirements, design, or several parts | `/sdd-requirements`, then the next phases |
-| Add tests to code that has none | `/sdd-test-gen` |
+| Add tests to code that has none | `/simple-task` |
 | Get a review of my change | `/sdd-review` |
 | Check my change for security flaws | `/sdd-security-check` |
 | Commit, or prepare a pull request | `/sdd-commit` |
 | Describe this project for the agent (stack, layout, commands) | `/sdd-steering` |
-| Add a project rule for one area, such as an API or database layer | `/sdd-steering-custom` |
+| Add a project rule for one area, such as an API or database layer | `/sdd-steering` |
 | Stop an agent from making the same mistake again | `/sdd-correct` |
 
 ## Skills one by one
 
 ### `/simple-task`
 
-- **Use for:** a bug fix, a refactor, or a small feature with clear expected behavior.
+- **Use for:** a bug fix, a refactor, a small feature with clear expected behavior, or tests only.
 - **Example:** `/simple-task Fix the date parser so it accepts ISO week dates`
+- **Example for tests only:** `/simple-task Only add tests for the retry limits in src/http/client.ts`
 - **What it does:** it writes a failing test, makes the smallest fix, and cleans up. It runs the test at each step.
+- **Tests only:** it does not change production code. A test for existing behavior may pass at once. A test for missing behavior stays red, and the Skill reports it.
 - **You get:** changed files, the failing and passing test output, and checks it could not run.
 - **Do not use for:** work that needs a design decision or touches several components. Use the formal workflow.
 
@@ -90,12 +93,6 @@ flowchart TD
 - **What it does:** for each task, it writes a failing test (RED), makes it pass (GREEN), cleans up, and runs the final check. The server runs the test commands itself and records the real exit codes.
 - **You get:** task states, the changed files, and the test results for each step.
 
-### `/sdd-test-gen`
-
-- **Use for:** adding focused tests to existing behavior, without the full workflow.
-- **Example:** `/sdd-test-gen Cover the retry limits in src/http/client.ts`
-- **You get:** new tests, proof that each test can fail, and the passing run.
-
 ### `/sdd-review`
 
 - **Use for:** a review of a diff, a branch, or a pull request before you merge.
@@ -117,15 +114,10 @@ flowchart TD
 
 ### `/sdd-steering`
 
-- **Use for:** the first time you use sdd-mcp in a repository, or after a large change to the stack or layout.
+- **Use for:** the first time you use sdd-mcp in a repository, or after a large change to the stack or layout. Also use it for a rule that applies to one area.
 - **Example:** `/sdd-steering`
-- **You get:** `.spec/steering/product.md`, `tech.md`, and `structure.md`. The facts come from the repository, and it keeps text you wrote.
-
-### `/sdd-steering-custom`
-
-- **Use for:** a rule that applies to one area, such as "all API handlers validate input with zod".
-- **Example:** `/sdd-steering-custom api-handlers.md Rules for HTTP handlers in src/api`
-- **You get:** one steering file. It loads always, only for matching files, or only when you ask.
+- **Example for one area:** `/sdd-steering Add api-handlers.md: all HTTP handlers in src/api validate input with zod`
+- **You get:** `.spec/steering/product.md`, `tech.md`, and `structure.md`. The facts come from the repository, and it keeps text you wrote. A custom file loads always, only for matching files, or only when you ask.
 
 ### `/sdd-correct`
 
@@ -144,7 +136,7 @@ flowchart TD
 
 1. `/sdd-steering` writes the project description.
 2. Read the three steering files and correct any wrong fact.
-3. Optional: `/sdd-steering-custom` for area-specific rules.
+3. Optional: run `/sdd-steering` again for area-specific rules.
 
 ### Fix a bug
 
@@ -181,7 +173,7 @@ Run the Skill for the phase you were in, for example `/sdd-implement user-export
 
 ### Add tests before a refactor
 
-1. `/sdd-test-gen` for the behavior you will change.
+1. `/simple-task Only add tests for <the behavior you will change>`
 2. `/simple-task` for the refactor. The new tests protect the behavior.
 3. `/sdd-commit`
 
@@ -202,5 +194,5 @@ Run the Skill for the phase you were in, for example `/sdd-implement user-export
 ## Read more
 
 - [Workflow](WORKFLOW.md): the full rules, evidence settings, and the optional JEV advisory.
-- [Installation Guide](INSTALL-GUIDE.md): setup, profiles, upgrades, and troubleshooting.
+- [Installation Guide](INSTALL-GUIDE.md): setup, the `clean-repo` migration, and troubleshooting.
 - [Model Routing](MODEL-ROUTING.md): which model and effort each Skill uses.

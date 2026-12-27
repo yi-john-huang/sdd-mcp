@@ -2,18 +2,18 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 
 export const SDD_TOOL_NAMES = [
   'sdd-init', 'sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement', 'sdd-status',
-  'sdd-approve', 'sdd-review-test-cases', 'sdd-quality-check', 'sdd-context-load',
-  'sdd-template-render', 'sdd-steering', 'sdd-steering-custom', 'sdd-validate-design',
-  'sdd-validate-gap', 'sdd-spec-impl', 'sdd-jev-check',
+  'sdd-approve', 'sdd-review-test-cases', 'sdd-context-load', 'sdd-steering', 'sdd-spec-impl',
+  'sdd-jev-check',
 ] as const;
 
 export type SDDToolName = (typeof SDD_TOOL_NAMES)[number];
 type JsonSchema = Tool['inputSchema'];
 
+const FEATURE_NAME_DESCRIPTION = 'Feature name under .spec/specs';
 const featureName = {
   type: 'string' as const,
   pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$',
-  description: 'Feature name under .spec/specs',
+  description: FEATURE_NAME_DESCRIPTION,
 };
 const revision = { type: 'integer' as const, minimum: 0 };
 const artifactHash = {
@@ -104,9 +104,14 @@ const requiredWhenCheck = (checks: string[], required: string[]) => ({
   then: { required },
 });
 
-export const SDD_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = [
+/**
+ * Single source for every tool. `inputSchema` holds the strict rules that the server enforces;
+ * the advertised schema below is derived from it, so the two cannot drift. Because conditional
+ * rules are not advertised, `description` states them.
+ */
+const STRICT_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = [
   {
-    name: 'sdd-init', description: 'Initialize a governed SDD feature',
+    name: 'sdd-init', description: 'Initialize a governed SDD feature. clarificationAnswers maps each question id to its answer text.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -127,10 +132,9 @@ export const SDD_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> =
   { name: 'sdd-status', description: 'Get one feature status or list all features', inputSchema: { type: 'object', properties: { featureName }, additionalProperties: false } },
   { name: 'sdd-approve', description: 'Approve an exact validated phase revision', inputSchema: featureSchema({ phase, expectedRevision: revision, expectedArtifactSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' }, approvedBy: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,39}$', description: 'Delegated approval only: reviewer name allowed by approval.reviewers' }, reviewSidecar: { type: 'string', pattern: '^review/[a-z0-9._-]{1,120}\\.json$', description: 'Delegated approval only: review/<reviewer>-<phase>-r<revision>.json' } }, ['phase', 'expectedRevision', 'expectedArtifactSha256']) },
   { name: 'sdd-review-test-cases', description: 'Record review for an exact tasks revision', inputSchema: featureSchema({ expectedTasksRevision: revision, expectedArtifactSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' } }, ['expectedTasksRevision', 'expectedArtifactSha256']) },
-  { name: 'sdd-quality-check', description: 'Perform code quality analysis', inputSchema: { type: 'object', properties: { code: { type: 'string' }, language: { type: 'string' } }, required: ['code'], additionalProperties: false } },
   {
     name: 'sdd-context-load',
-    description: 'Load phase-aware governed context',
+    description: 'Load phase-aware governed context. includeUnapproved requires mode full.',
     inputSchema: {
       ...featureSchema({
         mode: { type: 'string', enum: ['compact', 'standard', 'full'] },
@@ -151,13 +155,9 @@ export const SDD_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> =
       }],
     },
   },
-  { name: 'sdd-template-render', description: 'Render an optional SDD scaffold', inputSchema: featureSchema({ templateType: phase, customTemplate: { type: 'string' } }, ['templateType']) },
   { name: 'sdd-steering', description: 'Create or update project steering documents', inputSchema: { type: 'object', properties: { updateMode: { type: 'string', enum: ['create', 'update'] } }, additionalProperties: false } },
-  { name: 'sdd-steering-custom', description: 'Create a custom steering document', inputSchema: { type: 'object', properties: { fileName: { type: 'string' }, topic: { type: 'string' }, inclusionMode: { type: 'string', enum: ['always', 'conditional', 'manual'] }, filePattern: { type: 'string' } }, required: ['fileName', 'topic', 'inclusionMode'], additionalProperties: false } },
-  { name: 'sdd-validate-design', description: 'Validate design artifact', inputSchema: featureSchema() },
-  { name: 'sdd-validate-gap', description: 'Analyze the implementation gap', inputSchema: featureSchema() },
   {
-    name: 'sdd-spec-impl', description: 'Record governed implementation task progress. In verified evidence mode, pass the test command as run.argv; the server runs it and records the observed exit code. COMPLETE may omit run when the project configures a verify command.',
+    name: 'sdd-spec-impl', description: 'Record governed task progress. record-red and record-green need run.argv (verified mode: the server runs it and records the exit code) or evidence (self-reported mode). complete needs affectedArtifacts and may omit run when a verify command is configured. block needs blocker.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -175,7 +175,7 @@ export const SDD_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> =
     },
   },
   {
-    name: 'sdd-jev-check', description: 'Run an opt-in advisory JEV check',
+    name: 'sdd-jev-check', description: 'Run an opt-in advisory JEV check. requirements, design, testcases, and red need featureName; red also needs taskNumber and testName; security needs findings; principles needs units.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -199,3 +199,41 @@ export const SDD_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> =
     },
   },
 ];
+
+/** Keywords the server enforces but does not advertise, to keep tools/list small. */
+const VALIDATION_ONLY_KEYWORDS: ReadonlySet<string> = new Set([
+  'pattern', 'minLength', 'maxLength', 'minItems', 'maxItems', 'uniqueItems', 'minimum',
+  'additionalProperties', 'allOf', 'if', 'then',
+]);
+
+type SchemaNode = Record<string, unknown>;
+
+/** Schema-aware walk: keys under `properties` are field names, never keywords. */
+function advertise(node: SchemaNode): SchemaNode {
+  const slim: SchemaNode = {};
+  for (const [keyword, value] of Object.entries(node)) {
+    if (VALIDATION_ONLY_KEYWORDS.has(keyword) || value === FEATURE_NAME_DESCRIPTION) continue;
+    if (keyword === 'properties') {
+      slim[keyword] = Object.fromEntries(
+        Object.entries(value as Record<string, SchemaNode>).map(([field, schema]) => [field, advertise(schema)]),
+      );
+    } else if (keyword === 'items') {
+      slim[keyword] = advertise(value as SchemaNode);
+    } else if (keyword === 'oneOf') {
+      slim[keyword] = (value as SchemaNode[]).map(advertise);
+    } else {
+      slim[keyword] = value;
+    }
+  }
+  return slim;
+}
+
+/** Slim definitions published by tools/list. */
+export const SDD_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = STRICT_TOOL_DEFINITIONS.map(
+  (tool) => ({ ...tool, inputSchema: advertise(tool.inputSchema) as JsonSchema }),
+);
+
+/** Strict schemas that the server applies to every call before a handler runs. */
+export const SDD_TOOL_VALIDATION_SCHEMAS = Object.fromEntries(
+  STRICT_TOOL_DEFINITIONS.map(({ name, inputSchema }) => [name, inputSchema]),
+) as Readonly<Record<SDDToolName, JsonSchema>>;

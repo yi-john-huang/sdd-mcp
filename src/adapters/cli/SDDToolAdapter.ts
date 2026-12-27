@@ -4,8 +4,6 @@ import path from "node:path";
 import { injectable, inject } from "inversify";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { TYPES } from "../../infrastructure/di/types.js";
-import { TemplateService } from "../../application/services/TemplateService.js";
-import { QualityService } from "../../application/services/QualityService.js";
 import { SteeringDocumentService } from "../../application/services/SteeringDocumentService.js";
 import { CodebaseAnalysisService } from "../../application/services/CodebaseAnalysisService.js";
 import { RequirementsClarificationService } from "../../application/services/RequirementsClarificationService.js";
@@ -14,12 +12,14 @@ import { WorkflowEngineService } from "../../application/services/WorkflowEngine
 import { GovernanceError } from "../../application/services/WorkflowErrors.js";
 import type { JevAdvisoryService } from "../../application/services/JevAdvisoryService.js";
 import type { JevCheckKind, JevCheckRequest } from "../../application/services/JevCheckTypes.js";
-import { LoggerPort } from "../../domain/ports.js";
-import { Project, ClarificationAnswers } from "../../domain/types.js";
+import { readProjectJevSetting, resolveJevSettings } from "../../application/services/JevSettings.js";
+import { FileSystemPort, LoggerPort } from "../../domain/ports.js";
+import { ClarificationAnswers } from "../../domain/types.js";
 import { ensureStaticSteeringDocuments } from "../../application/services/staticSteering.js";
 import {
   SDD_TOOL_DEFINITIONS,
   SDD_TOOL_NAMES,
+  SDD_TOOL_VALIDATION_SCHEMAS,
   SDDToolName,
 } from "../../infrastructure/mcp/sddToolDefinitions.js";
 export { SDD_TOOL_NAMES };
@@ -27,17 +27,16 @@ export { SDD_TOOL_NAMES };
 
 export interface SDDToolHandler {
   name: string;
+  /** Advertised definition returned by tools/list. */
   tool: Tool;
+  /** Strict schema for server-side argument validation; defaults to tool.inputSchema. */
+  validationSchema?: object;
   handler: (args: Record<string, unknown>) => Promise<unknown>;
 }
 
 @injectable()
 export class SDDToolAdapter {
   constructor(
-    @inject(TYPES.TemplateService)
-    private readonly templateService: TemplateService,
-    @inject(TYPES.QualityService)
-    private readonly qualityService: QualityService,
     @inject(TYPES.SteeringDocumentService)
     private readonly steeringService: SteeringDocumentService,
     @inject(TYPES.CodebaseAnalysisService)
@@ -49,13 +48,29 @@ export class SDDToolAdapter {
     @inject(TYPES.LoggerPort) private readonly logger: LoggerPort,
     @inject(TYPES.JevAdvisoryService)
     private readonly jevService: JevAdvisoryService,
+    @inject(TYPES.FileSystemPort) private readonly fileSystem: FileSystemPort,
+    @inject(TYPES.ProcessEnvironment)
+    private readonly env: Readonly<Record<string, string | undefined>>,
   ) { }
 
   private resolveWorkspaceRoot(): string {
     return path.resolve(process.env.CLAUDE_PROJECT_DIR || process.cwd());
   }
 
-  getSDDTools(): SDDToolHandler[] {
+  /**
+   * Tools to register for this server. An unreadable or invalid project config counts as
+   * "no JEV setting", so it can never stop startup.
+   */
+  async getEnabledSDDTools(): Promise<SDDToolHandler[]> {
+    const envDecides = (this.env.SDD_JEV_ENABLED ?? '').trim() !== '';
+    const projectSetting = envDecides
+      ? undefined
+      : await readProjectJevSetting(this.resolveWorkspaceRoot(), this.fileSystem);
+    return this.getSDDTools({ jevEnabled: resolveJevSettings(this.env, projectSetting).enabled });
+  }
+
+  /** `sdd-jev-check` is included only when `jevEnabled` is true. */
+  getSDDTools(options: { jevEnabled?: boolean } = {}): SDDToolHandler[] {
     const handlers: Record<SDDToolName, (args: Record<string, unknown>) => Promise<unknown>> = {
       "sdd-init": this.handleProjectInit.bind(this),
       "sdd-requirements": this.handleRequirements.bind(this),
@@ -65,20 +80,18 @@ export class SDDToolAdapter {
       "sdd-status": this.handleProjectStatus.bind(this),
       "sdd-approve": this.handleApprove.bind(this),
       "sdd-review-test-cases": this.handleReviewTestCases.bind(this),
-      "sdd-quality-check": this.handleQualityCheck.bind(this),
       "sdd-context-load": this.handleContextLoad.bind(this),
-      "sdd-template-render": this.handleTemplateRender.bind(this),
       "sdd-steering": this.handleSteering.bind(this),
-      "sdd-steering-custom": this.handleSteeringCustom.bind(this),
-      "sdd-validate-design": this.handleValidateDesign.bind(this),
-      "sdd-validate-gap": this.handleValidateGap.bind(this),
       "sdd-spec-impl": this.handleSpecImplementation.bind(this),
       "sdd-jev-check": this.handleJevCheck.bind(this),
     };
 
-    return SDD_TOOL_DEFINITIONS.map((tool) => ({
+    return SDD_TOOL_DEFINITIONS.filter(
+      ({ name }) => name !== "sdd-jev-check" || options.jevEnabled === true,
+    ).map((tool) => ({
       name: tool.name,
       tool,
+      validationSchema: SDD_TOOL_VALIDATION_SCHEMAS[tool.name],
       handler: handlers[tool.name],
     }));
   }
@@ -126,12 +139,6 @@ export class SDDToolAdapter {
   }
 
 
-  private async requireFeatureProject(featureName: unknown): Promise<Project> {
-    return this.workflowEngineService.loadProject({
-      projectRoot: this.resolveWorkspaceRoot(),
-      featureName: this.requireFeatureName(featureName),
-    });
-  }
   private requireFeatureName(featureName: unknown): string {
     if (typeof featureName !== "string" || featureName.length === 0) {
       throw new Error("Invalid argument: featureName must be a non-empty string");
@@ -224,23 +231,6 @@ export class SDDToolAdapter {
     });
   }
 
-  private async handleQualityCheck(
-    args: Record<string, unknown>,
-  ): Promise<string> {
-    const { code, language = "typescript" } = args;
-
-    if (typeof code !== "string") {
-      throw new Error("Invalid argument: code must be a string");
-    }
-
-    const report = await this.qualityService.performQualityCheck({
-      code,
-      language: language as string,
-    });
-
-    return this.qualityService.formatQualityReport(report);
-  }
-
   private async handleContextLoad(
     args: Record<string, unknown>,
   ): Promise<unknown> {
@@ -262,51 +252,6 @@ export class SDDToolAdapter {
       ifNoneMatch: ifNoneMatch as string | undefined,
       includeUnapproved: includeUnapproved as boolean | undefined,
     });
-  }
-  private async handleTemplateRender(args: Record<string, unknown>): Promise<unknown> {
-    const project = await this.requireFeatureProject(args.featureName);
-    const templateType = args.templateType;
-    if (args.customTemplate !== undefined) {
-      if (typeof args.customTemplate !== "string") {
-        throw new Error("Invalid argument: customTemplate must be a string");
-      }
-      return {
-        featureName: project.name,
-        templateType,
-        content: args.customTemplate,
-      };
-    }
-    let content: string;
-    switch (templateType) {
-      case "requirements":
-        content = await this.templateService.generateRequirementsTemplate(project);
-        break;
-      case "design":
-        content = await this.templateService.generateDesignTemplate(project);
-        break;
-      case "tasks":
-        content = await this.templateService.generateTasksTemplate(project);
-        break;
-      default:
-        throw new Error("Invalid argument: templateType must be requirements, design, or tasks");
-    }
-    return { featureName: project.name, templateType, content };
-  }
-
-  private async handleValidateDesign(args: Record<string, unknown>): Promise<unknown> {
-    const projectRoot = this.resolveWorkspaceRoot();
-    return this.workflowEngineService.validateDesignArtifact({
-      projectRoot,
-      featureName: this.requireFeatureName(args.featureName),
-    });
-  }
-
-  private async handleValidateGap(args: Record<string, unknown>): Promise<unknown> {
-    const project = await this.requireFeatureProject(args.featureName);
-    return {
-      featureName: project.name,
-      analysis: await this.codebaseAnalysisService.analyzeCodebase(project.path),
-    };
   }
 
   private async handleSpecImplementation(args: Record<string, unknown>): Promise<unknown> {
@@ -377,7 +322,7 @@ export class SDDToolAdapter {
         content: structureContent,
       });
 
-      // Create static steering documents (including AGENTS.md) if they don't exist
+      // Create static steering documents if they don't exist
       await this.createStaticSteeringDocuments(projectPath);
 
       // Get project info from package.json
@@ -416,10 +361,10 @@ export class SDDToolAdapter {
 - Project type: ${packageJson.type || "Unknown"}
 - Existing steering: Updated preserving customizations
 
-**Tip**: For a complete target-native component installation, run:
-\`npx sdd-mcp-server install --profile full\`
+**Tip**: To install the user-level runtime, Skills, and agents for every host, run:
+\`npx sdd-mcp-server setup-global\`
 
-Choose Codex or Claude Code interactively, or pass \`--target\` explicitly in automation.`;
+Pass \`--target claude-code|codex|omp|antigravity\` to set up one host only.`;
     } catch (error) {
       this.logger.error(
         "Failed to generate steering documents",
@@ -429,62 +374,6 @@ Choose Codex or Claude Code interactively, or pass \`--target\` explicitly in au
         `Failed to generate steering documents: ${(error as Error).message}`,
       );
     }
-  }
-
-  private async handleSteeringCustom(
-    args: Record<string, unknown>,
-  ): Promise<string> {
-    const { fileName, topic, inclusionMode, filePattern } = args;
-    const projectPath = this.resolveWorkspaceRoot();
-
-    if (
-      typeof fileName !== "string" ||
-      typeof topic !== "string" ||
-      typeof inclusionMode !== "string"
-    ) {
-      throw new Error(
-        "Invalid arguments: fileName, topic, and inclusionMode must be strings",
-      );
-    }
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(fileName)) {
-      throw new Error("Invalid argument: fileName must be a Markdown basename");
-    }
-    if (!["always", "conditional", "manual"].includes(inclusionMode)) {
-      throw new Error("Invalid argument: inclusionMode must be always, conditional, or manual");
-    }
-
-
-    const content = `# ${topic}
-
-## Purpose
-Define the purpose and scope of this steering document.
-
-## Guidelines
-- Guideline 1
-- Guideline 2
-
-## Usage
-Describe when and how this steering document should be applied.
-
-## Inclusion Mode
-Mode: ${inclusionMode}${filePattern
-        ? `
-Pattern: ${filePattern}`
-        : ""
-      }
-
-Generated on: ${new Date().toISOString()}
-`;
-
-    await this.steeringService.createSteeringDocument(projectPath, {
-      name: fileName,
-      type: "CUSTOM" as any,
-      mode: inclusionMode.toUpperCase() as any,
-      patterns: filePattern ? [filePattern as string] : [],
-      content,
-    });
-
-    return `Custom steering document "${fileName}" created successfully with ${inclusionMode} inclusion mode.`;
   }
 
   private async generateProductSteering(analysis: any, projectPath: string): Promise<string> {

@@ -6,7 +6,7 @@ import { ContextCompactionService } from '../../../application/services/ContextC
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import { GovernanceError } from '../../../application/services/WorkflowErrors';
 import * as validation from '../../../application/services/WorkflowValidationService';
-import type { LoggerPort, ProjectRepository } from '../../../domain/ports';
+import type { LoggerPort } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 
 const requirements = [
@@ -53,9 +53,6 @@ const tasks = [
 
 const logger: LoggerPort = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 const sha = (content: string): string => createHash('sha256').update(content).digest('hex');
-const repository = (): ProjectRepository => ({
-  save: async () => undefined, findById: async () => null, findByPath: async () => null, list: async () => [], delete: async () => undefined,
-});
 
 describe('WorkflowEngineService.readAdvisorySnapshot', () => {
   let projectRoot: string;
@@ -66,7 +63,7 @@ describe('WorkflowEngineService.readAdvisorySnapshot', () => {
   beforeEach(async () => {
     projectRoot = await mkdtemp(path.join(os.tmpdir(), 'jev-snapshot-'));
     const fileSystem = new NodeFileSystemAdapter();
-    workflow = new WorkflowEngineService(repository(), new ContextCompactionService(fileSystem, logger), logger, fileSystem);
+    workflow = new WorkflowEngineService(new ContextCompactionService(fileSystem, logger), logger, fileSystem);
     await workflow.initializeFeature({ projectRoot, featureName: feature, description: 'Govern checkout', language: 'en' });
   });
   afterEach(async () => {

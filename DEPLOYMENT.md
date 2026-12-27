@@ -1,58 +1,56 @@
 # MCP SDD Server Deployment Guide
 
-This document explains how to deploy the MCP SDD Server in various environments.
+This document explains how to run sdd-mcp for a user, from source, and in a container.
 
-## Quick Start
+The server speaks MCP over **stdio**. The host starts one process per session and closes it at the end. The server opens no network port, has no HTTP endpoint, and needs no database. The only state is the `.spec/` directory of the project.
 
-### Local Development
+## Set up the hosts
+
+Most users need only this step. It installs the runtime entry, 11 Skills, and 5 agents for Claude Code, Codex, OMP, and Antigravity CLI:
+
 ```bash
-# Clone and install
-git clone <repository-url>
-cd sdd-mcp-server
+npx -y sdd-mcp-server@latest setup-global
+
+# Optional: one host, and custom role models
+npx -y sdd-mcp-server@latest setup-global --target codex --model-roles ./models.yaml
+```
+
+- Setup writes only user-level files. No repository needs its own install.
+- Without `--model-roles`, setup reads `~/.config/sdd-mcp/model-roles.yaml` when that file exists.
+- Reload the host, then accept its trust prompt.
+- For a repository with files from a 3.x to 6.x install, run `npx -y sdd-mcp-server@latest clean-repo`, review the report, then add `--apply`.
+
+See the [installation guide](docs/INSTALL-GUIDE.md).
+
+## Run from source
+
+```bash
+git clone https://github.com/yi-john-huang/sdd-mcp.git
+cd sdd-mcp
 npm install
-
-# Run in development mode
-npm run dev
-
-# Or build and run production locally
 npm run build
 npm start
 ```
 
-### Docker Deployment
-```bash
-# Build and run with Docker Compose
-docker-compose up -d
+`npm start` runs `node dist/index.js` and waits for MCP messages on stdin. It exits when stdin closes.
 
-# View logs
-docker-compose logs -f sdd-mcp-server
+To let a host use a source build, register `node /absolute/path/sdd-mcp/mcp-server.js` as the command.
 
-# Scale if needed
-docker-compose up -d --scale sdd-mcp-server=3
-```
+## Requirements
 
-## Environment Configuration
+- Node.js 18 or newer.
+- Git 2.30 or newer for the optional JEV `baseRef`. Git is also needed to bind evidence to the working tree. Without a git repository, the server skips those checks.
+- The test programs of your project, because the server runs the test commands itself.
 
-### Required Environment Variables
+The package has 11 runtime dependencies: `@modelcontextprotocol/sdk`, `ajv`, `ajv-formats`, `inversify`, `jsonc-parser`, `reflect-metadata`, `smol-toml`, `uuid`, `write-file-atomic`, `yaml`, and `zod`.
 
-| Variable | Description | Default | Required |
-|----------|-------------|---------|----------|
-| `NODE_ENV` | Environment mode | `development` | No |
-| `LOG_LEVEL` | Logging level | `info` | No |
-| `PORT` | Server port | `3000` | No |
+## Environment configuration
 
-### Optional Environment Variables
+Every variable is optional.
 
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
-| `PLUGIN_DIR` | Plugin directory path | `./plugins` | `/app/plugins` |
-| `TEMPLATE_DIR` | Template directory path | `./templates` | `/app/templates` |
-| `DATA_DIR` | Data storage path | `./data` | `/app/data` |
-| `DEFAULT_LANG` | Default language | `en` | `es` |
-| `MAX_PLUGINS` | Maximum concurrent plugins | `100` | `50` |
-| `HOOK_TIMEOUT` | Hook execution timeout (ms) | `5000` | `10000` |
-| `REDIS_URL` | Redis connection URL | - | `redis://localhost:6379` |
-| `DATABASE_URL` | Database connection URL | - | `postgres://user:pass@host:5432/db` |
+| `CLAUDE_PROJECT_DIR` | Project root that holds `.spec/`. An empty value counts as unset | The working directory | `/home/me/project` |
 | `SDD_JEV_ENABLED` | Enables the optional JEV advisory (`1`, `true`, `yes`, or `on`). Any other value disables it. Wins over `.spec/sdd-config.json` `{"jev":{"enabled":true}}` | unset (off) | `true` |
 | `SDD_JEV_API_KEY` | JEV API key. Read only from this variable | - | - |
 | `SDD_JEV_ALLOW_CODE` | Lets JEV send bounded code excerpts (same values as `SDD_JEV_ENABLED`) | unset (off) | `true` |
@@ -72,468 +70,53 @@ See [Optional JEV advisory](docs/WORKFLOW.md#optional-jev-advisory) and [Verifie
 
 A list with an invalid entry is ignored as a whole, and the default applies.
 
-### Advanced Configuration
+`setup-global` and `clean-repo` also read `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and the OMP variables. See [Paths](docs/INSTALL-GUIDE.md#paths).
 
-#### Plugin System
+## Docker
+
+The `Dockerfile` builds the server in `node:18-alpine` and copies `dist/` and the production dependencies into `gcr.io/distroless/nodejs18-debian11:nonroot` with `USER 65532:65532`. The image has no shell, no package manager, and no exposed port. It needs no data, template, or extension mount.
+
 ```bash
-# Plugin discovery settings
-PLUGIN_AUTO_DISCOVER=true
-PLUGIN_SCAN_INTERVAL=300000  # 5 minutes
-PLUGIN_MAX_MEMORY=128MB
-
-# Plugin security
-PLUGIN_SANDBOX_ENABLED=true
-PLUGIN_ALLOWED_MODULES=fs,path,crypto
-PLUGIN_BLOCKED_MODULES=child_process,cluster
+docker build --target production -t sdd-mcp-server .
 ```
 
-#### Performance Tuning
+Register this command in your host. It mounts one project and keeps stdin open with `-i`:
+
 ```bash
-# Memory and CPU limits
-NODE_OPTIONS="--max-old-space-size=4096"
-UV_THREADPOOL_SIZE=16
-
-# Request handling
-MAX_CONCURRENT_REQUESTS=1000
-REQUEST_TIMEOUT=30000
-
-# Template rendering
-TEMPLATE_CACHE_SIZE=500
-TEMPLATE_CACHE_TTL=3600000  # 1 hour
-```
-
-## Deployment Options
-
-### 1. Docker Deployment
-
-#### Simple Docker Run
-```bash
-# Build image
-docker build -t sdd-mcp-server .
-
-# Run container
-docker run -d \
-  --name sdd-mcp-server \
-  -p 3000:3000 \
-  -e NODE_ENV=production \
-  -e LOG_LEVEL=info \
-  -v $(pwd)/plugins:/app/plugins:ro \
-  -v $(pwd)/templates:/app/templates:ro \
-  -v sdd_data:/app/data \
+docker run -i --rm \
+  --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD:/project" -e CLAUDE_PROJECT_DIR=/project \
   sdd-mcp-server
 ```
 
-#### Docker Compose (Recommended)
-```bash
-# Production deployment with all services
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+- **Test commands:** the image has no `npm`, `git`, or test runner. So the server cannot run most evidence commands or bind evidence to the working tree. Use the `npx` runtime for normal work. In the container, set `SDD_EVIDENCE_MODE=self-reported` only if you accept evidence that nobody checks.
+- **Setup commands:** the image holds only the server. Run `setup-global` and `clean-repo` with `npx`.
+- **Detached mode:** the server exits when stdin closes. Always run it attached with `-i` (or `stdin_open: true` in Compose).
 
-# Development with hot reload
-docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
-```
-
-### 2. Kubernetes Deployment
-
-#### Basic Deployment
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: sdd-mcp-server
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: sdd-mcp-server
-  template:
-    metadata:
-      labels:
-        app: sdd-mcp-server
-    spec:
-      containers:
-      - name: sdd-mcp-server
-        image: sdd-mcp-server:latest
-        ports:
-        - containerPort: 3000
-        env:
-        - name: NODE_ENV
-          value: "production"
-        - name: LOG_LEVEL
-          value: "info"
-        resources:
-          requests:
-            memory: "256Mi"
-            cpu: "250m"
-          limits:
-            memory: "512Mi"
-            cpu: "500m"
-        volumeMounts:
-        - name: plugins
-          mountPath: /app/plugins
-          readOnly: true
-        - name: templates
-          mountPath: /app/templates
-          readOnly: true
-        - name: data
-          mountPath: /app/data
-      volumes:
-      - name: plugins
-        configMap:
-          name: sdd-plugins
-      - name: templates
-        configMap:
-          name: sdd-templates
-      - name: data
-        persistentVolumeClaim:
-          claimName: sdd-data-pvc
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: sdd-mcp-server-service
-spec:
-  selector:
-    app: sdd-mcp-server
-  ports:
-  - protocol: TCP
-    port: 80
-    targetPort: 3000
-  type: LoadBalancer
-```
-
-#### Helm Chart
-```bash
-# Install with Helm
-helm install sdd-mcp-server ./helm/sdd-mcp-server \
-  --set image.tag=latest \
-  --set replicaCount=3 \
-  --set resources.requests.memory=256Mi
-```
-
-### 3. Cloud Platform Deployments
-
-#### AWS ECS
-```json
-{
-  "family": "sdd-mcp-server",
-  "networkMode": "awsvpc",
-  "requiresCompatibilities": ["FARGATE"],
-  "cpu": "512",
-  "memory": "1024",
-  "executionRoleArn": "arn:aws:iam::ACCOUNT:role/ecsTaskExecutionRole",
-  "containerDefinitions": [
-    {
-      "name": "sdd-mcp-server",
-      "image": "your-repo/sdd-mcp-server:latest",
-      "portMappings": [
-        {
-          "containerPort": 3000,
-          "protocol": "tcp"
-        }
-      ],
-      "environment": [
-        {"name": "NODE_ENV", "value": "production"},
-        {"name": "LOG_LEVEL", "value": "info"}
-      ],
-      "logConfiguration": {
-        "logDriver": "awslogs",
-        "options": {
-          "awslogs-group": "/ecs/sdd-mcp-server",
-          "awslogs-region": "us-east-1",
-          "awslogs-stream-prefix": "ecs"
-        }
-      }
-    }
-  ]
-}
-```
-
-#### Google Cloud Run
-```bash
-# Deploy to Cloud Run
-gcloud run deploy sdd-mcp-server \
-  --image gcr.io/PROJECT_ID/sdd-mcp-server \
-  --platform managed \
-  --region us-central1 \
-  --port 3000 \
-  --memory 1Gi \
-  --cpu 1 \
-  --set-env-vars NODE_ENV=production,LOG_LEVEL=info \
-  --allow-unauthenticated
-```
-
-#### Azure Container Instances
-```bash
-# Create container group
-az container create \
-  --resource-group myResourceGroup \
-  --name sdd-mcp-server \
-  --image myregistry.azurecr.io/sdd-mcp-server:latest \
-  --cpu 1 \
-  --memory 1 \
-  --ports 3000 \
-  --environment-variables NODE_ENV=production LOG_LEVEL=info \
-  --dns-name-label sdd-mcp-server
-```
-
-## Production Considerations
-
-### Security
-
-#### Container Security (Distroless)
-
-The MCP SDD Server uses Google's distroless container images for maximum security:
+`docker-compose.yml` configures the same hardening settings with `stdin_open: true`, `restart: "no"`, and `user: "${UID:-65532}:${GID:-65532}"`. To start the server from it, pass your host UID and GID in an attached run:
 
 ```bash
-# Build distroless production image
-docker build --target production -t sdd-mcp-server-secure .
-
-# Security features included:
-# - No shell, package managers, or unnecessary binaries
-# - Minimal attack surface with only Node.js runtime
-# - Non-root user execution (UID 1001)
-# - Read-only filesystem protection
-# - Dropped Linux capabilities
-# - no-new-privileges security option
+env UID="$(id -u)" GID="$(id -g)" docker compose run --rm -T \
+  -v "$PWD:/project" -e CLAUDE_PROJECT_DIR=/project \
+  sdd-mcp-server
 ```
 
-**Container Security Benefits:**
-- **Reduced CVE exposure**: Only essential runtime libraries included
-- **No privilege escalation**: Cannot gain root access or install packages
-- **Immutable filesystem**: Application files cannot be modified at runtime
-- **Minimal capabilities**: Only SETUID/SETGID for Node.js process management
-- **No debugging tools**: Attackers cannot use shells or system utilities
+## Verify a deployment
 
-**Security Validation:**
+Send two MCP messages and read the tool list:
+
 ```bash
-# Verify non-root execution
-docker run --rm sdd-mcp-server-secure whoami  # Should fail (no shell)
-
-# Check security options
-docker inspect sdd-mcp-server-secure | grep -A5 SecurityOpt
-
-# Verify read-only filesystem
-docker run --rm sdd-mcp-server-secure touch /test  # Should fail
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"check","version":"1.0.0"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+  | node mcp-server.js
 ```
 
-#### SSL/TLS Configuration
-```bash
-# Generate self-signed certificate for testing
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout ssl/private.key \
-  -out ssl/certificate.crt
+The server prints two JSON lines and exits with status 0. The second line lists 11 tools, or 12 when JEV is enabled.
 
-# Use Let's Encrypt for production
-certbot certonly --standalone -d yourdomain.com
-```
-
-#### Environment Security
-```bash
-# Use secrets management
-export PLUGIN_ENCRYPTION_KEY=$(openssl rand -base64 32)
-export SESSION_SECRET=$(openssl rand -base64 32)
-export API_KEY_SALT=$(openssl rand -base64 16)
-```
-
-### Monitoring and Logging
-
-#### Health Checks
-```bash
-# Built-in health endpoint
-curl http://localhost:3000/health
-
-# Custom health check script
-#!/bin/bash
-response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health)
-if [ $response -eq 200 ]; then
-  echo "Service is healthy"
-  exit 0
-else
-  echo "Service is unhealthy: $response"
-  exit 1
-fi
-```
-
-#### Log Configuration
-```bash
-# Structured logging with JSON
-export LOG_FORMAT=json
-export LOG_TIMESTAMP=true
-export LOG_CORRELATION_ID=true
-
-# Log rotation
-export LOG_MAX_SIZE=100MB
-export LOG_MAX_FILES=10
-export LOG_ROTATION_INTERVAL=daily
-```
-
-### Performance Optimization
-
-#### Load Balancing
-```nginx
-upstream sdd_mcp_backend {
-    least_conn;
-    server sdd-mcp-1:3000 weight=3;
-    server sdd-mcp-2:3000 weight=3;
-    server sdd-mcp-3:3000 weight=2;
-    keepalive 32;
-}
-
-server {
-    listen 80;
-    server_name yourdomain.com;
-    
-    location / {
-        proxy_pass http://sdd_mcp_backend;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_connect_timeout 30s;
-        proxy_send_timeout 30s;
-        proxy_read_timeout 30s;
-    }
-}
-```
-
-#### Caching Strategy
-```bash
-# Redis configuration for caching
-export REDIS_HOST=localhost
-export REDIS_PORT=6379
-export CACHE_TTL=3600
-export CACHE_PREFIX=sdd:
-
-# Enable response caching
-export ENABLE_RESPONSE_CACHE=true
-export RESPONSE_CACHE_TTL=300
-```
-
-### Backup and Recovery
-
-#### Data Backup
-```bash
-#!/bin/bash
-# Backup script
-DATE=$(date +%Y%m%d_%H%M%S)
-BACKUP_DIR="/backups/sdd-mcp/$DATE"
-
-# Create backup directory
-mkdir -p $BACKUP_DIR
-
-# Backup data directory
-tar -czf $BACKUP_DIR/data.tar.gz /app/data/
-
-# Backup configuration
-cp /app/config/* $BACKUP_DIR/
-
-# Backup plugins
-tar -czf $BACKUP_DIR/plugins.tar.gz /app/plugins/
-
-echo "Backup completed: $BACKUP_DIR"
-```
-
-#### Disaster Recovery
-```bash
-#!/bin/bash
-# Recovery script
-BACKUP_DATE=$1
-
-if [ -z "$BACKUP_DATE" ]; then
-  echo "Usage: $0 <backup_date>"
-  exit 1
-fi
-
-BACKUP_DIR="/backups/sdd-mcp/$BACKUP_DATE"
-
-# Stop service
-docker-compose down
-
-# Restore data
-tar -xzf $BACKUP_DIR/data.tar.gz -C /
-
-# Restore configuration
-cp $BACKUP_DIR/config/* /app/config/
-
-# Restore plugins
-tar -xzf $BACKUP_DIR/plugins.tar.gz -C /
-
-# Start service
-docker-compose up -d
-
-echo "Recovery completed from backup: $BACKUP_DATE"
-```
-
-## Troubleshooting
-
-### Common Issues
-
-#### Service Won't Start
-```bash
-# Check logs
-docker-compose logs sdd-mcp-server
-
-# Check configuration
-docker exec sdd-mcp-server env
-
-# Test connectivity
-docker exec sdd-mcp-server curl localhost:3000/health
-```
-
-#### Plugin Loading Issues
-```bash
-# Check plugin directory permissions
-ls -la /app/plugins/
-
-# Validate plugin manifests
-find /app/plugins -name "plugin.json" -exec echo "=== {} ===" \; -exec cat {} \;
-
-# Debug plugin loading
-export DEBUG=plugin:*
-npm start
-```
-
-#### Memory Issues
-```bash
-# Monitor memory usage
-docker stats sdd-mcp-server
-
-# Increase memory limit
-docker update --memory=2g sdd-mcp-server
-
-# Enable memory profiling
-export NODE_OPTIONS="--inspect=0.0.0.0:9229"
-```
-
-### Performance Tuning
-
-#### Optimize for High Load
-```bash
-# Increase worker processes
-export CLUSTER_WORKERS=4
-
-# Tune garbage collection
-export NODE_OPTIONS="--max-old-space-size=4096 --gc-interval=100"
-
-# Enable connection pooling
-export DB_POOL_SIZE=20
-export DB_POOL_TIMEOUT=30000
-```
-
-#### Monitor Performance
-```bash
-# Enable performance metrics
-export ENABLE_METRICS=true
-export METRICS_PORT=9090
-
-# Custom performance monitoring
-curl http://localhost:9090/metrics
-```
-
-## Maintenance
-
-### Continuous integration
+## Continuous integration
 CI runs these steps on Linux and macOS, in this order:
 
 ```bash
@@ -546,30 +129,20 @@ npm test
 
 The lint ratchet fails on any ESLint error, and on any warning count per file and rule that is above `scripts/lint-baseline.json`. After you fix warnings, run `npm run lint:baseline` to lower the recorded counts and commit the baseline. The command never raises a count. A missing or malformed baseline exits 2; `node scripts/lint-ratchet.mjs --init` writes a new one.
 
+## Update
 
-### Regular Tasks
-- Update dependencies monthly
-- Rotate logs weekly
-- Backup data daily
-- Monitor disk usage
-- Review security patches
-- Update SSL certificates
-- Clean up old Docker images
+1. Run `npx -y sdd-mcp-server@latest setup-global` again. It upgrades unchanged files and reports the files that you changed.
+2. Reload the host.
+3. Rebuild the image if you use Docker.
 
-### Update Procedure
-```bash
-# 1. Backup current state
-./backup.sh
+Specs need no migration. Back up `.spec/` with the repository.
 
-# 2. Pull new version
-docker pull sdd-mcp-server:latest
+## Troubleshooting
 
-# 3. Update with zero downtime
-docker-compose up -d --no-deps --scale sdd-mcp-server=2 sdd-mcp-server
-docker-compose up -d --no-deps --remove-orphans
-
-# 4. Verify deployment
-curl http://localhost:3000/health
-```
-
-For more help or advanced configurations, read the main documentation or contact the development team.
+| Symptom | Cause and fix |
+|---|---|
+| The host cannot connect | See [Check the connection](docs/INSTALL-GUIDE.md#check-the-connection). |
+| The process exits at once | Its stdin is closed. Start it from an MCP host, or use `docker run -i`. |
+| `EvidenceCommandNotAllowed` | Add the program to `evidence.allowedCommands`. |
+| `EvidenceRunTimedOut` | Narrow the test selection or raise `SDD_EVIDENCE_TIMEOUT_MS`. |
+| `sdd-jev-check` is missing | JEV is off. Set `SDD_JEV_ENABLED`, then restart the server. |

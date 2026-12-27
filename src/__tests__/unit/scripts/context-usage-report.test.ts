@@ -68,9 +68,9 @@ describe('context usage report', () => {
 
   test('enforces target-specific v3.5.1 static reduction gates', () => {
     const reductions = calculateStaticReductions([
-      { target: 'codex', profile: 'full', hostVisible: { totalBytes: 2074 } },
-      { target: 'omp', profile: 'full', hostVisible: { totalBytes: 1355 } },
-      { target: 'claude-code', profile: 'full', hostVisible: { totalBytes: 1161 } },
+      { target: 'codex', profile: 'global', hostVisible: { totalBytes: 2074 } },
+      { target: 'omp', profile: 'global', hostVisible: { totalBytes: 1355 } },
+      { target: 'claude-code', profile: 'global', hostVisible: { totalBytes: 1161 } },
     ]);
     expect(reductions.map(({ target, passes }) => [target, passes])).toEqual([
       ['codex', true],

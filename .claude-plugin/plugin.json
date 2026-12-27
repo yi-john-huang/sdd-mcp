@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/anthropics/claude-code-plugins/main/schema/plugin.json",
   "name": "sdd-mcp",
   "displayName": "SDD MCP Server",
-  "version": "6.2.0",
+  "version": "7.0.0",
   "description": "Spec-Driven Development (SDD) plugin for Claude Code providing a comprehensive workflow for building features with requirements, design, tasks, and implementation phases.",
   "author": "SDD Team",
   "license": "MIT",
@@ -47,13 +47,8 @@
         },
         {
           "name": "sdd-steering",
-          "description": "Create project steering documents",
+          "description": "Create project and custom steering documents",
           "command": "/sdd-steering"
-        },
-        {
-          "name": "sdd-steering-custom",
-          "description": "Create custom steering documents",
-          "command": "/sdd-steering-custom"
         },
         {
           "name": "simple-task",
@@ -71,93 +66,14 @@
           "command": "/sdd-security-check"
         },
         {
-          "name": "sdd-test-gen",
-          "description": "TDD test generation",
-          "command": "/sdd-test-gen"
-        }
-      ]
-    },
-
-    "steering": {
-      "description": "Project-wide rules and conventions",
-      "directory": "steering/",
-      "installPath": ".spec/steering/",
-      "autoLoad": true
-    },
-
-    "rules": {
-      "description": "Always-active guidelines",
-      "directory": "rules/",
-      "installPath": ".claude/rules/",
-      "items": [
-        {
-          "name": "coding-style",
-          "description": "Enforce consistent coding style",
-          "priority": 100,
-          "alwaysActive": true
+          "name": "sdd-correct",
+          "description": "Fix repeated agent failures at the strongest tier",
+          "command": "/sdd-correct"
         },
         {
-          "name": "testing",
-          "description": "Testing best practices and TDD requirements",
-          "priority": 95,
-          "alwaysActive": true
-        },
-        {
-          "name": "security",
-          "description": "Security best practices and OWASP guidelines",
-          "priority": 90,
-          "alwaysActive": true
-        },
-        {
-          "name": "git-workflow",
-          "description": "Git workflow and commit conventions",
-          "priority": 85,
-          "alwaysActive": true
-        },
-        {
-          "name": "error-handling",
-          "description": "Error handling patterns",
-          "priority": 80,
-          "alwaysActive": true
-        },
-        {
-          "name": "sdd-workflow",
-          "description": "SDD workflow phase rules",
-          "priority": 100,
-          "alwaysActive": true
-        }
-      ]
-    },
-
-    "contexts": {
-      "description": "Mode-specific system prompts",
-      "directory": "contexts/",
-      "installPath": ".claude/contexts/",
-      "items": [
-        {
-          "name": "dev",
-          "mode": "development",
-          "description": "Development context with coding focus"
-        },
-        {
-          "name": "review",
-          "mode": "review",
-          "description": "Code review context with quality focus"
-        },
-        {
-          "name": "planning",
-          "mode": "planning",
-          "description": "Planning context for architecture and design"
-        },
-        {
-          "name": "security-audit",
-          "mode": "security",
-          "description": "Security audit context with OWASP focus"
-        },
-        {
-          "name": "research",
-          "mode": "research",
-          "description": "Research context for exploration and learning"
+          "name": "output-clarity-ladder",
+          "description": "Clear explanations, summaries, and teaching replies (invoked automatically)",
+          "command": "/output-clarity-ladder"
         }
       ]
     },
@@ -191,24 +107,7 @@
           "name": "security-auditor",
           "role": "security",
           "description": "Security vulnerability analysis"
-        },
-        {
-          "name": "tdd-guide",
-          "role": "tester",
-          "description": "TDD methodology guidance"
         }
-      ]
-    },
-
-    "hooks": {
-      "description": "Event-driven automation",
-      "directory": "hooks/",
-      "installPath": ".claude/hooks/",
-      "events": [
-        "pre-tool-use",
-        "post-tool-use",
-        "session-start",
-        "session-end"
       ]
     }
   },
@@ -247,32 +146,12 @@
       "description": "Record the optional test-case review checkpoint"
     },
     {
-      "name": "sdd-quality-check",
-      "description": "Code quality analysis"
-    },
-    {
       "name": "sdd-context-load",
       "description": "Load project context"
     },
     {
-      "name": "sdd-template-render",
-      "description": "Render templates"
-    },
-    {
       "name": "sdd-steering",
       "description": "Create or update steering documents"
-    },
-    {
-      "name": "sdd-steering-custom",
-      "description": "Create custom steering documents"
-    },
-    {
-      "name": "sdd-validate-design",
-      "description": "Interactive design quality review"
-    },
-    {
-      "name": "sdd-validate-gap",
-      "description": "Analyze implementation gap"
     },
     {
       "name": "sdd-spec-impl",
@@ -285,7 +164,7 @@
   ],
 
   "installation": {
-    "command": "npx sdd-mcp-server install",
+    "command": "npx sdd-mcp-server setup-global",
     "postInstall": [
       "echo 'SDD MCP plugin installed successfully!'",
       "echo 'Run /sdd-requirements <feature> to start your first feature specification.'"

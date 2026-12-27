@@ -161,31 +161,6 @@ describe('question catalog structure', () => {
   });
 });
 
-describe('principle criteria single-sourcing', () => {
-  const root = process.cwd();
-  const headings = (file: string): Set<string> =>
-    new Set(
-      fs.readFileSync(path.join(root, 'rules', file), 'utf8')
-        .split('\n')
-        .map((line) => /^#{1,6}\s+(.*?)\s*$/.exec(line)?.[1])
-        .filter((heading): heading is string => heading !== undefined),
-    );
-
-  it('cites only headings that exist verbatim in rules/coding-style.md and rules/error-handling.md', () => {
-    const available: Record<string, Set<string>> = {
-      'coding-style.md': headings('coding-style.md'),
-      'error-handling.md': headings('error-handling.md'),
-    };
-    for (const principle of PRINCIPLES) {
-      expect(principle.sources.length).toBeGreaterThan(0);
-      for (const source of principle.sources) {
-        expect(available[source.file]).toBeDefined();
-        expect(available[source.file]?.has(source.heading)).toBe(true);
-      }
-    }
-  });
-});
-
 describe('prompt-injection resistance', () => {
   it('leaves every instruction and criteria value identical regardless of item ids', () => {
     const strip = (set: JevQuestionSet, id: string): unknown[] =>

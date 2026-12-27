@@ -16,7 +16,7 @@ const stub = (): never => ({} as never);
 
 function containerWithEvidence(environment: Record<string, string | undefined>): Container {
   const container = new Container();
-  for (const type of [TYPES.ProjectRepository, TYPES.ContextCompactionService, TYPES.LoggerPort, TYPES.FileSystemPort, TYPES.JevHttpPort, TYPES.GitPort]) {
+  for (const type of [TYPES.ContextCompactionService, TYPES.LoggerPort, TYPES.FileSystemPort, TYPES.JevHttpPort, TYPES.GitPort]) {
     container.bind(type).toConstantValue(stub());
   }
   container.bind(TYPES.WorkflowEngineService).to(WorkflowEngineService);

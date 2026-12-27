@@ -39,7 +39,7 @@ describe('PreservingWriter', () => {
 
   it('rejects a backup parent replaced by an external symlink after mkdir', async () => {
     const file = path.join(root, 'skills', 'old', 'SKILL.md');
-    writer.beginTarget('omp', 'lean', ['skills'], false, false);
+    writer.beginTarget('omp', 'lean', ['skills'], false);
     await writer.writeManaged('omp', 'skills', 'old', file, 'managed');
     await writer.finalizeTarget('omp');
 
@@ -59,7 +59,7 @@ describe('PreservingWriter', () => {
     });
     try {
       const upgrade = new PreservingWriter(root);
-      upgrade.beginTarget('omp', 'lean', ['skills'], false, false);
+      upgrade.beginTarget('omp', 'lean', ['skills'], false);
       await expect(upgrade.finalizeTarget('omp')).rejects.toThrow('traverses symlink');
       expect(fs.readFileSync(sentinel, 'utf8')).toBe('outside');
       expect(fs.readFileSync(file, 'utf8')).toBe('managed');
@@ -83,43 +83,6 @@ describe('PreservingWriter', () => {
     }
   });
 
-  it('creates missing files and preserves existing files', async () => {
-    const file = path.join(root, 'nested', 'file.txt');
-    await expect(writer.writeIfAbsent(file, 'first')).resolves.toBe('installed');
-    await expect(writer.writeIfAbsent(file, 'second')).resolves.toBe('skipped');
-    expect(fs.readFileSync(file, 'utf8')).toBe('first');
-  });
-
-  it('copies a tree without replacing existing resources', async () => {
-    const source = path.join(root, 'source');
-    const destination = path.join(root, 'destination');
-    fs.mkdirSync(source);
-    fs.mkdirSync(destination);
-    fs.writeFileSync(path.join(source, 'a.txt'), 'new-a');
-    fs.writeFileSync(path.join(source, 'b.txt'), 'new-b');
-    fs.writeFileSync(path.join(destination, 'a.txt'), 'user-a');
-
-    const result = await writer.copyTreePreserving(source, destination);
-    expect(fs.readFileSync(path.join(destination, 'a.txt'), 'utf8')).toBe('user-a');
-    expect(fs.readFileSync(path.join(destination, 'b.txt'), 'utf8')).toBe('new-b');
-    expect(result.skipped).toContain('a.txt');
-    expect(result.installed).toContain('b.txt');
-  });
-  it('rejects symlinked destination roots', async () => {
-    const source = path.join(root, 'source');
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-writer-outside-'));
-    const destination = path.join(root, 'linked');
-    fs.mkdirSync(source);
-    fs.writeFileSync(path.join(source, 'new.txt'), 'new content');
-    fs.symlinkSync(outside, destination, 'dir');
-
-    try {
-      await expect(writer.copyTreePreserving(source, destination)).rejects.toThrow('symlink');
-      expect(fs.readdirSync(outside)).toEqual([]);
-    } finally {
-      fs.rmSync(outside, { recursive: true, force: true });
-    }
-  });
   it('rejects a symlinked installer state directory before locking', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-writer-state-'));
     fs.symlinkSync(outside, path.join(root, '.sdd-mcp'), 'dir');
@@ -135,7 +98,8 @@ describe('PreservingWriter', () => {
   it('rejects destinations outside the project root', async () => {
     const outside = path.join(root, '..', 'outside.txt');
 
-    await expect(writer.writeIfAbsent(outside, 'blocked')).rejects.toThrow('outside project root');
+    writer.beginTarget('omp', 'lean', ['skills'], false);
+    await expect(writer.writeManaged('omp', 'skills', 'x', outside, 'blocked')).rejects.toThrow('outside project root');
     expect(fs.existsSync(outside)).toBe(false);
   });
 
@@ -204,23 +168,6 @@ describe('PreservingWriter', () => {
     expect(fs.existsSync(old)).toBe(false);
     expect(fs.readFileSync(changed, 'utf8')).toBe('user');
     expect(conflicts).toEqual([expect.objectContaining({ reason: 'obsolete-modified' })]);
-  });
-
-  it('refreshes selected output with backups and removes legacy tombstones', async () => {
-    const file = path.join(root, '.claude/skills/a/SKILL.md');
-    const tombstone = path.join(root, '.claude/rules/sdd-workflow.md');
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.mkdirSync(path.dirname(tombstone), { recursive: true });
-    fs.writeFileSync(file, 'user');
-    fs.writeFileSync(tombstone, 'legacy');
-    writer.beginTarget('claude-code', 'full', ['skills', 'rules'], true);
-    await writer.writeManaged('claude-code', 'skills', 'a', file, 'generated');
-    await writer.finalizeTarget('claude-code');
-
-    expect(fs.readFileSync(file, 'utf8')).toBe('generated');
-    expect(fs.existsSync(tombstone)).toBe(false);
-    const backupRoot = path.join(root, '.sdd-mcp/backups');
-    expect(fs.readdirSync(backupRoot)).toHaveLength(1);
   });
 
   it('retains ownership for components omitted by a narrower rerun', async () => {

@@ -37,3 +37,7 @@ Use this only when `.spec/sdd-config.json` sets `approval.mode` to `delegated-re
 - Only an `approve` verdict for the current revision and hash permits the internal approval call, with `approvedBy` and `reviewSidecar`. The runtime refuses any mismatch.
 - A `reject` verdict is not approval. Report the findings, revise, and resubmit.
 - The test-case checkpoint stays human. A delegated reviewer never records it.
+
+## Specialist Handoff
+
+Include only approved decisions, constraints, and the task contract. The specialist must not delegate again.
