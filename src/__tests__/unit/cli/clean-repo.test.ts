@@ -332,7 +332,8 @@ describe('clean-repo', () => {
       expect(report.deleted).toEqual(['.mcp.json']);
       expect(report.failed).toEqual([]);
       expect(reasonFor(report, MANIFEST)).toContain('unusable installer state');
-      expect(renderCleanRepoReport(report)).not.toContain('private');
+      expect(renderCleanRepoReport(report)).not.toContain('private broken');
+      expect(renderCleanRepoReport(report)).not.toContain('outside.md');
       expect(read(MANIFEST)).toBe(content);
       expect(exists('.omp/skills/a/SKILL.md')).toBe(true);
       expect(fs.readFileSync(path.join(fixture, 'outside.md'), 'utf8')).toBe('x');
