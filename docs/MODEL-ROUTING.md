@@ -6,18 +6,18 @@ This guide describes the execution routes for Claude Code, Codex, and Oh My Pi (
 
 | Work class | Claude Code | Codex | OMP |
 |---|---|---|---|
-| Requirements, design, review, security | current turn on configured skill model/effort (default Claude Opus 5.5/high) | inline; review/security may use one configured custom agent after a once-per-session choice; parent unchanged | current invoked skill turn on configured model/thinking via project extension |
-| Implementation, TDD, simple task | current turn on configured skill model/effort (default Claude Sonnet 5.5/medium) | inline on host-selected parent | current invoked skill turn on configured model/thinking via project extension |
-| Explicit advisor | generated subagent has configured role model/effort | generated custom agent has configured role model/effort | one opt-in `.omp/agents` child with configured model/thinking |
+| Requirements, design, review, security | current turn on configured skill model/effort (default Claude Opus 5.5/high) | inline; review/security may use one configured custom agent after a once-per-session choice; parent unchanged | current invoked skill turn on configured model/thinking via the installed extension |
+| Implementation, TDD, simple task | current turn on configured skill model/effort (default Claude Sonnet 5.5/medium) | inline on host-selected parent | current invoked skill turn on configured model/thinking via the installed extension |
+| Explicit advisor | generated subagent has configured role model/effort | generated custom agent has configured role model/effort | one opt-in OMP agent child with configured model/thinking |
 | Commit | local/current turn | local/current turn | local/current turn |
 
-OMP does **not** automatically delegate high-level work. When a user invokes an SDD skill, the installed `.omp/extensions/sdd-skill-routing.js` selects the configured route in the parent session. At agent end, it restores the prior model and thinking. Explicit advisor delegation stays opt-in.
+OMP does **not** automatically delegate high-level work. When a user invokes an SDD skill, the installed `sdd-skill-routing.js` extension selects the configured route in the parent session. At agent end, it restores the prior model and thinking. Explicit advisor delegation stays opt-in.
 
-Antigravity CLI is not in this table, because it has no SDD model route. Skills run inline on the host-selected model, and generated `.agents/agents` use `model: inherit`. `--model-roles` does not change Antigravity.
+Antigravity CLI is not in this table, because it has no SDD model route. Skills run inline on the host-selected model, and the generated agents use `model: inherit`. `--model-roles` does not change Antigravity.
 
 ## Role routing
 
-`ROLE_MODEL_ROUTES` owns the defaults. `--model-roles` overrides selected roles at install time:
+`ROLE_MODEL_ROUTES` owns the defaults. A model roles file overrides selected roles when `setup-global` runs:
 
 | Role | Typical skills | Claude Code model / effort | Codex metadata | OMP skill / agent route |
 |---|---|---|---|---|
@@ -25,14 +25,13 @@ Antigravity CLI is not in this table, because it has no SDD model route. Skills 
 | architect | design | `claude-opus-5-5` / `high` | `gpt-6-sol` / `xhigh` | `openai-codex/gpt-6-sol` / `xhigh` |
 | reviewer | review | `claude-opus-5-5` / `high` | `gpt-6-sol` / `xhigh` | `openai-codex/gpt-6-sol` / `xhigh` |
 | security-auditor | security check | `claude-opus-5-5` / `high` | `gpt-6-sol` / `xhigh` | `openai-codex/gpt-6-sol` / `xhigh` |
-| implementer | implementation | `claude-sonnet-5-5` / `medium` | `gpt-6-luna` / `medium` | `openai-codex/gpt-6-luna` / `medium` |
-| tdd-guide | test generation | `claude-sonnet-5-5` / `medium` | `gpt-6-luna` / `medium` | `openai-codex/gpt-6-luna` / `medium` |
+| implementer | implementation, simple task | `claude-sonnet-5-5` / `medium` | `gpt-6-luna` / `medium` | `openai-codex/gpt-6-luna` / `medium` |
 
 The OMP xhigh values apply to invoked skills through the routing extension. They also apply to opt-in advisor definitions. `/sdd-commit`, `$sdd-commit`, and `/skill:sdd-commit` stay local. Commit work depends on the complete change and verification context of the current turn.
 
 ## Configure installed model routes
 
-Create a YAML file with `modelRoles` entries keyed by **SDD agent role**. Then install with `--model-roles models.yaml`:
+Create `~/.config/sdd-mcp/model-roles.yaml` with `modelRoles` entries keyed by **SDD agent role**. `setup-global` reads that file on every run. To use another file, pass `--model-roles <file>`:
 
 ```yaml
 modelRoles:
@@ -41,7 +40,6 @@ modelRoles:
   reviewer: openai-codex/gpt-6-sol:xhigh
   security-auditor: openai-codex/gpt-6-sol:xhigh
   implementer: openai-codex/gpt-6-luna:max
-  tdd-guide: openai-codex/gpt-6-luna:medium
 ```
 
 For a host-specific selection, use a mapping, not a scalar:
@@ -66,24 +64,24 @@ modelRoles:
 | OMP agents and the skill-routing extension | Receive the full provider/model and `thinkingLevel`. |
 | Unspecified roles and hosts | Keep the defaults in the [Role routing](#role-routing) table. |
 
-The installer does not validate host or model support. If a model is available on only one host, use a host mapping, not a scalar. An example is `xai-oauth/grok-4.7:xhigh` on OMP.
+Setup does not validate host or model support. If a model is available on only one host, use a host mapping, not a scalar. An example is `xai-oauth/grok-4.7:xhigh` on OMP.
 
-Valid roles: `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, `tdd-guide`.
+Valid roles: `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`.
 
-These inputs fail before the installer writes files:
+These inputs fail before setup touches any host:
 
 - Duplicate YAML keys
-- Unknown roles
+- Unknown roles. This includes a role that an earlier release accepted and version 7 removed; delete that entry
 - Malformed selectors
 - Unsupported Claude efforts
 
-The installer handles the file as follows:
+Setup handles the file as follows:
 
-- The installer resolves the path from the project directory.
-- The installer reads the file. It does not install or modify it.
-- Supply `--model-roles models.yaml` on every installation or rerun that should use the overrides, including `--all-tools`.
-- A rerun updates package-owned, unmodified generated files.
-- The installer preserves edits to generated output as conflicts.
+- An explicit `--model-roles <file>` wins over the default file. Setup does not merge the two files.
+- `~` expands to home. A relative path resolves from the current directory.
+- Setup reads the file. It does not copy or modify it.
+- A rerun updates package-owned, unmodified files. It keeps your edits and reports them as conflicts.
+- A rerun without the file, when you passed it explicitly before, restores the package defaults. Use the default location to avoid this.
 
 The example OMP host roles `default`, `smol`, `slow`, `plan`, `task`, and `advisor` configure the **host**, not SDD agents. This option controls generated SDD skills and agents only. Codex's per-role selectors apply to generated custom agents, not to the inline parent. Claude Code's skill model and effort apply for the invoked turn. Its subagent frontmatter applies when that agent is delegated. OMP's interactive parent route changes only while an SDD skill is invoked and its extension is enabled. Generic subagents still require OMP host configuration.
 
@@ -91,7 +89,7 @@ The example OMP host roles `default`, `smol`, `slow`, `plan`, `task`, and `advis
 
 ### Claude Code
 
-Skills under `.claude/skills/` receive routed native `model` and `effort` overrides. Claude Code applies those overrides to the current invoked skill turn. So the skill says “execute in this turn” and does not create a redundant specialist. The matching `.claude/agents/*.md` definitions receive the same model and effort for explicit delegation.
+Skills under `~/.claude/skills/` receive routed native `model` and `effort` overrides. Claude Code applies those overrides to the current invoked skill turn. So the skill says “execute in this turn” and does not create a redundant specialist. The matching `~/.claude/agents/*.md` definitions receive the same model and effort for explicit delegation.
 
 | Requirement | Minimum Claude Code version |
 |---|---|
@@ -99,11 +97,11 @@ Skills under `.claude/skills/` receive routed native `model` and `effort` overri
 | Opus 5.5 default | 2.1.280 |
 | Sonnet 5.5 default, and so both pinned defaults | **2.1.284** |
 
-Older versions cannot run both default routes. Update Claude Code, or override the models at install time. See [Claude Code model requirements](https://code.claude.com/docs/en/model-config#available-models).
+Older versions cannot run both default routes. Update Claude Code, or override the models in the model roles file. See [Claude Code model requirements](https://code.claude.com/docs/en/model-config#available-models).
 
 ### Codex
 
-Codex skills live under `.agents/skills/` and include `agents/openai.yaml`. Workflow skills disable implicit invocation. `output-clarity-ladder` is the only skill that allows it, and it has no model route. Review and security skills can use one custom agent from `.codex/agents/*.toml`. The user must choose it first:
+Codex skills live under `~/.agents/skills/` and include `agents/openai.yaml`. Workflow skills disable implicit invocation. `output-clarity-ladder` is the only skill that allows it, and it has no model route. Review and security skills can use one custom agent from `~/.codex/agents/*.toml`. The user must choose it first:
 
 ```toml
 model = "gpt-6-sol"
@@ -115,7 +113,7 @@ This selection is instruction-driven host orchestration. It is limited to one ch
 
 ### Oh My Pi
 
-OMP skills live under `.omp/skills/`. Native advisor definitions live under `.omp/agents/*.md`:
+OMP skills live under `~/.omp/agent/skills/`. Native advisor definitions live under `~/.omp/agent/agents/*.md`:
 
 ```yaml
 model: openai-codex/gpt-6-sol
@@ -125,7 +123,7 @@ tools: [read, grep, glob]
 
 Advisor tools omit `task`, and definitions omit `spawns`. So an advisor cannot recursively delegate. The parent invokes an advisor only after the user explicitly opts in. One missing definition, unavailable model, authentication failure, or spawn failure produces one recorded fallback. Work then continues inline. There is never a retry or a generic child.
 
-OMP does not implement `model` or `thinkingLevel` in `SKILL.md` frontmatter. The installer emits `.omp/extensions/sdd-skill-routing.js` with the resolved routes. The extension works in three steps:
+OMP does not implement `model` or `thinkingLevel` in `SKILL.md` frontmatter. Setup writes `~/.omp/agent/extensions/sdd-skill-routing.js` with the resolved routes. The extension works in three steps:
 
 1. Its `before_agent_start` handler recognizes host-generated `/skill:<name>` invocation prompts.
 2. The handler selects the authenticated model and thinking level.
@@ -136,10 +134,10 @@ If the requested model is absent or has no credentials, the handler notifies and
 Routing has these conditions:
 
 - OMP extension discovery must be enabled.
-- The session must start in the installed project.
+- The session must use the OMP profile that you set up.
 - `--no-extensions` disables routing.
 
-Installation emits the canonical selector. It does not run OMP or resolve an authenticated provider. So the install report says model availability is “not verified”. `omp models find gpt-6-sol` is an optional post-install diagnostic. Use the host's catalog identifier, not `chatgpt-6-sol` or `chatgpt-6-lun`.
+Setup writes the canonical selector. It does not resolve an authenticated provider, so it does not prove that a model is available. `omp models find gpt-6-sol` is an optional diagnostic after setup. Use the host's catalog identifier, not `chatgpt-6-sol` or `chatgpt-6-lun`.
 
 ## What happens when a skill runs
 
@@ -147,7 +145,7 @@ Installation emits the canonical selector. It does not run OMP or resolve an aut
 2. The skill determines its execution class from the central route policy.
 3. Claude runs in the current turn with its installed skill model and effort overrides.
 4. Codex runs inline by default. Review and security checks may use one custom agent with the generated role's model and reasoning effort. The user must choose it once per session first. This does not switch the Codex parent.
-5. OMP switches the parent for the invoked skill through the installed extension. A project advisor runs only if the user explicitly opts in.
+5. OMP switches the parent for the invoked skill through the installed extension. An SDD advisor runs only if the user explicitly opts in.
 6. The parent integrates a compact result. The result contains decisions, affected artifacts, verification evidence, and unresolved blockers.
 7. If an allowed advisor fails to start, the skill records that once. Work then continues inline.
 8. The skill reports the execution mode, agents started, parallelism, configured model/effort, and any fallback.
@@ -156,20 +154,20 @@ The repository cannot force a model switch when Codex or an unavailable OMP rout
 
 ## Execution mode and reporting
 
-SDD "advisors" are project subagents under `.claude/agents`, `.codex/agents`, `.omp/agents`, or `.agents/agents`. They are separate from the Claude Code `/advisor` tool. That tool pairs the main model with a stronger server-side model.
+SDD "advisors" are the subagents that `setup-global` installs in the user-level agent directory of each host. They are separate from the Claude Code `/advisor` tool. That tool pairs the main model with a stronger server-side model.
 
-| Skill | Asks inline vs. project agent? |
+| Skill | Asks inline vs. SDD agent? |
 |---|---|
-| `sdd-review`, `sdd-security-check` | Once per session, only if project agents are installed |
-| `sdd-implement`, `sdd-test-gen`, `simple-task` | Once per session, only if project agents are installed and at least two independent slices exist; never split work to justify agents. `sdd-implement` does not offer parallel agents in verified evidence mode |
+| `sdd-review`, `sdd-security-check` | Once per session, only if SDD agents are installed |
+| `sdd-implement`, `simple-task` | Once per session, only if SDD agents are installed and at least two independent slices exist; never split work to justify agents. `sdd-implement` does not offer parallel agents in verified evidence mode |
 | requirements, design, tasks, steering | Never; inline |
 | `sdd-commit`, `sdd-correct` | Never; local |
 
-The skill reuses the answer for the rest of the conversation. It does not persist the answer in `spec.json`. A new session asks again. Without installed agents (Claude Code/Codex `lean`), the skill asks nothing and work stays inline.
+The skill reuses the answer for the rest of the conversation. It does not persist the answer in `spec.json`. A new session asks again. Without installed agents, the skill asks nothing and work stays inline.
 
 Each executing skill ends with an execution report. The report lists these items:
 
-- Mode: inline or project-agent, and asked, reused, or not offered
+- Mode: inline or sdd-agent, and asked, reused, or not offered
 - Agents started, and whether they ran in parallel
 - Configured model/effort per agent
 - Any fallback to the parent
@@ -183,14 +181,14 @@ To verify independently:
   - Subagent transcripts are stored at `~/.claude/projects/{project}/{sessionId}/subagents/agent-{agentId}.jsonl`. Claude Code removes them after `cleanupPeriodDays` (30 days by default).
   - The main session transcript records the parent's per-message `model`. `/usage` shows per-model usage.
   - To keep a record, add `SubagentStart`/`SubagentStop` hooks in `settings.json`.
-  - As of v2.1.198, `/agents` no longer lists live subagents. Inspect `.claude/agents/` directly.
+  - As of v2.1.198, `/agents` no longer lists live subagents. Inspect `~/.claude/agents/` directly.
 - **Codex and OMP**: rely on the skill's execution report and the host's own session tooling. This repository does not document a host command that proves a child ran. Static configuration cannot inspect the active parent model.
 
 ## Parallel implementation rule
 
 Implementation, TDD, and simple tasks do not create a serial child only to repeat parent work. Delegation is justified only when three conditions hold. At least two independent slices can run concurrently. They are dispatched in one batch. The parent continues a separate slice. A lone child followed by an idle wait is prohibited.
 
-Parallel slices need one git worktree per slice, because the engine binds evidence to one working tree. The implementer agent works only in its assigned worktree and returns a blocker when none is assigned. While evidence mode is `verified`, `sdd-implement` does not offer parallel project-agent mode, so implementation slices run serially in the parent. `sdd-correct` and `sdd-commit` always run inline and never offer agents.
+Parallel slices need one git worktree per slice, because the engine binds evidence to one working tree. The implementer agent works only in its assigned worktree and returns a blocker when none is assigned. While evidence mode is `verified`, `sdd-implement` does not offer parallel SDD-agent mode, so implementation slices run serially in the parent. `sdd-correct` and `sdd-commit` always run inline and never offer agents.
 
 ## Cost and context implications
 
@@ -205,20 +203,19 @@ The packaged reporter separates:
 
 `estimatedTokens` is `ceil(characters / 4)` for deterministic budgets. It is not a provider tokenizer count. The reporter compares positive provider cost only for the same provider/model/billing mode. Otherwise, it requires an adapter-verified non-double-counting token normalization.
 
-Fresh full-install static reductions from v3.5.1 were **74.37% Codex**, **83.21% OMP**, and **95.64% Claude Code**. Comparable provider-reported median costs across three fresh runs improved **6.83% simple**, **11.79% medium**, **14.09% requirements**, **9.12% design**, **1.74% security**, and **1.87% repeated context**. All task-quality checks passed.
+Fresh 7.0.0 user-level static reductions from v3.5.1 are **82.15% Codex**, **97.08% OMP**, and **99.07% Claude Code**. They count host-visible bytes. The last provider cost comparison is from 4.0.0; see the [changelog](../CHANGELOG.md). No provider cost comparison exists for 7.0.0.
 
-These outcomes are different metrics. Do not market static reductions as provider token or cost savings.
+Static bytes and provider cost are different metrics. Do not market static reductions as provider token or cost savings.
 
-## Installation and rerun behavior
+## Setup and rerun behavior
 
 ```bash
-npx sdd-mcp-server install --profile full --target claude-code --model-roles models.yaml
-npx sdd-mcp-server install --profile full --target codex --model-roles models.yaml
-npx sdd-mcp-server install --target omp --model-roles models.yaml
+npx -y sdd-mcp-server@latest setup-global
+npx -y sdd-mcp-server@latest setup-global --target codex --model-roles ./models.yaml
 ```
 
-OMP lean already includes agents and the skill-routing extension. So explicit advisors are available, but they do not become automatic. `.sdd-mcp/install-manifest.json` tracks generated route files. Untouched files update automatically. Modified files stay user-owned. Use `--refresh-generated` for a backed-up legacy cutover. Restart OMP after installing or changing the extension.
+Setup installs the agents for every host, and the skill-routing extension for OMP. So explicit advisors are available, but they do not become automatic. The ownership stores track the generated files. Untouched files update automatically. Modified files stay user-owned. Restart OMP after setup changes the extension. See [Rerun and upgrade](INSTALL-GUIDE.md#rerun-and-upgrade).
 
 ## Source of truth
 
-`ROLE_MODEL_ROUTES` and `SKILL_AGENT_ROUTES` define default model metadata and skill-role mapping. `loadModelRoutes` validates and applies optional per-install YAML overrides. Execution classes beside those tables decide inline, optional-advisor, parallel-only, and local behavior. Target renderers translate resolved policy into native syntax. They may not invent a second route.
+`ROLE_MODEL_ROUTES` and `SKILL_AGENT_ROUTES` define default model metadata and skill-role mapping. `loadModelRoutes` validates and applies the optional YAML overrides. Execution classes beside those tables decide inline, optional-advisor, parallel-only, and local behavior. Target renderers translate resolved policy into native syntax. They may not invent a second route.

@@ -30,12 +30,14 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
 
   afterEach(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
 
-  it('accepts only the approved optional target syntax', () => {
+  it('accepts only the documented options', () => {
     expect(cli.parseArgs([])).toEqual({});
     expect(cli.parseArgs(['--target', 'claude-code'])).toEqual({ target: 'claude-code' });
     expect(cli.parseArgs(['--target', 'codex'])).toEqual({ target: 'codex' });
     expect(cli.parseArgs(['--target', 'omp'])).toEqual({ target: 'omp' });
     expect(cli.parseArgs(['--target', 'antigravity'])).toEqual({ target: 'antigravity' });
+    expect(cli.parseArgs(['--model-roles', 'models.yaml'])).toEqual({ modelRolesPath: 'models.yaml' });
+    expect(cli.parseArgs(['--model-roles', 'models.yaml', '--target', 'omp'])).toEqual({ target: 'omp', modelRolesPath: 'models.yaml' });
   });
 
   it.each([
@@ -45,6 +47,10 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     ['unsupported target', ['--target', 'claude']],
     ['unknown switch', ['--all-tools']],
     ['positional input', ['codex']],
+    ['missing model roles value', ['--model-roles']],
+    ['switch in place of model roles value', ['--model-roles', '--target', 'codex']],
+    ['repeated model roles', ['--model-roles', 'a.yaml', '--model-roles', 'b.yaml']],
+    ['trailing positional input', ['--target', 'codex', 'omp']],
   ])('rejects %s before filesystem or OMP side effects', (_case, args) => {
     const before = fs.readdirSync(fixtureRoot, { recursive: true });
 
@@ -64,6 +70,9 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       skillsRoot: path.join(home, '.claude'),
       skillsDirectory: 'skills',
       skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+      agentsRoot: path.join(home, '.claude'),
+      agentsDirectory: 'agents',
+      agentsStateDirectory: path.join('.sdd-mcp', 'global-agents'),
     });
     expect(runOmpConfigPath).not.toHaveBeenCalled();
   });
@@ -80,6 +89,9 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       skillsRoot: personal,
       skillsDirectory: 'skills',
       skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+      agentsRoot: personal,
+      agentsDirectory: 'agents',
+      agentsStateDirectory: path.join('.sdd-mcp', 'global-agents'),
     });
   });
 
@@ -94,7 +106,7 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     });
   });
 
-  it('relocates only Codex runtime locations when CODEX_HOME is set', async () => {
+  it('relocates the Codex runtime and agents, but not Skills, when CODEX_HOME is set', async () => {
     env.CODEX_HOME = '~/codex runtime';
 
     await expect(cli.resolveLocations('codex')).resolves.toEqual<GlobalTargetLocations>({
@@ -105,6 +117,9 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       skillsRoot: path.join(home, '.agents'),
       skillsDirectory: 'skills',
       skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+      agentsRoot: path.join(home, 'codex runtime'),
+      agentsDirectory: 'agents',
+      agentsStateDirectory: path.join('.sdd-mcp', 'global-agents'),
     });
     expect(runOmpConfigPath).not.toHaveBeenCalled();
   });
@@ -132,6 +147,9 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       skillsRoot: root,
       skillsDirectory: 'skills',
       skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+      agentsRoot: root,
+      agentsDirectory: 'agents',
+      agentsStateDirectory: path.join('.sdd-mcp', 'global-agents'),
     });
     expect(runOmpConfigPath).not.toHaveBeenCalled();
   });
@@ -163,12 +181,12 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     expect(runOmpConfigPath).not.toHaveBeenCalled();
   });
 
-  it('rejects generated locations that traverse a symlink outside the writer root', async () => {
+  it.each(['skills', 'agents'])('rejects a %s location that traverses a symlink outside the writer root', async directory => {
     const personal = path.join(home, 'personal');
     const outside = path.join(fixtureRoot, 'outside');
     fs.mkdirSync(personal);
     fs.mkdirSync(outside);
-    fs.symlinkSync(outside, path.join(personal, 'skills'), 'dir');
+    fs.symlinkSync(outside, path.join(personal, directory), 'dir');
     env.CLAUDE_CONFIG_DIR = personal;
 
     await expect(cli.resolveLocations('claude-code')).rejects.toThrow('symlink');
@@ -189,6 +207,10 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
         skillsRoot: agent,
         skillsDirectory: 'skills',
         skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+        skillRoutingExtension: path.join('extensions', 'sdd-skill-routing.js'),
+        agentsRoot: agent,
+        agentsDirectory: 'agents',
+        agentsStateDirectory: path.join('.sdd-mcp', 'global-agents'),
       });
       expect(runOmpConfigPath).toHaveBeenCalledTimes(1);
     });
@@ -317,7 +339,7 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     });
   });
 
-  it('installs all hosts with pinned runtime and rendered personal Skills only', async () => {
+  it('installs all hosts with pinned runtime and rendered personal Skills and agents only', async () => {
     fs.mkdirSync(path.join(home, '.claude'));
     const settings = path.join(home, '.claude/settings.json');
     fs.writeFileSync(settings, '{ personal malformed settings');
@@ -339,6 +361,12 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       const skillsManifest = JSON.parse(fs.readFileSync(path.join(locations.skillsRoot, locations.skillsStateDirectory, 'install-manifest.json'), 'utf8'));
       expect(runtimeManifest.targets[target].files).toEqual({});
       expect(skillsManifest.targets[target].registrations).toEqual([]);
+      const extension = target === 'codex' ? 'toml' : 'md';
+      expect(fs.readdirSync(path.join(locations.agentsRoot, 'agents')).sort())
+        .toEqual(['architect', 'implementer', 'planner', 'reviewer', 'security-auditor'].map(role => `${role}.${extension}`));
+      const agentsManifest = JSON.parse(fs.readFileSync(path.join(locations.agentsRoot, locations.agentsStateDirectory, 'install-manifest.json'), 'utf8'));
+      expect(Object.keys(agentsManifest.targets[target].files)).toHaveLength(5);
+      expect(agentsManifest.targets[target].registrations).toEqual([]);
       for (const forbidden of ['AGENTS.md', 'CLAUDE.md', '.spec', '.gitignore', 'rules', 'hooks', 'contexts']) {
         expect(fs.existsSync(path.join(locations.skillsRoot, forbidden))).toBe(false);
       }
@@ -346,6 +374,84 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     expect(fs.readFileSync(settings, 'utf8')).toBe('{ personal malformed settings');
     expect(fs.readFileSync(path.join(home, '.claude.json'), 'utf8')).toContain('// retained comment');
     expect(fs.readFileSync(path.join(home, '.agents/skills/sdd-requirements/agents/openai.yaml'), 'utf8')).toContain('allow_implicit_invocation: false');
+    expect(fs.existsSync(path.join(home, '.omp/agent/extensions/sdd-skill-routing.js'))).toBe(true);
+    const rerun = await cli.run({});
+    for (const report of rerun) expect(report).toMatchObject({ installed: [], failed: [], conflicts: [] });
+  });
+
+  describe('model roles', () => {
+    const roles = (model: string) => `modelRoles:\n  reviewer:\n    codex: openai/${model}:high\n    omp: custom/${model}:low\n    claudeCode: { model: ${model}, effort: low }\n`;
+    const defaultFile = () => path.join(home, '.config/sdd-mcp/model-roles.yaml');
+    const writeDefault = (content: string) => {
+      fs.mkdirSync(path.dirname(defaultFile()), { recursive: true });
+      fs.writeFileSync(defaultFile(), content);
+    };
+    const installed = (file: string) => fs.readFileSync(path.join(home, file), 'utf8');
+
+    it('applies the user-level default file to agents, Claude skills, and OMP routing', async () => {
+      writeDefault(roles('user-model'));
+      expect((await cli.run({})).flatMap(report => report.failed)).toEqual([]);
+      expect(installed('.claude/agents/reviewer.md')).toContain('model: user-model\neffort: low');
+      expect(installed('.claude/skills/sdd-review/SKILL.md')).toContain('model: user-model\neffort: low');
+      expect(installed('.codex/agents/reviewer.toml')).toContain('model = "user-model"\nmodel_reasoning_effort = "high"');
+      expect(installed('.omp/agent/agents/reviewer.md')).toContain('model: custom/user-model\nthinkingLevel: low');
+      expect(installed('.omp/agent/extensions/sdd-skill-routing.js')).toContain('"sdd-review":{"model":"custom/user-model","thinkingLevel":"low"}');
+      expect(installed('.gemini/config/agents/reviewer.md')).toContain('model: inherit');
+      expect(installed('.claude/agents/planner.md')).toContain('model: claude-opus-5-5');
+    });
+
+    it('prefers an explicit file, expands the home prefix, and resolves relative paths from cwd', async () => {
+      writeDefault('not: valid');
+      fs.writeFileSync(path.join(home, 'explicit.yaml'), roles('explicit-model'));
+      for (const modelRolesPath of ['~/explicit.yaml', path.relative(process.cwd(), path.join(home, 'explicit.yaml'))]) {
+        const [report] = await cli.run({ target: 'claude-code', modelRolesPath });
+        expect(report).toMatchObject({ failed: [], conflicts: [] });
+        expect(installed('.claude/agents/reviewer.md')).toContain('model: explicit-model');
+      }
+    });
+
+    it.each([
+      ['a missing explicit file', () => '~/absent.yaml'],
+      ['a malformed default file', () => { writeDefault('modelRoles: ['); return undefined; }],
+      ['an invalid default file', () => { writeDefault('modelRoles:\n  unknown: a/b:low\n'); return undefined; }],
+      ['a default file with the retired tdd-guide role', () => { writeDefault('modelRoles:\n  tdd-guide: a/b:low\n'); return undefined; }],
+      ['a dangling default symlink', () => {
+        fs.mkdirSync(path.dirname(defaultFile()), { recursive: true });
+        fs.symlinkSync(path.join(home, 'absent.yaml'), defaultFile());
+        return undefined;
+      }],
+    ])('fails before any host is changed for %s', async (_case, prepare) => {
+      const modelRolesPath = prepare();
+      const before = fs.readdirSync(home);
+      await expect(cli.run({ modelRolesPath })).rejects.toBeInstanceOf(CliUsageError);
+      expect(fs.readdirSync(home)).toEqual(before);
+      expect(runOmpConfigPath).not.toHaveBeenCalled();
+    });
+  });
+
+  it('preserves user-owned and edited agents while it installs the others', async () => {
+    const own = path.join(home, '.claude/agents/planner.md');
+    fs.mkdirSync(path.dirname(own), { recursive: true });
+    fs.writeFileSync(own, '# My planner');
+    const [first] = await cli.run({ target: 'claude-code' });
+    expect(first.failed).toEqual([]);
+    expect(first.conflicts).toEqual([expect.objectContaining({ component: 'agents', path: own, reason: 'legacy-unmanaged' })]);
+    const reviewer = path.join(home, '.claude/agents/reviewer.md');
+    fs.writeFileSync(reviewer, '# My reviewer');
+    const [second] = await cli.run({ target: 'claude-code' });
+    expect(second.conflicts).toEqual(expect.arrayContaining([expect.objectContaining({ path: reviewer, reason: 'modified' })]));
+    expect(fs.readFileSync(own, 'utf8')).toBe('# My planner');
+    expect(fs.readFileSync(reviewer, 'utf8')).toBe('# My reviewer');
+  });
+
+  it('attributes a broken agent state to agents and keeps the committed runtime and Skills', async () => {
+    const state = path.join(home, '.codex/.sdd-mcp/global-agents');
+    fs.mkdirSync(state, { recursive: true });
+    fs.writeFileSync(path.join(state, 'install-manifest.json'), '{ broken state');
+    const [report] = await cli.run({ target: 'codex' });
+    expect(report.failed).toEqual([expect.objectContaining({ component: 'agents', path: state })]);
+    expect(fs.existsSync(path.join(home, '.agents/skills/sdd-design/SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(home, '.codex/agents'))).toBe(false);
   });
 
   it.each(['claude-code', 'codex', 'omp', 'antigravity'] as const)('writes output-clarity-ladder to the personal %s skill directory', async target => {
@@ -464,7 +570,9 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
   });
 
   function versionedCli(version: string): GlobalSetupCLI {
-    const source = path.join(fixtureRoot, version, 'skills');
+    const packageRoot = path.join(fixtureRoot, version);
+    const source = path.join(packageRoot, 'skills');
+    fs.cpSync(path.resolve('agents'), path.join(packageRoot, 'agents'), { recursive: true });
     fs.mkdirSync(path.join(source, 'sdd-requirements'), { recursive: true });
     fs.writeFileSync(path.join(source, 'sdd-requirements/SKILL.md'),
       `---\nname: sdd-requirements\ndescription: Version fixture\n---\n\nVersion ${version}\n`);
@@ -473,7 +581,7 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     }));
     jest.doMock('../../../cli/utils/find-package-root', () => ({
       ...jest.requireActual('../../../cli/utils/find-package-root'),
-      resolvePackageComponentPath: () => source,
+      resolvePackageComponentPath: (component: string) => path.join(packageRoot, component),
     }));
     let Constructor: typeof GlobalSetupCLI = GlobalSetupCLI;
     jest.isolateModules(() => {

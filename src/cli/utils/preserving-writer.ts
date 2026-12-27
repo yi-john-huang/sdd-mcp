@@ -1,13 +1,11 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import type { InstallResult } from '../../shared/BaseManager.js';
 import { INSTALL_MANIFEST_SCHEMA_VERSION, INSTALL_RENDERER_VERSION, PACKAGE_VERSION } from '../../shared/version.js';
 import { atomicWriteFile } from '../../utils/atomicWrite.js';
 import { withFilesystemLock } from '../../utils/withFilesystemLock.js';
 import {
   getTargetPolicy,
-  isInstallTarget,
   SHARED_SKILL_TARGETS,
   type ComponentType,
   type InstallConflict,
@@ -17,9 +15,9 @@ import {
 } from '../install-target.js';
 import {
   registerRuntimeLocked,
-  type RuntimeRegistrationRecord,
   type RuntimeRegistrationOptions,
 } from '../tool-support/mcp-registration.js';
+import { parseInstallManifest, type InstallManifest, type ManifestFile } from './install-manifest.js';
 
 export type WriteOutcome = 'installed' | 'skipped';
 
@@ -27,36 +25,6 @@ export interface ManagedWriteResult {
   outcome: WriteOutcome;
   conflict?: InstallConflict;
 }
-
-interface ManifestFile {
-  sha256: string;
-  component: ComponentType | 'root';
-}
-
-interface InstallManifest {
-  schemaVersion: number;
-  targets: Partial<Record<InstallTarget, {
-    profile: InstallProfile;
-    packageVersion: string;
-    rendererVersion: number;
-    files: Record<string, ManifestFile>;
-    registrations: RuntimeRegistrationRecord[];
-  }>>;
-  shared: Record<string, {
-    sha256: string;
-    component: 'steering' | 'gitignore';
-    mutable: boolean;
-  }>;
-}
-
-
-/** Explicit v3.5.1 package-owned files which v4 no longer renders. */
-export const LEGACY_V351_TOMBSTONES: Readonly<Record<InstallTarget, readonly string[]>> = {
-  'claude-code': ['.claude/rules/git-workflow.md', '.claude/rules/sdd-workflow.md'],
-  codex: ['.codex/guidance/rules/git-workflow.md', '.codex/guidance/rules/sdd-workflow.md'],
-  omp: [],
-  antigravity: [],
-};
 
 export function validateChildName(name: string): void {
   if (!name || name === '.' || name === '..' || name.includes('/') || name.includes('\\')) {
@@ -97,8 +65,6 @@ export class PreservingWriter {
   private readonly generated = new Map<InstallTarget, Map<string, ManifestFile>>();
   private readonly profiles = new Map<InstallTarget, InstallProfile>();
   private readonly selectedComponents = new Map<InstallTarget, Set<ComponentType | 'root'>>();
-  private readonly refreshTargets = new Set<InstallTarget>();
-  private readonly pendingShared = new Map<string, InstallManifest['shared'][string]>();
   private readonly runtimePaths = new Map<InstallTarget, ResolvedInstallPaths>();
   private readonly runtimeResults = new Map<InstallTarget, {
     installed: string[];
@@ -128,7 +94,6 @@ export class PreservingWriter {
     target: InstallTarget,
     profile: InstallProfile,
     components: readonly ComponentType[],
-    refreshGenerated = false,
     registerRuntime = true,
   ): void {
     this.generated.set(target, new Map());
@@ -139,8 +104,6 @@ export class PreservingWriter {
     this.runtimeEnabled.set(target, registerRuntime);
     this.profiles.set(target, profile);
     this.selectedComponents.set(target, new Set<ComponentType | 'root'>(registerRuntime ? [...components, 'root'] : components));
-    if (refreshGenerated) this.refreshTargets.add(target);
-    else this.refreshTargets.delete(target);
   }
 
   async withInstallLock<T>(action: (assertHeld: () => Promise<void>) => Promise<T>): Promise<T> {
@@ -231,17 +194,6 @@ export class PreservingWriter {
     const desiredHash = sha256(content);
     const manifest = await this.readManifest();
     const exists = await pathExists(filePath);
-    if (component === 'steering') {
-      if (!exists) {
-        this.trackPendingWrite(target, filePath, null, Buffer.from(content));
-        await this.replaceManagedBytesCas(filePath, null, Buffer.from(content));
-        this.pendingShared.set(relative, { sha256: desiredHash, component: 'steering', mutable: true });
-        return { outcome: 'installed' };
-      }
-      const existingHash = sha256(await fs.promises.readFile(filePath));
-      this.pendingShared.set(relative, { sha256: existingHash, component: 'steering', mutable: true });
-      return { outcome: 'skipped' };
-    }
     const generated = this.generatedFor(target);
     const prior = manifest.targets[target]?.files[relative];
 
@@ -257,15 +209,6 @@ export class PreservingWriter {
     if (existingHash === desiredHash) {
       generated.set(relative, { sha256: desiredHash, component });
       return { outcome: 'skipped' };
-    }
-
-    if (this.refreshTargets.has(target)) {
-      generated.set(relative, { sha256: desiredHash, component });
-      this.trackPendingWrite(target, filePath, Buffer.from(existing), Buffer.from(content));
-      await this.activeLeaseAssert?.();
-      await this.backup(target, relative, filePath);
-      await this.replaceManagedBytesCas(filePath, Buffer.from(existing), Buffer.from(content));
-      return { outcome: 'installed' };
     }
 
     const owners = [...(prior ? [prior] : []), ...sharedSkillOwners(manifest, target, component, relative)];
@@ -376,7 +319,7 @@ export class PreservingWriter {
       this.validateDestination(destination);
       const currentBytes = await fs.promises.readFile(destination);
       const currentHash = sha256(currentBytes);
-      if (currentHash !== record.sha256 && !this.refreshTargets.has(target)) {
+      if (currentHash !== record.sha256) {
         conflicts.push({
           component: record.component,
           name: path.basename(relative),
@@ -389,20 +332,6 @@ export class PreservingWriter {
       await assertHeld();
       await this.backup(target, relative, destination);
       await this.removeBytesCas(destination, currentBytes, assertHeld);
-    }
-
-    if (this.refreshTargets.has(target)) {
-      for (const relative of LEGACY_V351_TOMBSTONES[target]) {
-        if (generated.has(relative)) continue;
-        const destination = path.join(this.projectRoot, relative);
-        if (!await pathExists(destination)) continue;
-        this.validateDestination(destination);
-        const currentBytes = await fs.promises.readFile(destination);
-        this.trackPendingWrite(target, destination, currentBytes, null);
-        await assertHeld();
-        await this.backup(target, relative, destination);
-        await this.removeBytesCas(destination, currentBytes, assertHeld);
-      }
     }
 
     const runtimePaths = this.runtimePaths.get(target) ?? getTargetPolicy(target).defaultPaths;
@@ -425,7 +354,6 @@ export class PreservingWriter {
       registrations: runtime ? [runtime.registration] : previousTarget?.registrations ?? [],
     };
     this.syncSharedSkillOwners(latest, target, generated);
-    Object.assign(latest.shared, Object.fromEntries(this.pendingShared));
     const priorManifestBytes = manifestSnapshot.bytes;
     const nextManifestBytes = Buffer.from(`${JSON.stringify(latest, null, 2)}\n`);
     try {
@@ -472,75 +400,6 @@ export class PreservingWriter {
     }
   }
 
-  async recordShared(
-    filePath: string,
-    component: 'steering' | 'gitignore',
-    mutable: boolean,
-  ): Promise<void> {
-    this.validateDestination(filePath);
-    if (!await pathExists(filePath)) return;
-    const relative = this.relative(filePath);
-    await this.withInstallLock(async () => {
-      const assertHeld = this.requireActiveLease();
-      const snapshot = await this.readManifestSnapshot();
-      const content = await readOptionalBytes(filePath);
-      if (content === null) return;
-      const record = { sha256: sha256(content), component, mutable };
-      snapshot.manifest.shared[relative] = record;
-      const next = Buffer.from(`${JSON.stringify(snapshot.manifest, null, 2)}\n`);
-      await this.verifyOwnedFile(relative, record.sha256);
-      await this.replaceBytesCas(this.manifestPath, snapshot.bytes, next, assertHeld);
-    });
-  }
-
-  async writeIfAbsent(filePath: string, content: string): Promise<WriteOutcome> {
-    this.validateDestination(filePath);
-    await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
-    try {
-      await fs.promises.writeFile(filePath, content, { encoding: 'utf8', flag: 'wx' });
-      return 'installed';
-    } catch (error) {
-      if (isAlreadyExists(error)) return 'skipped';
-      throw error;
-    }
-  }
-
-  async copyIfAbsent(source: string, destination: string): Promise<WriteOutcome> {
-    return this.writeIfAbsent(destination, await fs.promises.readFile(source, 'utf8'));
-  }
-
-  async copyTreePreserving(source: string, destination: string): Promise<InstallResult> {
-    const result: InstallResult = { installed: [], skipped: [], failed: [] };
-    await this.copyTree(source, destination, '', result);
-    return result;
-  }
-
-  private async copyTree(source: string, destination: string, relative: string, result: InstallResult): Promise<void> {
-    this.validateDestination(destination);
-    await fs.promises.mkdir(destination, { recursive: true });
-    const entries = await fs.promises.readdir(source, { withFileTypes: true });
-    for (const entry of entries) {
-      validateChildName(entry.name);
-      const sourcePath = path.join(source, entry.name);
-      const destinationPath = path.join(destination, entry.name);
-      const resultName = relative ? path.join(relative, entry.name) : entry.name;
-      if (entry.isDirectory()) {
-        await this.copyTree(sourcePath, destinationPath, resultName, result);
-        continue;
-      }
-      try {
-        const outcome = await this.copyIfAbsent(sourcePath, destinationPath);
-        (outcome === 'installed' ? result.installed : result.skipped ??= []).push(resultName);
-      } catch (error) {
-        result.failed.push({
-          name: resultName,
-          path: destinationPath,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
-  }
-
   private generatedFor(target: InstallTarget): Map<string, ManifestFile> {
     let files = this.generated.get(target);
     if (!files) {
@@ -567,9 +426,6 @@ export class PreservingWriter {
     const preservedModified = this.preservedModifiedFiles.get(target);
     for (const [relative, record] of generated) {
       if (preservedModified?.has(relative)) continue;
-      await this.verifyOwnedFile(relative, record.sha256);
-    }
-    for (const [relative, record] of this.pendingShared) {
       await this.verifyOwnedFile(relative, record.sha256);
     }
     await assertHeld();
@@ -599,146 +455,11 @@ export class PreservingWriter {
       bytes,
       manifest: bytes === null
         ? { schemaVersion: INSTALL_MANIFEST_SCHEMA_VERSION, targets: {}, shared: {} }
-        : this.parseManifest(bytes),
+        : parseInstallManifest(bytes, relative => this.validateManifestRelativePath(relative)),
     };
-  }
-
-  private parseManifest(bytes: Buffer): InstallManifest {
-    const value: unknown = JSON.parse(bytes.toString('utf8'));
-    const parsed = this.requireManifestRecord(value, 'Unsupported install manifest schema');
-    if (!hasOnlyKeys(parsed, ['schemaVersion', 'targets', 'shared']) || (parsed.schemaVersion !== 1 && parsed.schemaVersion !== INSTALL_MANIFEST_SCHEMA_VERSION)) throw new Error('Unsupported install manifest schema');
-    const targetsRaw = this.requireManifestRecord(parsed.targets, 'Unsupported install manifest schema');
-    const sharedRaw = this.requireManifestRecord(parsed.shared, 'Unsupported install manifest schema');
-    const targets: InstallManifest['targets'] = Object.create(null) as InstallManifest['targets'];
-    for (const [targetName, targetValue] of Object.entries(targetsRaw)) {
-      if (!isInstallTarget(targetName)) throw new Error('Invalid install manifest target');
-      const target = this.requireManifestRecord(targetValue, 'Invalid install manifest ownership entry');
-      if (!hasOnlyKeys(target, ['profile', 'packageVersion', 'rendererVersion', 'files', 'registrations'])) {
-        throw new Error('Invalid install manifest target metadata');
-      }
-      if (
-        (target.profile !== 'lean' && target.profile !== 'full')
-        || typeof target.packageVersion !== 'string'
-        || target.packageVersion.length === 0
-        || !Number.isInteger(target.rendererVersion)
-        || (target.rendererVersion as number) < 1
-      ) {
-        throw new Error('Invalid install manifest target metadata');
-      }
-      const filesRaw = this.requireManifestRecord(target.files, 'Invalid install manifest ownership entry');
-      const files = Object.create(null) as Record<string, ManifestFile>;
-      for (const [relativePath, fileValue] of Object.entries(filesRaw)) {
-        this.validateManifestRelativePath(relativePath);
-        const record = this.requireManifestRecord(fileValue, 'Invalid install manifest ownership entry');
-        if (!hasOnlyKeys(record, ['sha256', 'component']) || !isSha256(record.sha256) || !isManifestComponent(record.component)) {
-          throw new Error('Invalid install manifest ownership entry');
-        }
-        files[relativePath] = { sha256: record.sha256, component: record.component };
-      }
-      if (parsed.schemaVersion === 1 && target.registrations !== undefined) {
-        throw new Error('Invalid install manifest registration entry');
-      }
-
-      let registrations: RuntimeRegistrationRecord[] = [];
-      if (parsed.schemaVersion !== 1) {
-        if (!Array.isArray(target.registrations) || target.registrations.length > 1) {
-          throw new Error('Invalid install manifest registration entry');
-        }
-        registrations = target.registrations.map((registrationValue) => {
-          const registration = this.requireManifestRecord(
-            registrationValue,
-            'Invalid install manifest registration entry',
-          );
-          if (!hasOnlyKeys(registration, [
-            'path',
-            'serverName',
-            'entrySemanticSha256',
-            'managedRegionSha256',
-            'permissionPath',
-            'permissionSemanticSha256',
-          ])) {
-            throw new Error('Invalid install manifest registration entry');
-          }
-          if (
-            registration.serverName !== 'sdd-mcp'
-            || !isSha256(registration.entrySemanticSha256)
-            || (registration.managedRegionSha256 !== undefined
-              && !isSha256(registration.managedRegionSha256))
-            || (registration.permissionSemanticSha256 !== undefined
-              && !isSha256(registration.permissionSemanticSha256))
-          ) {
-            throw new Error('Invalid install manifest registration entry');
-          }
-          const registrationPath = this.requireManifestRelativePath(registration.path);
-          const permissionPath = registration.permissionPath === undefined
-            ? undefined
-            : this.requireManifestRelativePath(registration.permissionPath);
-          if (registration.permissionSemanticSha256 !== undefined && permissionPath === undefined) {
-            throw new Error('Invalid install manifest registration entry');
-          }
-          return {
-            path: registrationPath,
-            serverName: 'sdd-mcp',
-            entrySemanticSha256: registration.entrySemanticSha256,
-            managedRegionSha256: typeof registration.managedRegionSha256 === 'string'
-              ? registration.managedRegionSha256
-              : undefined,
-            permissionPath,
-            permissionSemanticSha256: typeof registration.permissionSemanticSha256 === 'string'
-              ? registration.permissionSemanticSha256
-              : undefined,
-          };
-        });
-      }
-      targets[targetName] = {
-        profile: target.profile,
-        packageVersion: target.packageVersion,
-        rendererVersion: target.rendererVersion as number,
-        files,
-        registrations,
-      };
-    }
-
-    const shared = Object.create(null) as InstallManifest['shared'];
-    for (const [relativePath, sharedValue] of Object.entries(sharedRaw)) {
-      this.validateManifestRelativePath(relativePath);
-      const record = this.requireManifestRecord(sharedValue, 'Invalid install manifest ownership entry');
-      if (
-        !hasOnlyKeys(record, ['sha256', 'component', 'mutable'])
-        || !isSha256(record.sha256)
-        || (record.component !== 'steering' && record.component !== 'gitignore')
-        || typeof record.mutable !== 'boolean'
-      ) {
-        throw new Error('Invalid install manifest ownership entry');
-      }
-      shared[relativePath] = {
-        sha256: record.sha256,
-        component: record.component,
-        mutable: record.mutable,
-      };
-    }
-    return {
-      schemaVersion: INSTALL_MANIFEST_SCHEMA_VERSION,
-      targets,
-      shared,
-    };
-  }
-
-  private requireManifestRecord(value: unknown, message: string): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(message);
-    return value as Record<string, unknown>;
-  }
-
-  private requireManifestRelativePath(value: unknown): string {
-    if (typeof value !== 'string') throw new Error('Invalid install manifest path');
-    this.validateManifestRelativePath(value);
-    return value;
   }
 
   private validateManifestRelativePath(value: string): void {
-    if (!value || value.includes('\\') || value.includes('\0')) {
-      throw new Error('Invalid install manifest path');
-    }
     const destination = path.resolve(this.projectRoot, value);
     this.validateDestination(destination);
     if (this.relative(destination) !== value) throw new Error('Invalid install manifest path');
@@ -858,24 +579,6 @@ function hasOtherOwner(manifest: InstallManifest, target: InstallTarget, relativ
     .some(([owner, record]) => owner !== target && record?.files[relative] !== undefined);
 }
 
-function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
-  return Object.keys(record).every((key) => allowed.includes(key));
-}
-
-function isManifestComponent(value: unknown): value is ManifestFile['component'] {
-  return value === 'root'
-    || value === 'skills'
-    || value === 'steering'
-    || value === 'rules'
-    || value === 'contexts'
-    || value === 'agents'
-    || value === 'hooks';
-}
-
-function isSha256(value: unknown): value is string {
-  return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-}
-
 function sha256(content: string | Buffer): string {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
@@ -892,8 +595,4 @@ async function pathExists(filePath: string): Promise<boolean> {
 
 function isMissing(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
-}
-
-function isAlreadyExists(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST';
 }

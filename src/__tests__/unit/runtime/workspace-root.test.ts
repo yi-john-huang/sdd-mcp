@@ -11,7 +11,6 @@ import { ContextCompactionService } from '../../../application/services/ContextC
 import { SteeringDocumentService } from '../../../application/services/SteeringDocumentService';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
-import { InMemoryProjectRepository } from '../../../infrastructure/repositories/InMemoryProjectRepository';
 
 const featureName = 'workspace-selection';
 const originalCwd = process.cwd();
@@ -62,7 +61,6 @@ function handlers(): Record<string, (args: Record<string, unknown>) => Promise<u
   };
   const contextService = new ContextCompactionService(fileSystem, logger);
   const workflowService = new WorkflowEngineService(
-    new InMemoryProjectRepository(),
     contextService,
     logger,
     fileSystem,
@@ -71,18 +69,17 @@ function handlers(): Record<string, (args: Record<string, unknown>) => Promise<u
     fileSystem,
     logger,
     {} as never,
-    {} as never,
   );
   const analysisService = new CodebaseAnalysisService(fileSystem, logger, {} as never);
   const adapter = new SDDToolAdapter(
-    {} as never,
-    {} as never,
     steeringService,
     analysisService,
     {} as never,
     workflowService,
     logger,
     {} as never,
+    fileSystem,
+    {},
   );
   return Object.fromEntries(adapter.getSDDTools().map(({ name, handler }) => [name, handler]));
 }
@@ -149,12 +146,8 @@ describe('runtime workspace root selection', () => {
     await writeFile(invalidRoot, 'file roots are invalid', 'utf8');
     process.env.CLAUDE_PROJECT_DIR = invalidRoot;
 
-    await expect(handlers()['sdd-steering-custom']({
-      fileName: 'selected.md',
-      topic: 'Selected root',
-      inclusionMode: 'always',
-    })).rejects.toThrow();
-    await expect(access(path.join(workingRoot, '.spec', 'steering', 'selected.md'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(handlers()['sdd-steering']({ updateMode: 'update' })).rejects.toThrow();
+    await expect(access(path.join(workingRoot, '.spec'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('uses the selected project package and directories when generating steering', async () => {

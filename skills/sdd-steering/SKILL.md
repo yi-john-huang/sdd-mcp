@@ -1,6 +1,6 @@
 ---
 name: sdd-steering
-description: Create or update concise project steering from verified repository facts.
+description: Create or update concise project steering and scoped custom steering from verified repository facts.
 disable-model-invocation: true
 ---
 
@@ -18,14 +18,23 @@ disable-model-invocation: true
 5. Keep guidance project-specific, actionable, non-secret, and concise. Preserve mandatory security guidance; never copy credentials, private environment values, or generated output.
 6. Validate every documented path and command against the repository; report uncertain facts as unresolved rather than guessing.
 
+## Custom Steering
+
+Add a custom document only when standard steering is insufficient. Define the missing guidance and its audience first. Workflow rules 2 and 4-6 also apply.
+
+1. Accept `fileName` only as a basename ending in `.md`, stored directly in `.spec/steering/`. Reject separators, absolute paths, traversal, control characters, and non-Markdown names.
+2. Choose the narrowest inclusion mode: `always` for genuinely universal facts, `conditional` with explicit file globs, or `manual` for rare or specialized guidance.
+3. Write purpose, scope, actionable rules, exceptions, and verification steps. Use examples only when they prevent ambiguity.
+4. Validate conditional globs against intended and unintended paths. Never overwrite unrelated steering or weaken mandatory security guidance.
+
 ## Specialist Delegation
 
-Target renderers provide the `planner` route. When a native advisor is required, dispatch exactly one compact handoff with `specialistDepth: 1`; include only verified project facts, existing conventions, requested scope, and unresolved decisions. The specialist must not delegate again. Keep the handoff and returned summary at or below 2,048 estimated tokens. If the advisor or routed model is unavailable, record one fallback and continue in the parent without retrying or selecting a generic child. Where a native per-turn model override applies, execute in this turn.
+Route: `planner`, only when a native advisor is required: exactly one compact handoff (`specialistDepth: 1`, ≤2,048 estimated tokens each way), no nesting, retry, or generic child. If unavailable, record one fallback and continue in the parent.
 
 ## Output
 
-Return affected steering paths, source evidence used, validation performed, preserved user content, and unresolved blockers. Execution report: mode (inline|project-agent; asked|reused|not offered), agents started and whether parallel, configured model/effort per agent (never claim unobserved values), and any fallback to the parent.
+Return affected steering paths, custom inclusion mode/globs, source evidence used, validation performed, preserved user content, and unresolved blockers. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 
-Read [REFERENCE.md](REFERENCE.md) only for document templates or the extended validation checklist.
+Read [REFERENCE.md](REFERENCE.md) only for handoff contents, document templates, glob examples, sample domain steering, or the extended validation checklist.

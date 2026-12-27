@@ -59,13 +59,13 @@ export function getDistCliDir(): string {
 /**
  * Get the default path for a component type based on package location.
  *
- * @param componentDir - The component directory name (skills, steering, rules, etc.)
+ * @param componentDir - The component directory name (skills, agents)
  */
 export function resolvePackageComponentPath(componentDir: string): string {
   const dirname = getDistCliDir();
   // Try multiple paths and return the first one that exists
   const possiblePaths = [
-    // Relative to dist/cli/install-skills.js
+    // Relative to dist/cli/sdd-mcp-cli.js
     path.resolve(dirname, `../../${componentDir}`),
     // Alternative: one level up
     path.resolve(dirname, `../${componentDir}`),
@@ -94,37 +94,4 @@ export function resolvePackageComponentPath(componentDir: string): string {
 
   // Fallback to first path (will error in manager if not found)
   return possiblePaths[0];
-}
-
-/**
- * Find a template file by name within the sdd-mcp-server package.
- *
- * @returns Absolute path to the template, or null if not found.
- */
-export function findTemplate(templateName: string): string | null {
-  const searchRoots: string[] = [];
-
-  // Strategy 1: From the running script's real location
-  if (process.argv[1]) {
-    try {
-      searchRoots.push(path.dirname(fs.realpathSync(process.argv[1])));
-    } catch {
-      // Fall through
-    }
-  }
-
-  // Strategy 2: From cwd
-  searchRoots.push(process.cwd());
-
-  for (const startDir of searchRoots) {
-    const pkgRoot = findPackageRoot(startDir);
-    if (pkgRoot) {
-      const templatePath = path.join(pkgRoot, 'templates', templateName);
-      if (fs.existsSync(templatePath)) {
-        return templatePath;
-      }
-    }
-  }
-
-  return null;
 }

@@ -4,8 +4,7 @@ import path from 'node:path';
 import { ContextCompactionService } from '../../../application/services/ContextCompactionService';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import { resolveApprovalSettings, reviewSidecarPath } from '../../../application/services/ApprovalSettings';
-import { ProjectRepository, LoggerPort } from '../../../domain/ports';
-import { Project } from '../../../domain/types';
+import { LoggerPort } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 
 const requirements = [
@@ -17,17 +16,6 @@ const requirements = [
 ].join('\n');
 
 const logger: LoggerPort = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
-
-function repository(): ProjectRepository {
-  const projects: Project[] = [];
-  return {
-    async save(project) { const i = projects.findIndex(({ id }) => id === project.id); if (i < 0) projects.push(project); else projects[i] = project; },
-    async findById(id) { return projects.find((p) => p.id === id) ?? null; },
-    async findByPath(p) { return projects.find((project) => project.path === p) ?? null; },
-    async list() { return [...projects]; },
-    async delete(id) { const i = projects.findIndex((p) => p.id === id); if (i >= 0) projects.splice(i, 1); },
-  };
-}
 
 describe('resolveApprovalSettings', () => {
   it('defaults to human mode with agy as the only delegated reviewer', () => {
@@ -88,7 +76,7 @@ describe('WorkflowEngineService delegated approval', () => {
     projectRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-delegated-'));
     const fileSystem = new NodeFileSystemAdapter();
     workflow = new WorkflowEngineService(
-      repository(), new ContextCompactionService(fileSystem, logger), logger, fileSystem, undefined, { SDD_EVIDENCE_MODE: 'self-reported' },
+      new ContextCompactionService(fileSystem, logger), logger, fileSystem, undefined, { SDD_EVIDENCE_MODE: 'self-reported' },
     );
     await workflow.initializeFeature({ projectRoot, featureName: 'payments', description: 'Govern checkout', language: 'en' });
     featureRoot = path.join(projectRoot, '.spec', 'specs', 'payments');

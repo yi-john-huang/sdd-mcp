@@ -15,7 +15,7 @@ A fixture has four fields: `skill`, `prompt`, `setup`, and `checklist` (at least
 
 ## Run
 
-1. Build two installs in separate temporary projects: one from the base branch (`A`) and one from the change (`B`). Install the same host target in both.
+1. Build two setups in separate temporary homes: one from the base branch (`A`) and one from the change (`B`). Run `setup-global --target <host>` with the same host for both, each with its own `HOME`. Create one temporary project for each.
 2. For each fixture, prepare the project as `setup` describes.
 3. Start a fresh host session in each project, invoke the Skill, and send `prompt` exactly. Do not add hints.
 4. Save each full transcript as `<fixture>-<run-id>.md`, where `run-id` is a random label, not `A` or `B`. Keep the label-to-variant key in a separate file.

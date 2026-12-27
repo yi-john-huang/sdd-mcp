@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -88,13 +88,23 @@ describe('planRelease', () => {
 const PLUGIN_JSON = '{\n  "name": "sdd-mcp",\n  "version": "5.3.0",\n  "keywords": ["sdd", "mcp"],\n  "skills": { "path": "skills" }\n}\n';
 
 describe('applyVersion', () => {
+  const createdRoots: string[] = [];
+
+  afterEach(async () => {
+    while (createdRoots.length > 0) {
+      await rm(createdRoots.pop()!, { recursive: true, force: true });
+    }
+  });
+
   async function fixture(): Promise<string> {
     const root = await mkdtemp(path.join(tmpdir(), 'sdd-release-'));
+    createdRoots.push(root);
     await mkdir(path.join(root, '.claude-plugin'));
     await mkdir(path.join(root, 'docs'));
     await mkdir(path.join(root, 'src/shared'), { recursive: true });
     await mkdir(path.join(root, '.spec/steering'), { recursive: true });
     await writeFile(path.join(root, '.spec/steering/tech.md'), '# Tech\n\n- Current version: `5.3.0`\n- Node.js 20 or later\n');
+    await writeFile(path.join(root, 'ARCHITECTURE.md'), '# Architecture\n\n**Version**: 5.3.0\n**Last Updated**: 2026-10-02\n');
     await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'sdd-mcp-server', version: '5.3.0' }, null, 2) + '\n');
     await writeFile(path.join(root, 'package-lock.json'), JSON.stringify({
       name: 'sdd-mcp-server', version: '5.3.0', lockfileVersion: 3,
@@ -122,10 +132,11 @@ describe('applyVersion', () => {
     const changed = call('applyVersion', { root, from: '5.3.0', released: '5.3.0', to: '5.4.0', date: '2026-10-05' });
 
     expect(changed.sort()).toEqual([
-      '.claude-plugin/plugin.json', '.spec/steering/tech.md', 'CHANGELOG.md', 'README.md', 'docs/INSTALL-GUIDE.md',
-      'package-lock.json', 'package.json', 'src/shared/version.ts',
+      '.claude-plugin/plugin.json', '.spec/steering/tech.md', 'ARCHITECTURE.md', 'CHANGELOG.md', 'README.md',
+      'docs/INSTALL-GUIDE.md', 'package-lock.json', 'package.json', 'src/shared/version.ts',
     ]);
     expect(await read(root, '.spec/steering/tech.md')).toBe('# Tech\n\n- Current version: `5.4.0`\n- Node.js 20 or later\n');
+    expect(await read(root, 'ARCHITECTURE.md')).toBe('# Architecture\n\n**Version**: 5.4.0\n**Last Updated**: 2026-10-02\n');
     expect(JSON.parse(await read(root, 'package.json')).version).toBe('5.4.0');
     const lock = JSON.parse(await read(root, 'package-lock.json'));
     expect([lock.version, lock.packages[''].version, lock.packages['node_modules/estraverse'].version]).toEqual(['5.4.0', '5.4.0', '5.3.0']);
@@ -155,6 +166,7 @@ describe('applyVersion', () => {
     call('applyVersion', { root, from: '5.4.0', released: '5.3.0', to: '6.0.0', date: '2026-10-06' });
 
     expect(JSON.parse(await read(root, 'package.json')).version).toBe('6.0.0');
+    expect(await read(root, 'ARCHITECTURE.md')).toBe('# Architecture\n\n**Version**: 6.0.0\n**Last Updated**: 2026-10-02\n');
     expect(await read(root, 'README.md')).toContain('sdd-mcp-server@6.0.0');
     const changelog = await read(root, 'CHANGELOG.md');
     expect(changelog).not.toContain('## [5.4.0]');

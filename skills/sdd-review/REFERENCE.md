@@ -24,3 +24,7 @@ Fix: smallest source-level remedy
 ```
 
 Review tests for missing contracts, not line coverage. Reject tests that only mirror implementation, inspect source text, rely on timing sleeps, share state, or swallow real errors. End with verification actually performed and explicit residual risk.
+
+## Specialist Handoff
+
+Include only the diff/scope, approved contracts, conventions, and verification evidence. The specialist must not delegate again.

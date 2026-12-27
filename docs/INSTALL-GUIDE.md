@@ -1,19 +1,23 @@
 # SDD-MCP Installation Guide
 
-Use one-time personal setup for a local user or profile. Use the optional project installer for shared repository guidance. Neither one invokes a model. Neither one inspects authentication. Neither one grants host or project trust.
+sdd-mcp installs once per local user or profile. `setup-global` installs the runtime, Skills, and agents for each host. `clean-repo` removes the files that older per-repository installs left behind.
+
+Neither command invokes a model, inspects authentication, or grants host or project trust.
 
 ```mermaid
 flowchart TD
-    A[Install SDD-MCP] --> B{Who needs it?}
-    B -->|One user or profile| C[One-time personal setup]
-    B -->|Whole team or repository| D[New project installation]
-    B -->|Repository has guidance from 3.x or 4.x| E[Upgrade from sdd-mcp 3.x or 4.x]
-    B -->|Already on 5.x or 6.x| F[Later updates]
+    A[Install or upgrade SDD-MCP] --> G[setup-global]
+    G --> B{Does a repository hold files<br/>from a 3.x to 6.x install?}
+    B -->|No| R[Reload the host and accept trust]
+    B -->|Yes| C[clean-repo: dry run]
+    C --> D[Review the report]
+    D --> E[clean-repo --apply]
+    E --> R
 ```
 
-## One-time personal setup
+## Set up
 
-From any directory with Node.js >=18 and npm available:
+You need Node.js 18 or newer and npm. Run setup from any directory:
 
 ```bash
 npx -y sdd-mcp-server@latest setup-global
@@ -23,44 +27,80 @@ npx -y sdd-mcp-server@latest setup-global --target omp
 npx -y sdd-mcp-server@latest setup-global --target antigravity
 ```
 
-Without `--target`, setup processes Claude Code, Codex, OMP, then Antigravity. The only option is one `--target` with one of those values. Setup does not accept project install flags such as `--all-tools` and `--profile`.
+| Option | Meaning |
+|---|---|
+| `--target <host>` | Set up one host: `claude-code`, `codex`, `omp`, or `antigravity`. Without it, setup processes all four in that order. |
+| `--model-roles <file>` | Use this YAML file for role models and efforts. See [Configure model routes](#configure-model-routes). |
 
-The equivalent source-checkout wrapper is `./bootstrap.sh`. Only the wrapper requires POSIX `sh`. The wrapper runs `npx -y "${SDD_MCP_PACKAGE:-sdd-mcp-server@latest}" setup-global "$@"`. It keeps the arguments and the exit status. It needs neither `sudo` nor `npm install -g`. Setup pins the exact version of the resolved package in all runtime entries.
+Then do these steps:
 
-### Native personal paths
+1. Reload or restart the host.
+2. Accept its normal trust and tool permission prompts.
+3. Invoke the native requirements Skill in your project: `/sdd-requirements <feature>` in Claude Code and Antigravity, `$sdd-requirements <feature>` in Codex, or `/skill:sdd-requirements <feature>` in OMP.
 
-`H` is the user home. `P` is nonempty `CLAUDE_CONFIG_DIR`, otherwise `H/.claude`. `C` is nonempty `CODEX_HOME`, otherwise `H/.codex`. `A` is the discovered or fallback OMP agent directory.
+The wrapper `./bootstrap.sh` in a source checkout does the same. It runs `npx -y "${SDD_MCP_PACKAGE:-sdd-mcp-server@latest}" setup-global "$@"`, and keeps the arguments and the exit status. Only the wrapper needs POSIX `sh`. Neither path needs `sudo` or `npm install -g`.
 
-| Host | Runtime configuration | Runtime ownership directory | Skills | Skills ownership directory |
+## What setup installs
+
+Setup installs four things for each host:
+
+- One pinned runtime entry, `npx -y sdd-mcp-server@<version>`, with the exact version of the package that ran setup.
+- 11 Skills with their references. Ten workflow Skills are manual-only. `output-clarity-ladder` is the only Skill that the model may invoke.
+- 5 agents: `planner`, `architect`, `reviewer`, `security-auditor`, and `implementer`.
+- For OMP only: the extension `sdd-skill-routing.js`, which selects the model for each invoked Skill.
+
+Setup does **not** create or change these:
+
+- `CLAUDE.md`, `AGENTS.md`, rules, contexts, hooks, steering, or `.gitignore`.
+- Any file in a repository.
+- Any Claude permission setting. Your user, project, and managed policy continues to apply. To stop the tool prompts, add `mcp__sdd-mcp__*` to `permissions.allow` in your own Claude Code settings.
+
+### Paths
+
+`H` is the user home. `P` is a nonempty `CLAUDE_CONFIG_DIR`. `C` is a nonempty `CODEX_HOME`, otherwise `H/.codex`. `A` is the OMP agent directory, by default `H/.omp/agent`.
+
+| Host | Runtime configuration | Skills | Agents |
+|---|---|---|---|
+| Claude Code | `H/.claude.json` | `H/.claude/skills/<name>/` | `H/.claude/agents/<role>.md` |
+| Claude Code with `CLAUDE_CONFIG_DIR` | `P/.claude.json` | `P/skills/<name>/` | `P/agents/<role>.md` |
+| Codex | `C/config.toml` | `H/.agents/skills/<name>/` | `C/agents/<role>.toml` |
+| OMP | `A/mcp.json` | `A/skills/<name>/` and `A/extensions/sdd-skill-routing.js` | `A/agents/<role>.md` |
+| Antigravity | `H/.gemini/config/mcp_config.json` | `H/.gemini/config/skills/<name>/` | `H/.gemini/config/agents/<role>.md` |
+
+`CODEX_HOME` does not move the Codex Skills. A `CLAUDE_CONFIG_DIR` equal to `H/.claude` still selects the override row.
+
+Setup keeps its ownership records next to these files, in three separate stores:
+
+| Store | Claude Code | Codex | OMP | Antigravity |
 |---|---|---|---|---|
-| Claude, no override | `H/.claude.json` | `H/.claude/.sdd-mcp/global-runtime` | `H/.claude/skills/` | `H/.claude/.sdd-mcp/global-skills` |
-| Claude, nonempty override | `P/.claude.json` | `P/.sdd-mcp/global-runtime` | `P/skills/` | `P/.sdd-mcp/global-skills` |
-| Codex | `C/config.toml` | `C/.sdd-mcp/global-runtime` | `H/.agents/skills/` | `H/.agents/.sdd-mcp/global-skills` |
-| OMP | `A/mcp.json` | `A/.sdd-mcp/global-runtime` | `A/skills/` | `A/.sdd-mcp/global-skills` |
-| Antigravity | `H/.gemini/config/mcp_config.json` | `H/.gemini/config/.sdd-mcp/global-runtime` | `H/.gemini/config/skills/` | `H/.gemini/config/.sdd-mcp/global-skills` |
+| `.sdd-mcp/global-runtime` | `H/.claude` or `P` | `C` | `A` | `H/.gemini/config` |
+| `.sdd-mcp/global-skills` | `H/.claude` or `P` | `H/.agents` | `A` | `H/.gemini/config` |
+| `.sdd-mcp/global-agents` | `H/.claude` or `P` | `C` | `A` | `H/.gemini/config` |
 
-Each ownership directory contains `install-manifest.json`, the transient `install.lock`, and any `backups/<timestamp>/<target>/...`. Runtime ownership and Skills ownership use separate stores. `CODEX_HOME` does not move personal Skills. A nonempty Claude override equal to `H/.claude` still selects the override row.
+Each store holds `install-manifest.json`, the transient `install.lock`, and any `backups/<timestamp>/<target>/`.
 
-Explicit directory overrides must be absolute after setup expands only `~` or `~/...`. Setup keeps spaces. Relative paths, control characters, escaping destinations, and managed symlink traversal fail. Setup does not select the current directory instead.
+Directory overrides must be absolute after setup expands `~` or `~/`. Relative paths, control characters, escaping destinations, and symlinks inside a managed path fail.
+
+### Host-specific entries
+
+- The Codex entry sets `tool_timeout_sec = 660`. Codex otherwise stops waiting for a tool result after 60 s, and a verified-evidence command can run for up to 600 s.
+- The Antigravity entry sets `timeoutSeconds = 660`, because Antigravity stops a tool call after 180 s by default. Antigravity creates `mcp_config.json` as an empty file. Setup treats that file as an empty object.
+- Setup changes only its `sdd-mcp` entry. It keeps other servers, comments, and settings.
 
 ### OMP discovery and profiles
 
-For a selected OMP target, setup calls `omp config path` once without a shell. A single absolute output line selects `A`. If discovery is missing or unusable, setup prints a fallback notice and applies these rules:
+Setup calls `omp config path` once, without a shell. A single absolute output line selects `A`. When discovery is missing or unusable, setup prints a notice and applies these rules:
 
-1. A defined `OMP_PROFILE` wins over `PI_PROFILE`, including an explicitly empty value. An empty value, a whitespace-only value, or `default` selects the default profile.
-2. The default profile uses nonempty `PI_CODING_AGENT_DIR` when you supply it. Otherwise it uses `H/<config-dir>/agent`.
+1. A defined `OMP_PROFILE` wins over `PI_PROFILE`, even when it is empty. An empty value, whitespace, or `default` selects the default profile.
+2. The default profile uses a nonempty `PI_CODING_AGENT_DIR`. Otherwise it uses `H/<config-dir>/agent`.
 3. A named profile uses `H/<config-dir>/profiles/<profile>/agent` and ignores `PI_CODING_AGENT_DIR`. Run setup once per named profile.
-4. `<config-dir>` is nonempty `PI_CONFIG_DIR` or `.omp`, relative to home. Setup rejects absolute config directories, escaping config directories, and unsafe profile names.
+4. `<config-dir>` is a nonempty `PI_CONFIG_DIR` or `.omp`, relative to home. Setup rejects absolute or escaping values and unsafe profile names.
 
-If successful discovery returns an unsafe path, setup fails. Setup does not replace that path with a guessed fallback.
+If discovery returns an unsafe path, setup fails. It does not guess another path.
 
-### Scope, preservation, and verification
+## Check the connection
 
-Personal setup installs only the runtime and the target-rendered Skills. It also installs their supporting references and the Codex invocation policy. The workflow Skills are manual-only. `output-clarity-ladder` is the only model-invocable Skill. Setup creates no `CLAUDE.md`, `AGENTS.md`, agents, rules, contexts, hooks, steering, `.gitignore`, or project installation files. Setup neither creates nor changes **any Claude permission settings**, even if an existing settings file is malformed. Existing user, project, and managed permission policy continues to apply.
-
-These Skills are local-machine and user-profile assets. Claude cloud and Cowork sessions do not read these local personal Skills. Reload or restart the host. Then accept its normal trust and tool permission prompts.
-
-Run the verification from a directory that meets two conditions. It is not the `sdd-mcp-server` source checkout. It does not already contain a same-name project runtime entry.
+Run the check from a directory that is not the `sdd-mcp-server` source checkout:
 
 ```text
 claude mcp get sdd-mcp
@@ -70,142 +110,36 @@ agy mcp list   # shows the entry; it does not connect
 /mcp test sdd-mcp
 ```
 
-`setup-global` can succeed and the host can still fail to connect. Two checks explain this:
+Setup can succeed and the host can still fail to connect. Two checks explain this:
 
-**1. A project registration wins.** `install` in a repository writes `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json`. That entry hides the personal one.
+**1. An old project entry wins.** An `sdd-mcp` entry in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, or `.agents/mcp_config.json` hides the user-level entry. Run [`clean-repo`](#upgrade-from-3x-to-6x) in that repository.
 
-- Remove only that project's `sdd-mcp` entry. Keep the other entries and settings.
-- Review an owned Codex marked block before you remove it.
-- Setup does not scan repositories and does not perform this migration.
-- Do not run the project installer in the source checkout as a substitute for personal setup. That action creates the shadowing entry.
+**2. The host runs inside the source checkout.** npm resolves `sdd-mcp-server` to the local tree and exits with `sh: sdd-mcp-server: command not found` (`CONNECTION_CLOSED` in Claude). `npm install` does not link the bin of the package itself. Build the checkout, add this shim, then reload the host:
 
-**2. The host runs inside this package checkout.** The pinned runtime command is `npx -y sdd-mcp-server@<version>`. In this checkout, npm 11 resolves that name to the local tree. It then exits with `sh: sdd-mcp-server: command not found` (`CONNECTION_CLOSED` in Claude). `npm install` does not link the bin of this package. To fix it:
-
-1. Build the checkout.
-2. Create `node_modules/.bin/sdd-mcp-server` as a `node ./sdd-entry.js` shim.
-3. Reload the host.
+```bash
+npm install && npm run build
+mkdir -p node_modules/.bin
+printf '%s\n' '#!/bin/sh' 'cd "$(dirname "$0")/../.." && exec node ./sdd-entry.js "$@"' > node_modules/.bin/sdd-mcp-server
+chmod +x node_modules/.bin/sdd-mcp-server
+```
 
 Other project directories do not need the shim.
 
-A user server named `sdd` with command `sdd-mcp-server` is a different, broken entry. Remove it with `claude mcp remove sdd -s user`.
+A user server named `sdd` with the command `sdd-mcp-server` is a different, broken entry. Remove it with `claude mcp remove sdd -s user`.
 
-Runtime scope precedence is not Skill precedence. Each host applies its own discovery rules to Skill-name collisions. Inspect the Skill source. Do not assume that a runtime switch selects a different Skill copy.
+Runtime precedence is not Skill precedence. Each host applies its own rules when two Skills share a name, so inspect the source of the Skill.
 
-A rerun of setup upgrades unmodified owned runtime entries and Skills. The report has three groups:
+Workflow state stays in the project. A nonempty `CLAUDE_PROJECT_DIR` selects the project. Otherwise the runtime uses its working directory.
 
-| Report group | Content | Exit status |
-|---|---|---|
-| **Installed / unchanged** | Retained results, not rolled-back attempts | 0 when the other groups are empty |
-| **Preserved conflicts** | User-modified or unknown conflicting content that setup kept | 1 |
-| **Failures** | Malformed configuration, unsafe paths, and I/O or state errors | 1 |
+## Configure model routes
 
-Independent hosts continue after a conflict or failure. A Skills failure does not remove a runtime that setup already committed. Fix the reported path and rerun setup explicitly. Concurrent setup versions hold the runtime lock through the nested Skills pass.
+Setup selects the role models in this order:
 
-Workflow state stays project-local. A nonempty `CLAUDE_PROJECT_DIR` selects the project. Otherwise the runtime uses its process working directory. If you supply an invalid root, the runtime fails. It does not fall back.
+1. The file that you pass with `--model-roles <file>`. `~` expands to home, and a relative path resolves from the current directory.
+2. `~/.config/sdd-mcp/model-roles.yaml`, when it exists.
+3. The package defaults. See [Role routing](MODEL-ROUTING.md#role-routing).
 
-### Packed-package and host acceptance
-
-For local release testing, use an absolute npm **file spec**. Do not use a bare archive path.
-
-```bash
-npm run build
-npm pack --pack-destination /absolute/temp
-SDD_MCP_PACKAGE=file:/absolute/temp/sdd-mcp-server-6.2.0.tgz ./bootstrap.sh
-# Independent cross-platform path, without the wrapper:
-npx -y file:/absolute/temp/sdd-mcp-server-6.2.0.tgz setup-global
-```
-
-Test each path in isolation:
-
-1. Use fresh, distinct temporary home, config, and project directories for each path.
-2. Pass `HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and the OMP profile and agent settings to the child process.
-3. Control `omp` discovery on `PATH`. Then an unrelated installed host cannot select real user state.
-4. Rerun both commands. Check the pinned entries, the rendered references, and the unchanged Claude settings.
-5. Exercise conflicts and Skills failures.
-
-Native npm 11.12.1 attempts to execute a bare `/absolute/package.tgz` (exit 126). The explicit `file:` syntax is the verified package-resolution path.
-
-Earlier release acceptance exercised these host versions:
-
-- Claude Code 2.1.181 (`claude mcp get`: user scope, connected).
-- Codex 0.147.0 (`codex mcp get`: pinned stdio entry).
-- OMP 18.3.0 (`/mcp test`: connected).
-
-The Claude check verified MCP discovery only. The pinned Opus/Sonnet 5.5 skill defaults require Claude Code 2.1.284 or newer. The isolated Claude check specifically confirmed `<CLAUDE_CONFIG_DIR>/.claude.json`. File existence alone is not this host-discovery check. Revalidate native discovery and model routing when you release against different host versions.
-
-Upstream references: [Claude MCP](https://code.claude.com/docs/en/mcp), [Claude Skills](https://code.claude.com/docs/en/skills), [Claude environment variables](https://code.claude.com/docs/en/env-vars), [Codex MCP](https://developers.openai.com/codex/mcp/), [Codex Skills](https://developers.openai.com/codex/skills), [Codex advanced configuration](https://developers.openai.com/codex/config-advanced/), [OMP MCP configuration](https://github.com/can1357/oh-my-pi/blob/main/docs/mcp-config.md), [OMP Skills](https://github.com/can1357/oh-my-pi/blob/main/docs/skills.md), and [OMP configuration discovery](https://github.com/can1357/oh-my-pi/blob/main/docs/config-usage.md).
-
-## New project installation
-
-The following project-scoped path is optional. Use it for team or repository guidance. You do not need it after personal setup.
-
-Use this procedure when the repository does not contain guidance that an earlier sdd-mcp release generated:
-
-1. Start in the project root.
-2. In automation, choose the host target explicitly.
-3. For the smallest guidance surface, keep the default lean profile. For additional target-native rules, contexts, and agents, select `full`. Runtime registration is mandatory in both profiles and in the `install-skills` alias.
-4. Restart or reload the host. Accept project trust. Claude `ask`/`deny` or organization policy may still override the installed allow rule.
-5. Invoke the native requirements Skill with a feature name and goal. The Skill initializes or resumes state. It submits artifacts, presents validation, and asks for approval internally.
-
-Do not use `--refresh-generated` for a new project. A normal installation creates generated files, the runtime registration, and the `.sdd-mcp/install-manifest.json` ownership record.
-
-**Source checkout exception:** Do not treat `node ./sdd-entry.js install` as personal setup. That command writes project runtime files in this checkout and hides `setup-global`. The pinned `npx` runtime also fails here with `sh: sdd-mcp-server: command not found`. It fails until `node_modules/.bin/sdd-mcp-server` runs `node ./sdd-entry.js`. Use the local entrypoint only when you intend to install project guidance into this checkout. In another project, run `npx` from the root of that project, as shown below.
-
-### Choose a target
-
-In an interactive terminal, a full install shows four choices:
-
-```bash
-npx sdd-mcp-server install --profile full
-```
-
-```text
-Choose the primary LLM agent target:
-  1) Codex
-  2) Claude Code
-  3) Oh My Pi
-  4) Antigravity
-Selection:
-```
-
-For automation, select exactly one target:
-
-```bash
-npx sdd-mcp-server install --target claude-code
-npx sdd-mcp-server install --target codex
-npx sdd-mcp-server install --target omp
-npx sdd-mcp-server install --target antigravity
-```
-
-Without a target in non-interactive mode, the compatibility default remains `claude-code`. The installer prints a notice. Deprecated `--codex` means Codex only. `--all-tools` installs the native Claude Code, Codex, OMP, and Antigravity trees. Deprecated `--antigravity` adds only legacy `.agent/` symlinks to the Claude Code files. The installer rejects generic path overrides with `--all-tools`. One override cannot safely identify four roots.
-
-## Profiles and components
-
-Profiles depend on the target:
-
-| Target | Lean (default) | Full |
-|---|---|---|
-| Claude Code | runtime, skills, steering, supported hook guidance | lean + rules, contexts, agents |
-| Codex | runtime, skills, steering, supported lifecycle hooks | lean + rules, contexts, agents |
-| OMP | runtime, skills, steering, agents | lean + rules, contexts |
-| Antigravity | runtime, skills, steering | lean + rules, contexts, agents |
-
-OMP and Antigravity have no executable Markdown hook integration. `--hooks` fails fast for both targets. The installer does not install guidance and call it a native hook.
-
-Examples:
-
-```bash
-npx sdd-mcp-server install --target omp
-npx sdd-mcp-server install --profile full --target omp
-npx sdd-mcp-server install --target codex --skills --rules --agents
-npx sdd-mcp-server install --list
-```
-
-`--all` selects every component that the chosen target supports. `install-skills` is an alias for the unified target-aware installer with `--skills`. It uses the same target resolution and the same recursive renderer.
-
-## Configuring model routes
-
-If the package defaults do not match the available models, pass a project YAML file on each install. For example:
+Setup reads one file. It does not merge the first two. Save your overrides in the default file so that every later setup uses them.
 
 ```yaml
 modelRoles:
@@ -218,187 +152,161 @@ modelRoles:
   implementer: openai-codex/gpt-6-luna:max
 ```
 
-```bash
-npx sdd-mcp-server install --profile full --target claude-code --model-roles models.yaml
-npx sdd-mcp-server install --profile full --target codex --model-roles models.yaml
-npx sdd-mcp-server install --target omp --model-roles models.yaml
-```
-
-The path is relative to the project root. The installer reads the YAML. It does not copy or modify it.
-
 | Item | Rule |
 |---|---|
-| Valid SDD keys | `planner`, `architect`, `reviewer`, `security-auditor`, `implementer`, `tdd-guide` |
-| Scalar `provider/model:effort` | Sets **both Codex and OMP** agents, not Claude Code. Use a host mapping when providers differ. |
+| Valid roles | `planner`, `architect`, `reviewer`, `security-auditor`, `implementer` |
+| Scalar `provider/model:effort` | Sets **both Codex and OMP**, not Claude Code. Use a host mapping when providers differ. |
 | `claudeCode` | A model name or a `{ model, effort }` mapping. Either field is optional. |
 | Codex and OMP efforts | `minimal`, `low`, `medium`, `high`, `xhigh`, `max` |
 | Claude efforts | `low`, `medium`, `high`, `xhigh`, `max` |
-| Unknown roles, duplicate keys, invalid selectors | Fail before the installer writes anything |
-| Unspecified roles and hosts | Use the default route |
-| `--all-tools` | Uses the same overrides for all targets, except Antigravity (see [Generated files](#generated-files)) |
+| Unknown roles, duplicate keys, invalid selectors | Setup fails before it touches any host |
+| Roles and hosts that you omit | Use the package default |
+| Antigravity | Not changed. Its agent files accept only `inherit`, `flash`, or `pro`, so the agents use `model: inherit`. |
 
-The profile decides whether a target gets agents with these routes:
+The overrides reach the Claude Code Skills and agents, the Codex agents, and the OMP agents and routing extension. They never change generic host subagents or the interactive parent session. OMP host roles such as `default`, `smol`, and `task` belong to OMP settings.
 
-- **Claude Code lean** installs skills with native current-turn model and effort overrides. Full (or `--agents`) also installs matching subagents.
-- **Codex lean** installs skills but **not** agent TOML. To install custom agents with model and reasoning effort, use full or `--agents`.
-- **OMP lean** includes agents.
+Setup does not check host, model, or effort support. The pinned Claude defaults need Claude Code 2.1.284 or newer. For OMP, `omp models find <model>` is an optional check.
 
-After you change overrides, reinstall with the file. The installer updates package-owned, unmodified generated files. It leaves user-modified files untouched and reports them as conflicts.
+## Rerun and upgrade
 
-This option never configures generic host subagents or the interactive parent session. The OMP roles `default`, `smol`, `slow`, `plan`, `task`, and `advisor` belong to OMP host settings, not to this SDD role map.
+Run setup again to upgrade. Add `--target` or `--model-roles` as before. For each file, setup does one of these actions:
 
-## Generated files
+| File state | Action |
+|---|---|
+| Missing | Install it and record its SHA-256 |
+| Owned and unchanged | Upgrade it |
+| Changed by you, or not written by setup | Keep it and report a conflict |
+| Owned, unchanged, and no longer shipped | Back it up, then remove it |
 
-| Component | Claude Code | Codex | OMP | Antigravity |
-|---|---|---|---|---|
-| Root guidance | `CLAUDE.md` | `AGENTS.md` | `.omp/AGENTS.md` | `.agents/AGENTS.md` |
-| Skills | `.claude/skills/<name>/` | `.agents/skills/<name>/` | `.omp/skills/<name>/` | `.agents/skills/<name>/` |
-| Agents | `.claude/agents/<role>.md` | `.codex/agents/<role>.toml` | `.omp/agents/<role>.md` | `.agents/agents/<role>.md` |
-| Rules | `.claude/rules/` with native `paths` | `.codex/guidance/rules/` | `.omp/rules/` with `globs` and `alwaysApply: false` | `.agents/rules/` with `trigger: glob` |
-| Context references | `.claude/contexts/` | `.codex/guidance/contexts/` | `.omp/contexts/` | `.agents/contexts/` |
-| Steering | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` | `.spec/steering/` |
-| Runtime registration | `.mcp.json` plus `.claude/settings.json` allow | `.codex/config.toml` | `.omp/mcp.json` | `.agents/mcp_config.json` |
+The report has three groups:
 
-The installer merges only its `sdd-mcp` entry. It preserves unrelated config, comments, and Claude permission rules. The Codex entry, from `install` or `setup-global`, sets `tool_timeout_sec = 660`. Codex otherwise stops waiting for a tool result after 60 s, and a verified-evidence command can run for up to 600 s. The installer preserves a malformed config or a conflicting same-name server byte-for-byte. The installation is then incomplete.
-
-The Antigravity entry sets `timeoutSeconds = 660` for the same reason, because Antigravity stops a tool call after 180 s by default. Antigravity creates `mcp_config.json` as an empty file. The installer treats that empty file as an empty object.
-
-Codex and Antigravity both read `.agents/skills/`. The installer renders identical Skill files for both targets, so you can install both in one repository. An upgrade of one target also upgrades the shared files. The installer keeps a shared file while either target still owns it. Antigravity agents use `model: inherit`, because Antigravity agent files accept only `inherit`, `flash`, or `pro`. So `--model-roles` does not change Antigravity.
-
-After reload and trust, use `/sdd-requirements <feature>` in Claude Code, `$sdd-requirements <feature>` in Codex, `/skill:sdd-requirements <feature>` in OMP, or `/sdd-requirements <feature>` in Antigravity. Continue with the native design, tasks, and implement Skills after each explicit human gate. End users do not call MCP tools or paste workflow JSON.
-
-Manual skill syntax is `/skill:<name>` in OMP, `/<name>` in Claude Code and Antigravity, and `$<name>` in Codex. All SDD workflow skills are manual-only. Prose does not activate them implicitly. The only exception is `output-clarity-ladder`. The model applies it to explanation, summary, and teaching replies.
-
-### Published-host smoke
-
-This smoke requires `npx` to resolve `sdd-mcp-server@6.2.0`. The package must be published or otherwise resolvable. Repository CI cannot substitute a real host trust prompt. Follow these steps:
-
-1. In a clean temporary repository, run `npx sdd-mcp-server@6.2.0 install --profile lean --target <claude-code|codex|omp|antigravity>`.
-2. Reload the selected host. Accept project trust once.
-3. Invoke only the host-native requirements Skill shown above.
-4. Approve the artifact explicitly.
-5. Restart the host. Then invoke only its design Skill.
-6. Verify that `.spec/specs/<feature>/spec.json` retains the requirements revision, hash, and approval.
-7. Verify that `requirements.md` contains the content that the Skill produced.
-8. Verify that `context/handoff.md` is repairable without any user-facing raw MCP instruction.
-
-## Managed ownership and reruns
-
-The installer stores a merge-safe ownership manifest at `.sdd-mcp/install-manifest.json`. It updates only the chosen target record:
-
-- Missing output: the installer installs it and records its SHA-256.
-- Unchanged managed output: the installer upgrades it automatically.
-- User-modified managed output: the installer preserves it and reports a conflict.
-- Unknown legacy output: the installer preserves it unless it exactly matches a recognized generated asset.
-- Obsolete unchanged managed output: the installer backs it up, then removes it.
-- Mutable `.spec/steering/` content: the installer records provenance. It never auto-replaces or tombstones this content.
-
-The installer adds `.sdd-mcp/` and the target-generated trees to its managed `.gitignore` block. It does not rewrite unrelated entries.
-
-## Upgrade from sdd-mcp 3.x or 4.x
-
-Use this procedure when the repository contains generated guidance from an earlier release. The governed runtime normalizes existing `.spec/specs/` workflow documents when needed.
-
-### Map the existing installation to a current target
-
-| Existing target | Current target | Guidance |
+| Report group | Content | Exit status |
 |---|---|---|
-| Claude Code (`.claude/`, `CLAUDE.md`) | `claude-code` | Refresh the Claude-native generated set and register its project runtime. |
-| Codex (`.agents/`, `.codex/`, `AGENTS.md`) | `codex` | Refresh the Codex-native generated set and register its project runtime. |
-| Native OMP (`.omp/`) | `omp` | Refresh the OMP-native generated set and register its project runtime. |
-| OMP previously using Codex files | `omp` | Install native `.omp/` files; preserved Codex TOML agents are not executable by OMP. |
+| **Installed / unchanged** | Files that setup wrote or left as they were | 0 when the other groups are empty |
+| **Preserved conflicts** | Content that setup kept | 1 |
+| **Failures** | Malformed configuration, unsafe paths, and I/O or state errors | 1 |
 
-Do not select a target only because its files already exist. Select the host that will execute the workflow after the upgrade.
+Setup continues with the next host after a conflict or failure. A Skills failure does not remove a runtime entry that setup already committed. Fix the reported path and run setup again.
 
-### Run one reversible migration
+## Upgrade from 3.x to 6.x
 
-1. Commit or otherwise preserve the current repository state.
-2. Run one refresh for the selected target and desired profile:
+Before version 7, `install` wrote Skills, rules, contexts, agents, hooks, root guidance, and a runtime entry into each repository. Version 7 does not use those files. They can hide the user-level runtime and Skills, so remove them.
 
-```bash
-# Replace <target> with claude-code, codex, omp, or antigravity
-npx sdd-mcp-server@6.2.0 install \
-  --profile full \
-  --target <target> \
-  --refresh-generated
-```
+### Steps
 
-3. Inspect the installer report. The installer upgrades unchanged generated files. It preserves and reports modified or unknown files. It backs up selected replaced files under:
-
-```text
-.sdd-mcp/backups/<timestamp>/<target>/...
-```
-
-4. Review conflicts before you manually remove any old target directory.
-5. Restart or reload the host. Confirm that it discovers the selected native root guidance and skills.
-
-The refresh rebuilds only the selected package-owned set. It removes recognized legacy tombstones after backup. It does not replace project source, `.spec/specs/`, user steering, unknown custom files, or modified generated files.
-
-### Behavior changes since 4.x
-
-- The four Formal SDD phase Skills are the complete public workflow. The backend lifecycle is hidden.
-- Requirements owns feature initialization and cross-session resume.
-- Approvals and optional test review are explicit human decisions inside Skill flows.
-- The runtime persists and resumes the RED, GREEN, block, and final evidence of implementation.
-- Runtime registration is mandatory for every install profile.
-- Since 6.0.0, the server runs each test command itself. See [Changes by version](#changes-by-version).
-
-## Later updates
-
-Use this procedure when the repository or your user profile already has sdd-mcp 5.x or 6.x.
-
-1. **Project:** rerun the installer from the project root for each installed target. Use the same profile. Omit `--refresh-generated`:
+1. Commit or otherwise save the current repository state.
+2. **If your model roles file has a `tdd-guide` entry, delete that entry.** Version 7 has five roles. A file with `tdd-guide` makes `setup-global` fail with a usage error before it touches any host.
+3. Install the user-level setup. Save custom role models in `~/.config/sdd-mcp/model-roles.yaml`, or pass the file:
 
    ```bash
-   npx sdd-mcp-server@6.2.0 install --profile full --target <target>
+   npx -y sdd-mcp-server@latest setup-global
+   npx -y sdd-mcp-server@latest setup-global --model-roles ./models.yaml
    ```
 
-   If you use custom role models, pass `--model-roles models.yaml` again. Otherwise the defaults apply.
-2. **Personal setup, if you use it:** rerun it separately. It does not migrate project entries:
+4. In each old repository, run the preview. It changes nothing:
 
    ```bash
-   npx -y sdd-mcp-server@6.2.0 setup-global --target <target>
+   npx -y sdd-mcp-server@latest clean-repo
    ```
 
-3. Review the reported conflicts. The ownership manifest upgrades unchanged package files and preserves modified files.
-4. Reload or restart the host. Accept host trust if it asks.
+5. Review the report. Then make the changes:
 
-No update from 5.0.0 to 6.2.0 needs a specification migration. The spec stays on schema version 5.
+   ```bash
+   npx -y sdd-mcp-server@latest clean-repo --apply
+   ```
 
-### Changes by version
+6. Reload the host.
 
-Read each row above your current version, up to the version that you install.
+In a shared repository, each teammate needs step 3, because the repository no longer carries the Skills.
+
+### What `clean-repo` does
+
+| Option | Meaning |
+|---|---|
+| `--dry-run` | Show the planned changes only. This is the default. |
+| `--apply` | Make the changes. |
+| `--project <dir>` | Repository to clean. The default is the current directory. |
+
+| Item | Action |
+|---|---|
+| A file that the install manifest records, unchanged | Delete |
+| A file that the install manifest records, changed by you | Keep, and report as `user-modified` |
+| The `sdd-mcp` entry in `.mcp.json`, `.codex/config.toml`, `.omp/mcp.json`, and `.agents/mcp_config.json` | Remove when SDD wrote it and nobody changed it. Other servers stay. |
+| `mcp__sdd-mcp__*` in `.claude/settings.json` | Remove. Your other rules stay. |
+| The sdd-mcp block in `.gitignore` | Remove the install directories. The JEV review entries and your lines stay. |
+| The old `.agent/workflows` and `.agent/rules` symlinks | Remove when they point to a managed directory. Other files in `.agent/` stay. |
+| Directories that become empty | Remove |
+| `.sdd-mcp/install-manifest.json` | Delete when nothing is left to resolve. Otherwise keep only the records of the preserved files. |
+| `.sdd-mcp/backups/` | Keep, and report |
+| `.spec/` | **Never touched**: specs, steering, `sdd-config.json`, `corrections.md`, and reviews stay byte for byte |
+
+- A second `--apply` changes nothing more.
+- `clean-repo` refuses your home directory and any directory that holds user-level setup files.
+- The exit status is 0 on success, also when it preserves files. It is 1 after a failure or a usage error.
+
+After the cleanup, review the preserved files. A changed `CLAUDE.md` or `AGENTS.md` can still point to rules or Skills that are gone.
+
+### Repositories from 3.x
+
+The install manifest arrived in 4.0.0. A repository that only a 3.x release wrote has no manifest, so `clean-repo` cannot prove who wrote its Skills, rules, and agents. It cleans the runtime entries, the permission, the `.gitignore` block, and the old symlinks. It does not list or delete the other files. Delete those by hand, for example `.claude/skills/sdd-*`.
+
+A repository that still uses a `.kiro/` directory needs a rename to `.spec/`. Version 7 reads only `.spec/`.
+
+### Removed commands
+
+`install`, `install-skills`, `migrate-kiro`, and `migrate-steering` exit with status 1 and print these migration steps. `--profile`, `--all-tools`, `--refresh-generated`, and the component flags no longer exist.
+
+| Retired | Use instead |
+|---|---|
+| `sdd-test-gen` Skill | `simple-task` with a test-only request |
+| `sdd-steering-custom` Skill and tool | `sdd-steering` |
+| `tdd-guide` agent and role | `implementer` |
+
+When an earlier `setup-global` installed a retired Skill, the next setup backs up and removes the unchanged copy.
+
+### Behavior changes by version
+
+Read each row below your current version.
 
 | Update to | What changes | What you do |
 |---|---|---|
-| 5.0.1 | The runtime accepts a numbered list on the lines after `**Acceptance Criteria:**`. | Resubmit rejected requirements through the requirements Skill. You do not need to rewrite them. |
-| 5.1.0 | Custom role models and one-time personal setup are available. | Optional: pass `--model-roles`, or run `setup-global`. |
-| 5.1.1 | Documentation and package version only. | Nothing more. |
-| 5.2.0 | Claude Code Skills use pinned 5.5 models. | Use Claude Code 2.1.284 or newer. On older hosts, override the role model. |
-| 5.3.0 | Skills ask once per session for the execution mode and print an execution report. Codex planning Skills run inline. Root guidance adds the commit and PR attribution rule. | Nothing more. |
-| 5.4.0 | The `output-clarity-ladder` Skill is new. The model applies it to explanations without a command. | Nothing more. |
-| 5.5.0 | JEV advisory checks are available. They are off by default. | Optional: see [Optional JEV advisory](WORKFLOW.md#optional-jev-advisory). |
-| **6.0.0** | **Breaking default:** the server runs each RED, GREEN, and completion command and records the exit code. | Read [Update to 6.0.0 or later](#update-to-600-or-later). |
-| 6.1.0 | GREEN must rerun the RED command on a changed tree. The server rejects inline code such as `node -e` as evidence. The installer removes unmodified copies of the `validate-sdd-workflow` and `check-test-coverage` hooks. | Put evidence code in a test file. Optional: set `evidence.verifyCommand` to fix the completion command. |
-| 6.2.0 | Antigravity is a native target. `setup-global` without `--target` and `--all-tools` now include it. [Delegated reviewer approval](WORKFLOW.md#delegated-reviewer-approval) is available and off by default. | If you do not want Antigravity files, pass `--target`. Replace the deprecated `--antigravity` with `--target antigravity`. |
+| 5.x | The four phase Skills are the complete public workflow. Approvals are explicit decisions inside the Skills. | Use the Skills, not the MCP tools. |
+| **6.0.0** | **Breaking default:** the server runs each RED, GREEN, and completion command and records the exit code. | See the list below. |
+| 6.1.0 | GREEN must rerun the RED command on a changed tree. The server rejects inline code such as `node -e` as evidence. | Put evidence code in a test file. Optional: set `evidence.verifyCommand`. |
+| 6.2.0 | Antigravity is a host target. [Delegated reviewer approval](WORKFLOW.md#delegated-reviewer-approval) is available and off by default. | If you do not want Antigravity files, pass `--target`. |
+| **7.0.0** | **Breaking:** setup is user-level only. Several commands, tools, Skills, and one role are gone. See the [changelog](../CHANGELOG.md). | Follow the steps above. |
 
-### Update to 6.0.0 or later
+For an update from a version before 6.0.0, check three settings before you continue open work:
 
-In the default `verified` mode, the server rejects evidence that an agent only reports. Check three things before you continue open work:
-
-1. **Test program:** the server runs only programs on its allowlist, such as `npm`, `pytest`, `go`, and `cargo`. For another program, set `evidence.allowedCommands` in `.spec/sdd-config.json`. Your list replaces the default list, so include every program that you need.
+1. **Test program:** the server runs only programs on its allowlist, such as `npm`, `pytest`, `go`, and `cargo`. For another program, set `evidence.allowedCommands` in `.spec/sdd-config.json`. Your list replaces the default list.
 2. **Secrets in tests:** the test process does not receive variables with names such as `*_TOKEN` or `*_SECRET`. List the ones that your tests need in `evidence.passEnv`.
-3. **Codex timeout:** rerun the project installer or personal setup. The new Codex entry waits 660 s for a tool result. Without it, Codex stops waiting after 60 s.
+3. **Old behavior:** to accept caller evidence as in 5.5.0, set `SDD_EVIDENCE_MODE=self-reported` in the environment of the server.
 
-Existing `spec.json` files stay readable. To keep the 5.5.0 behavior, set `SDD_EVIDENCE_MODE=self-reported` in the environment of the server. See [Verified execution evidence](WORKFLOW.md#verified-execution-evidence) for all settings.
+Existing `spec.json` files stay readable. The spec stays on schema version 5. See [Verified execution evidence](WORKFLOW.md#verified-execution-evidence).
 
-## Model routing and availability
+## Test a local package
 
-- Claude Code uses native model **and effort** overrides for the invoked skill turn and the installed project subagents. Defaults: `claude-opus-5-5`/high for high-level roles, and `claude-sonnet-5-5`/medium for implementation/TDD.
-- Codex generated custom agents carry model and `model_reasoning_effort`. Defaults: `gpt-6-sol`/xhigh for advisors, and `gpt-6-luna`/medium for implementation/TDD. Review and security skills may use one child after the user chooses it once per session. This option does not switch inline parent turns.
-- OMP installs `.omp/extensions/sdd-skill-routing.js` alongside skills. On `/skill:<name>`, the extension applies the configured model and `thinkingLevel` of the role to the parent for that turn. Defaults: `openai-codex/gpt-6-sol`/xhigh or `openai-codex/gpt-6-luna`/medium. Then it restores the previous route. If the model is unavailable, the invocation aborts. OMP does not silently use a different model. After installation, enable project extensions and restart OMP. Generated `.omp/agents` keep explicit opt-in advisor routes.
+Use an absolute npm **file spec**. Native npm 11.12.1 tries to execute a bare archive path (exit 126).
 
-The installer emits selectors. It does not grant access. It does not verify host, model, or effort support. Availability depends on the configured provider and account. The OMP install reports model availability as “not verified”. It offers an optional `omp models find <provider/model>` diagnostic. See [MODEL-ROUTING.md](MODEL-ROUTING.md).
+```bash
+npm run build
+npm pack --pack-destination /absolute/temp
+SDD_MCP_PACKAGE=file:/absolute/temp/sdd-mcp-server-7.0.0.tgz ./bootstrap.sh
+# Without the wrapper:
+npx -y file:/absolute/temp/sdd-mcp-server-7.0.0.tgz setup-global
+```
+
+Isolate the test from your real user state:
+
+1. Use fresh temporary home, config, and project directories.
+2. Pass `HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and the OMP profile and agent settings to the child process.
+3. Put a controlled `omp` program first on `PATH`.
+4. Run setup twice. The second run must install nothing and exit 0.
+5. Test the conflict paths and `clean-repo` on a copy of a repository.
+
+File existence does not prove that a host discovers the files. Check the native commands in [Check the connection](#check-the-connection) for each host version that you support.
+
+Upstream references: [Claude MCP](https://code.claude.com/docs/en/mcp), [Claude Skills](https://code.claude.com/docs/en/skills), [Claude environment variables](https://code.claude.com/docs/en/env-vars), [Codex MCP](https://developers.openai.com/codex/mcp/), [Codex Skills](https://developers.openai.com/codex/skills), [Codex advanced configuration](https://developers.openai.com/codex/config-advanced/), [OMP MCP configuration](https://github.com/can1357/oh-my-pi/blob/main/docs/mcp-config.md), [OMP Skills](https://github.com/can1357/oh-my-pi/blob/main/docs/skills.md), and [OMP configuration discovery](https://github.com/can1357/oh-my-pi/blob/main/docs/config-usage.md).
 
 ## Package context reporter
 
@@ -410,18 +318,15 @@ npx sdd-mcp-server context-report --before ./before --after ./after
 npx sdd-mcp-server context-report --json
 ```
 
-The reporter counts exact UTF-8 bytes for generated target trees. It aggregates only usage fields from explicitly supplied OMP session roots. `estimatedTokens` means deterministic `ceil(characters / 4)`. It is not an actual provider tokenizer result. Provider-reported input, output, cache, reasoning-normalization, and cost remain separate from static installed bytes.
-
-Measured fresh-install static reductions from the v3.5.1 baseline are Codex **74.37%**, OMP **83.21%**, and Claude Code **95.64%**.
-
-## Custom paths and safety
-
-Single-target installs may override component paths. The installer validates destinations beneath the chosen project roots. It rejects escaping symlinks and out-of-root paths. When each target needs a custom root, run separate explicit target installs.
+It installs each measured host (Codex, Claude Code, and OMP) into a temporary home and counts exact UTF-8 bytes. It reads usage only from the OMP session roots that you pass. `estimatedTokens` means `ceil(characters / 4)`, not a provider tokenizer result.
 
 ## Troubleshooting
 
-- In automation, pass `--target claude-code`, `--target codex`, `--target omp`, or `--target antigravity` explicitly.
-- If the installer reports a managed file as modified, inspect the conflict. Normal reruns intentionally preserve it.
-- Use `--refresh-generated` only for selected generated assets. If needed, recover the prior bytes from `.sdd-mcp/backups/`.
-- OMP does not discover Codex TOML agents. Install native `.omp/agents/*.md` instead.
-- OMP and Antigravity `--hooks` requests fail by design until a native executable hook integration exists. `--all` skips hooks for both targets.
+| Symptom | Fix |
+|---|---|
+| `Invalid model roles file: ... tdd-guide` | Delete the `tdd-guide` entry. See [Steps](#steps). |
+| Setup reports a preserved conflict | Compare your file with the package version. Delete or rename it to accept the package version, then run setup again. |
+| A Skill or agent is missing in the host | Run setup again, then reload the host. |
+| The host uses an old Skill | A project copy may win. Run `clean-repo` in that repository. |
+| `clean-repo` says that the lock is held | Wait for the other sdd-mcp process. If none runs, delete `.sdd-mcp/install.lock`. |
+| OMP does not switch the model | Enable OMP extensions and restart OMP. `--no-extensions` disables the routing. |

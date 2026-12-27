@@ -17,3 +17,7 @@ Read only for the branch being audited.
 ## Finding Checklist
 
 A finding names the threat actor, preconditions, source-to-sink path, affected asset, impact, severity rationale, location, remediation, and regression test. Redact secrets. Separate confirmed vulnerabilities from hardening opportunities and tool warnings. If a control is outside scope, record it as unverified rather than absent.
+
+## Specialist Handoff
+
+Include only threat context, relevant diff, security requirements, and scan evidence. The specialist must not delegate again.

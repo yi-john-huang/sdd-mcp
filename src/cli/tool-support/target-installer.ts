@@ -1,10 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { SkillManager } from '../../skills/SkillManager.js';
-import type { RulesManager } from '../../rules/RulesManager.js';
-import type { ContextManager } from '../../contexts/ContextManager.js';
-import type { AgentManager } from '../../agents/AgentManager.js';
-import type { HookLoader } from '../../hooks/HookLoader.js';
 import {
   ROLE_MODEL_ROUTES,
   MODEL_INVOCABLE_SKILLS,
@@ -20,28 +16,9 @@ import {
 import type { ModelRoutes } from '../model-role-config.js';
 import { PreservingWriter, validateChildName, validateDestinationPath } from '../utils/preserving-writer.js';
 
-export interface TargetSources {
-  skillManager: SkillManager;
-  rulesManager: RulesManager;
-  contextManager: ContextManager;
-  agentManager: AgentManager;
-  hookLoader: HookLoader;
-  steeringSource: string;
-}
-
-export interface BaseTargetInstallRequest {
-  projectRoot: string;
-  paths: ResolvedInstallPaths;
-  components: readonly ComponentType[];
-  sources: TargetSources;
-  writer?: PreservingWriter;
-  profile?: InstallProfile;
-  refreshGenerated?: boolean;
-  modelRoutes?: ModelRoutes;
-}
-
 export class TargetInstallSession {
   readonly report: TargetInstallReport;
+  private readonly primaryComponent: ComponentType;
 
   constructor(
     readonly target: InstallTarget,
@@ -49,11 +26,11 @@ export class TargetInstallSession {
     readonly writer: PreservingWriter,
     profile: InstallProfile,
     components: readonly ComponentType[],
-    refreshGenerated = false,
     private readonly registerRuntime = true,
   ) {
+    this.primaryComponent = components[0] ?? 'skills';
     this.report = { target, installed: [], skipped: [], failed: [], conflicts: [], warnings: [] };
-    writer.beginTarget(target, profile, components, refreshGenerated, registerRuntime);
+    writer.beginTarget(target, profile, components, registerRuntime);
   }
 
   resolve(configuredPath: string): string {
@@ -81,19 +58,6 @@ export class TargetInstallSession {
     }
   }
 
-  async copy(
-    component: ComponentType | 'root',
-    name: string,
-    source: string,
-    destination: string,
-  ): Promise<void> {
-    try {
-      await this.write(component, name, destination, await fs.promises.readFile(source, 'utf8'));
-    } catch (error) {
-      this.fail(component, name, destination, error);
-    }
-  }
-
   async copySkills(sourceManager: Pick<SkillManager, 'listSkills'>, configuredPath: string, routes: ModelRoutes = ROLE_MODEL_ROUTES): Promise<void> {
     const destinationRoot = this.resolve(configuredPath);
     for (const skill of await sourceManager.listSkills()) {
@@ -111,26 +75,6 @@ export class TargetInstallSession {
       } catch (error) {
         this.fail('skills', skill.name, path.join(destinationRoot, skill.name), error);
       }
-    }
-  }
-
-  async copySteering(source: string, configuredPath: string): Promise<void> {
-    let entries: fs.Dirent[];
-    try {
-      entries = await fs.promises.readdir(source, { withFileTypes: true });
-    } catch (error) {
-      this.fail('steering', 'steering', this.resolve(configuredPath), error);
-      return;
-    }
-    for (const entry of entries) {
-      if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
-      try {
-        validateChildName(entry.name);
-      } catch (error) {
-        this.fail('steering', entry.name, this.resolve(configuredPath), error);
-        continue;
-      }
-      await this.copy('steering', entry.name, path.join(source, entry.name), path.join(this.resolve(configuredPath), entry.name));
     }
   }
 
@@ -154,10 +98,10 @@ export class TargetInstallSession {
       try {
         await this.writer.rollbackUncommitted(this.target);
       } catch (rollbackError) {
-        this.fail('skills', 'rollback', this.writer.stateRoot, rollbackError);
+        this.fail(this.primaryComponent, 'rollback', this.writer.stateRoot, rollbackError);
       }
       this.report.installed.length = 0;
-      this.fail(this.registerRuntime ? 'runtime' : 'skills', 'sdd-mcp',
+      this.fail(this.registerRuntime ? 'runtime' : this.primaryComponent, 'sdd-mcp',
         paths && this.registerRuntime ? this.resolve(paths.runtimeConfig) : this.writer.stateRoot, error);
     }
     return this.report;
@@ -194,63 +138,14 @@ export class TargetInstallSession {
   }
 }
 
-export async function copyFlatComponents(
-  session: TargetInstallSession,
-  component: 'rules' | 'contexts',
-  configuredPath: string,
-  descriptors: Array<{ name: string; path: string }>,
-): Promise<void> {
-  const destinationRoot = session.resolve(configuredPath);
-  for (const descriptor of descriptors) {
-    const fileName = path.basename(descriptor.path);
-    try {
-      validateChildName(fileName);
-      const source = await fs.promises.readFile(descriptor.path, 'utf8');
-      const content = component === 'rules' ? renderTargetRule(session.target, fileName, source) : source;
-      await session.write(component, descriptor.name, path.join(destinationRoot, fileName), content);
-    } catch (error) {
-      session.fail(component, descriptor.name, path.join(destinationRoot, fileName), error);
-    }
-  }
-}
-
-const RULE_SCOPES: Readonly<Record<string, readonly string[]>> = {
-  'coding-style.md': ['**/*.{js,jsx,ts,tsx,py,go,rs,java,kt,c,cc,cpp,h,hpp}', '**/*.{json,yaml,yml,toml}'],
-  'error-handling.md': ['**/*.{js,jsx,ts,tsx,py,go,rs,java,kt,c,cc,cpp,h,hpp}'],
-  'security.md': ['**/*.{js,jsx,ts,tsx,py,go,rs,java,kt,c,cc,cpp,h,hpp,json,yaml,yml,toml}'],
-  'testing.md': ['**/{test,tests,spec,__tests__}/**/*', '**/*.{test,spec}.{js,jsx,ts,tsx,py}', '**/src/**/*'],
-};
-
-export function renderTargetRule(target: InstallTarget, fileName: string, source: string): string {
-  const globs = RULE_SCOPES[fileName] ?? ['**/*'];
-  const body = stripFrontmatter(source).trim();
-  if (target === 'claude-code') {
-    return `---\npaths:\n${globs.map(glob => `  - ${JSON.stringify(glob)}`).join('\n')}\n---\n\n${body}\n`;
-  }
-  if (target === 'omp') {
-    return `---\ndescription: SDD ${path.basename(fileName, '.md')} guidance\nglobs:\n${globs.map(glob => `  - ${JSON.stringify(glob)}`).join('\n')}\nalwaysApply: false\n---\n\n${body}\n`;
-  }
-  if (target === 'antigravity') {
-    // Antigravity takes one comma-separated string, so brace groups must be expanded.
-    return `---\ntrigger: glob\ndescription: SDD ${path.basename(fileName, '.md')} guidance\nglobs: ${JSON.stringify(globs.flatMap(expandBraces).join(', '))}\n---\n\n${body}\n`;
-  }
-  return `${body}\n`;
-}
-
-function expandBraces(glob: string): string[] {
-  const match = glob.match(/^(.*?)\{([^{}]*)\}(.*)$/);
-  if (!match) return [glob];
-  return match[2].split(',').flatMap(option => expandBraces(`${match[1]}${option}${match[3]}`));
-}
-
-/** Roles whose skills offer a once-per-session inline/project-agent choice. */
+/** Roles whose skills offer a once-per-session inline/SDD-agent choice. */
 const ASK_EXECUTION_ROLES: ReadonlySet<string> = new Set(['reviewer', 'security-auditor']);
 
 export function renderTargetSkill(target: InstallTarget, skillName: string, source: string, routes: ModelRoutes = ROLE_MODEL_ROUTES): string {
   const role = SKILL_AGENT_ROUTES[skillName];
   const extra: string[] = MODEL_INVOCABLE_SKILLS.has(skillName) ? [] : ['disable-model-invocation: true'];
   const askRole = role !== undefined && ASK_EXECUTION_ROLES.has(role);
-  const askOnce = `Execute inline by default. Only if project agents are installed, ask once per session whether to run inline or use the \`${role}\` agent, and reuse the answer; if chosen, delegate once with specialistDepth: 1, no nesting or retry, and on failure record one fallback and continue inline.`;
+  const askOnce = `Execute inline by default. Only if installed SDD agents are available, ask once per session whether to run inline or use the \`${role}\` agent, and reuse the answer; if chosen, delegate once with specialistDepth: 1, no nesting or retry, and on failure record one fallback and continue inline.`;
   let execution = '';
   if (role && target === 'claude-code') {
     extra.push(`model: ${routes[role].claudeCode.model}`);
@@ -258,8 +153,8 @@ export function renderTargetSkill(target: InstallTarget, skillName: string, sour
     execution = askRole ? `\n${askOnce}\n` : '\nExecute in this turn; do not spawn a second specialist.\n';
   } else if (role && target === 'omp' && routes[role].taskClass === 'advisor') {
     execution = askRole
-      ? `\nRun inline by default. The project advisor at .omp/agents/${role}.md is explicit opt-in only; ask once per session whether to run inline or use it, reuse the answer, and allow one specialistDepth: 1 handoff without nesting or retry.\n`
-      : `\nRun inline by default. The project advisor at .omp/agents/${role}.md is explicit opt-in only; if the user invokes it, allow one specialistDepth: 1 handoff without nesting or retry.\n`;
+      ? `\nRun inline by default. The installed SDD agent \`${role}\` is explicit opt-in only; ask once per session whether to run inline or use it, reuse the answer, and allow one specialistDepth: 1 handoff without nesting or retry.\n`
+      : `\nRun inline by default. The installed SDD agent \`${role}\` is explicit opt-in only; if the user invokes it, allow one specialistDepth: 1 handoff without nesting or retry.\n`;
   } else if (role && SHARED_SKILL_TARGETS.has(target) && routes[role].taskClass === 'advisor') {
     execution = askRole ? `\n${askOnce}\n` : '\nExecute inline in the current turn; do not request a custom agent.\n';
   }
@@ -280,9 +175,4 @@ export function renderCodexSkillPolicy(skillName: string): string {
     ? `Run inline by default; ask once per session before using the configured ${role} agent. Nested delegation is prohibited.`
     : 'Execute inline in the current turn.';
   return `policy:\n  allow_implicit_invocation: false\ninterface:\n  description: ${JSON.stringify(description)}\n`;
-}
-
-function stripFrontmatter(content: string): string {
-  const match = content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?([\s\S]*)$/);
-  return match ? match[1] : content;
 }

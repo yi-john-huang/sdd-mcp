@@ -1,7 +1,8 @@
-import { spawn } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'path';
+import { pathToFileURL } from 'node:url';
 
 import { SDD_TOOL_NAMES } from '../../../infrastructure/mcp/sddToolDefinitions';
 
@@ -24,51 +25,100 @@ const requests = [
 interface JsonRpcResponse {
   id?: number;
   result?: {
+    capabilities?: Record<string, unknown>;
     tools?: Array<{ name: string; inputSchema: Record<string, unknown> }>;
     content?: Array<{ type: string; text: string }>;
+    isError?: boolean;
   };
   error?: unknown;
 }
 
-async function listTools(
-  entrypoint: string
-): Promise<Array<{ name: string; inputSchema: Record<string, unknown> }>> {
-  const child = spawn(process.execPath, [path.join(repositoryRoot, entrypoint)], {
-    cwd: repositoryRoot,
-    env: { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0' },
+/** A healthy server exits well under a second after stdin EOF. */
+const EXIT_TIMEOUT_MS = 10_000;
+
+/**
+ * Starts the server, sends initialize and tools/list, and closes stdin. Reads stdout until the server exits,
+ * so log output after tools/list or without a final newline also fails, and so does a server that never exits.
+ */
+async function startupResponses(
+  entrypoint: string,
+  options: { cwd?: string; env?: Record<string, string> } = {},
+): Promise<JsonRpcResponse[]> {
+  return collectStdioResponses(process.execPath, [path.join(repositoryRoot, entrypoint)], entrypoint, options);
+}
+
+async function collectStdioResponses(
+  command: string,
+  args: string[],
+  label: string,
+  options: { cwd?: string; env?: Record<string, string> } = {},
+): Promise<JsonRpcResponse[]> {
+  const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
+  delete env.MCP_MODE;
+  delete env.SDD_JEV_ENABLED;
+  const child = spawn(command, args, {
+    cwd: options.cwd ?? repositoryRoot,
+    env: { ...env, ...options.env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  let stdout = '';
+  let buffer = '';
   let stderr = '';
+  const responses: JsonRpcResponse[] = [];
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', chunk => {
     stderr += chunk;
   });
+  const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, signal) => resolve({ code, signal }));
+  });
+  let timedOut = false;
+  const safety = setTimeout(() => {
+    timedOut = true;
+    child.kill('SIGKILL');
+  }, EXIT_TIMEOUT_MS);
   child.stdin.end(`${requests.map(request => JSON.stringify(request)).join('\n')}\n`);
 
   try {
     for await (const chunk of child.stdout) {
-      stdout += chunk.toString();
-      const responses = stdout
-        .split('\n')
-        .filter(line => line.trim().length > 0)
-        .flatMap(line => {
-          try {
-            return [JSON.parse(line) as JsonRpcResponse];
-          } catch {
-            return [];
-          }
-        });
-      const response = responses.find(({ id }) => id === 2);
-      if (response?.result?.tools) return response.result.tools;
-      if (response?.error) {
-        throw new Error(`tools/list failed for ${entrypoint}: ${JSON.stringify(response.error)}`);
+      buffer += chunk.toString();
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (line.trim().length === 0) continue;
+        let parsed: JsonRpcResponse;
+        try {
+          parsed = JSON.parse(line) as JsonRpcResponse;
+        } catch (error) {
+          throw new Error(`Non-JSON stdout from ${label}: ${line} (${error instanceof Error ? error.message : String(error)})`);
+        }
+        responses.push(parsed);
       }
     }
+    const { code, signal } = await closed;
+    if (timedOut) throw new Error(`${label} did not exit within ${EXIT_TIMEOUT_MS} ms after stdin EOF: ${stderr}`);
+    if (buffer.trim().length > 0) {
+      throw new Error(`Incomplete or non-JSON trailing stdout from ${label}: ${buffer}`);
+    }
+    if (code !== 0) throw new Error(`${label} exited with code ${code}, signal ${signal}: ${stderr}`);
   } finally {
+    clearTimeout(safety);
     child.kill();
   }
-  throw new Error(`tools/list failed for ${entrypoint}: ${stderr || stdout}`);
+  const ids = responses.map(({ id }) => id);
+  if (ids.length !== 2 || ids[0] !== 1 || ids[1] !== 2) {
+    throw new Error(`Unexpected stdout responses from ${label}: expected ids [1, 2], got ${JSON.stringify(ids)} (${stderr || JSON.stringify(responses)})`);
+  }
+  return responses;
+}
+
+async function listTools(
+  entrypoint: string,
+  options: { cwd?: string; env?: Record<string, string> } = {},
+): Promise<Array<{ name: string; inputSchema: Record<string, unknown> }>> {
+  const response = (await startupResponses(entrypoint, options)).find(({ id }) => id === 2);
+  if (response?.result?.tools) return response.result.tools;
+  throw new Error(`tools/list failed for ${entrypoint}: ${JSON.stringify(response?.error)}`);
 }
 
 async function callTool(
@@ -115,10 +165,14 @@ async function callTool(
   throw new Error(`tools/call failed for ${entrypoint}: ${stderr || stdout}`);
 }
 
-describe.each(['sdd-entry.js', 'mcp-server.js'])('%s stdio runtime', (entrypoint) => {
-  it('publishes the exact canonical inventory and schemas', async () => {
-    const tools = await listTools(entrypoint);
-    expect(tools.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES);
+describe.each(['sdd-entry.js', 'mcp-server.js', 'dist/index.js'])('%s stdio runtime', (entrypoint) => {
+  it('publishes the exact canonical inventory and slim schemas, with the JEV tool only when enabled', async () => {
+    const tools = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '0' } });
+    expect(tools.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check'));
+    expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThanOrEqual(4_600);
+    const withJev = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '1' } });
+    expect(withJev.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES);
+    expect(Buffer.byteLength(JSON.stringify(withJev), 'utf8')).toBeLessThanOrEqual(6_300);
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool.inputSchema]));
     expect(byName['sdd-approve']).toMatchObject({
       required: ['featureName', 'phase', 'expectedRevision', 'expectedArtifactSha256'],
@@ -129,12 +183,70 @@ describe.each(['sdd-entry.js', 'mcp-server.js'])('%s stdio runtime', (entrypoint
         featureName: { type: 'string' },
         mode: { enum: ['compact', 'standard', 'full'] },
         phase: { enum: ['requirements', 'design', 'tasks', 'implementation'] },
-        maxEstimatedTokens: { type: 'integer', minimum: 1 },
+        maxEstimatedTokens: { type: 'integer' },
         ifNoneMatch: { type: 'string' },
         includeUnapproved: { type: 'boolean' },
       },
     });
-    expect(byName['sdd-spec-impl']).toHaveProperty('allOf');
+    expect(JSON.stringify(tools)).not.toMatch(/"(?:pattern|minLength|maxLength|minItems|maxItems|uniqueItems|minimum|additionalProperties|allOf|if|then)":/);
+  });
+
+  it('advertises only tools and logging, and startup writes nothing into its cwd', async () => {
+    const serverCwd = await mkdtemp(path.join(os.tmpdir(), 'sdd-stdio-startup-'));
+    try {
+      // An empty CLAUDE_PROJECT_DIR makes the server cwd the project root too.
+      const responses = await startupResponses(entrypoint, { cwd: serverCwd, env: { CLAUDE_PROJECT_DIR: '' } });
+      const capabilities = responses.find(({ id }) => id === 1)?.result?.capabilities;
+      expect(capabilities).toEqual({ tools: { listChanged: true }, logging: {} });
+      expect(capabilities).not.toHaveProperty('prompts');
+      expect(capabilities).not.toHaveProperty('resources');
+      await expect(readdir(serverCwd)).resolves.toEqual([]);
+    } finally {
+      await rm(serverCwd, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('isDirectExecution and tsx dev entrypoint', () => {
+  it('matches dist/index.js and src/index.ts directly, and rejects launchers or missing paths', () => {
+    const distIndex = path.join(repositoryRoot, 'dist/index.js');
+    const srcIndex = path.join(repositoryRoot, 'src/index.ts');
+    const script = [
+      `import { isDirectExecution } from ${JSON.stringify(pathToFileURL(distIndex).href)};`,
+      'const cases = JSON.parse(process.env.CASES);',
+      'process.stdout.write(JSON.stringify(cases.map(([argv1, url]) => isDirectExecution(argv1 ?? undefined, url))));',
+    ].join('\n');
+    const cases: Array<[string | null, string]> = [
+      [distIndex, pathToFileURL(distIndex).href],
+      [srcIndex, pathToFileURL(srcIndex).href],
+      [path.join(repositoryRoot, 'sdd-entry.js'), pathToFileURL(distIndex).href],
+      [path.join(repositoryRoot, 'mcp-server.js'), pathToFileURL(distIndex).href],
+      [path.join(repositoryRoot, 'missing.js'), pathToFileURL(distIndex).href],
+      [null, pathToFileURL(distIndex).href],
+    ];
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
+      cwd: repositoryRoot,
+      env: { ...process.env, CASES: JSON.stringify(cases) },
+      encoding: 'utf8',
+    })) as boolean[];
+    expect(result).toEqual([true, true, false, false, false, false]);
+  });
+
+  it('starts cleanly via npm run --silent dev and exits 0 on stdin EOF', async () => {
+    const pkg = JSON.parse(await readFile(path.join(repositoryRoot, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(pkg.scripts.dev).toBe('tsx src/index.ts');
+    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const responses = await collectStdioResponses(npm, ['run', '--silent', 'dev'], 'npm run dev', {
+      env: { SDD_JEV_ENABLED: '0' },
+    });
+    expect(responses.find(({ id }) => id === 1)?.result?.capabilities).toEqual({
+      tools: { listChanged: true },
+      logging: {},
+    });
+    expect(responses.find(({ id }) => id === 2)?.result?.tools?.map(({ name }) => name))
+      .toEqual(SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check'));
   });
 });
 
@@ -146,7 +258,7 @@ describe('compiled stdio JEV advisory tool', () => {
 
   beforeEach(async () => {
     for (const name of jevVariables) delete process.env[name];
-    // The server writes its own data/plugins directories into its cwd, so keep the project root separate.
+    // Keep the project root separate from the server cwd to prove CLAUDE_PROJECT_DIR selects the project.
     const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-stdio-jev-'));
     projectRoot = path.join(temporaryRoot, 'project');
     serverCwd = path.join(temporaryRoot, 'server');
@@ -165,12 +277,27 @@ describe('compiled stdio JEV advisory tool', () => {
     return JSON.parse(response.result?.content?.[0]?.text ?? '{}') as Record<string, unknown>;
   };
 
-  it('reports disabled by default and creates nothing in the project', async () => {
-    await expect(call({ check: 'requirements', featureName: 'payments' })).resolves.toMatchObject({
-      check: 'requirements', status: 'unavailable', reason: 'disabled', line: 'JEV: unavailable (disabled)', persisted: false,
-    });
-    await expect(call({ check: 'commit' })).resolves.toMatchObject({ status: 'skipped', skipReason: 'disabled', line: null });
+  const isListed = async (env: Record<string, string> = {}): Promise<boolean> => {
+    const tools = await listTools('sdd-entry.js', { cwd: serverCwd, env: { ...env, CLAUDE_PROJECT_DIR: projectRoot } });
+    return tools.some(({ name }) => name === 'sdd-jev-check');
+  };
+
+  it('is not registered by default and creates nothing in the project', async () => {
+    await expect(isListed()).resolves.toBe(false);
+    const response = await callTool('sdd-entry.js', serverCwd, 'sdd-jev-check', { check: 'commit' }, projectRoot);
+    expect(response.result).toMatchObject({ isError: true });
+    expect(JSON.parse(response.result?.content?.[0]?.text ?? '{}')).toMatchObject({ code: 'InternalError' });
     await expect(readdir(projectRoot)).resolves.toEqual([]);
+  });
+
+  it('follows the project setting, lets a falsy environment override it, and survives an invalid config', async () => {
+    const config = path.join(projectRoot, '.spec', 'sdd-config.json');
+    await mkdir(path.dirname(config), { recursive: true });
+    await writeFile(config, JSON.stringify({ jev: { enabled: true } }), 'utf8');
+    await expect(isListed()).resolves.toBe(true);
+    await expect(isListed({ SDD_JEV_ENABLED: 'false' })).resolves.toBe(false);
+    await writeFile(config, '{ not json', 'utf8');
+    await expect(isListed()).resolves.toBe(false);
   });
 
   it('reports no-key when enabled without a key and still creates nothing', async () => {
@@ -180,9 +307,12 @@ describe('compiled stdio JEV advisory tool', () => {
     await expect(readdir(projectRoot)).resolves.toEqual([]);
   });
 
-  it('rejects arguments that violate the published schema before running anything', async () => {
+  it('rejects arguments that violate the strict schema before running anything', async () => {
+    process.env.SDD_JEV_ENABLED = '1';
     const response = await callTool('sdd-entry.js', serverCwd, 'sdd-jev-check', { check: 'requirements' }, projectRoot);
-    expect(JSON.stringify(response)).toMatch(/featureName|InvalidParams|Validation failed/);
+    expect(JSON.parse(response.result?.content?.[0]?.text ?? '{}')).toMatchObject({
+      code: 'InvalidParams', message: expect.stringContaining('featureName'),
+    });
     await expect(readdir(projectRoot)).resolves.toEqual([]);
   });
 });
@@ -220,10 +350,18 @@ describe('compiled stdio workspace selection', () => {
         { featureName: 'global-root-smoke' },
         projectRoot,
       );
-      expect(JSON.parse(statusResponse.result?.content?.[0]?.text ?? '{}')).toMatchObject({
+      const statusText = statusResponse.result?.content?.[0]?.text ?? '{}';
+      expect(JSON.parse(statusText)).toMatchObject({
         featureName: 'global-root-smoke',
         currentPhase: 'init',
       });
+      expect(statusText).toBe(JSON.stringify(JSON.parse(statusText)));
+
+      // A string result stays raw Markdown instead of becoming a quoted JSON string.
+      const steeringResponse = await callTool('sdd-entry.js', configRoot, 'sdd-steering', { updateMode: 'create' }, projectRoot);
+      const steeringText = steeringResponse.result?.content?.[0]?.text ?? '';
+      expect(steeringText).toMatch(/^## Steering Documents Updated\n/);
+      expect(() => JSON.parse(steeringText)).toThrow();
 
       const contextResponse = await callTool(
         'sdd-entry.js',

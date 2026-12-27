@@ -6,8 +6,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { ContextCompactionService } from '../../../application/services/ContextCompactionService';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
-import { ProjectRepository, LoggerPort } from '../../../domain/ports';
-import { Project, WorkflowPhase } from '../../../domain/types';
+import { LoggerPort } from '../../../domain/ports';
+import { WorkflowPhase } from '../../../domain/types';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 
 const requirements = [
@@ -55,17 +55,6 @@ const tasks = [
 const logger: LoggerPort = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 const hash = (content: string) => createHash('sha256').update(content).digest('hex');
 
-function repository(): ProjectRepository {
-  const projects: Project[] = [];
-  return {
-    async save(project) { const index = projects.findIndex(({ id }) => id === project.id); if (index < 0) projects.push(project); else projects[index] = project; },
-    async findById(id) { return projects.find((project) => project.id === id) ?? null; },
-    async findByPath(projectPath) { return projects.find((project) => project.path === projectPath) ?? null; },
-    async list() { return [...projects]; },
-    async delete(id) { const index = projects.findIndex((project) => project.id === id); if (index >= 0) projects.splice(index, 1); },
-  };
-}
-
 async function submitRequirementsInChild(
   projectRoot: string,
   content: string,
@@ -77,17 +66,9 @@ async function submitRequirementsInChild(
         import('./src/application/services/ContextCompactionService.ts'),
         import('./src/infrastructure/adapters/NodeFileSystemAdapter.ts'),
       ]);
-      const repository = {
-        save: async () => undefined,
-        findById: async () => null,
-        findByPath: async () => null,
-        list: async () => [],
-        delete: async () => undefined,
-      };
       const logger = { info() {}, warn() {}, error() {}, debug() {} };
       const fileSystem = new NodeFileSystemAdapter();
       const workflow = new WorkflowEngineService(
-        repository,
         new ContextCompactionService(fileSystem, logger),
         logger,
         fileSystem,
@@ -139,7 +120,6 @@ describe('WorkflowEngineService schema-v5 governance', () => {
   // This suite covers the governance rules around caller-reported evidence; verified mode has its own suite.
   function createWorkflow(): WorkflowEngineService {
     return new WorkflowEngineService(
-      repository(),
       new ContextCompactionService(fileSystem, logger),
       logger,
       fileSystem,

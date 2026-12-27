@@ -16,11 +16,6 @@ const logger: LoggerPort = {
   debug: jest.fn(),
 };
 
-const pluginRegistry = {
-  getSteeringDocumentsByMode: jest.fn(),
-  getApplicableSteeringDocuments: jest.fn(),
-};
-
 describe('SteeringDocumentService contracts', () => {
   let root: string;
   let service: SteeringDocumentService;
@@ -29,13 +24,10 @@ describe('SteeringDocumentService contracts', () => {
     jest.clearAllMocks();
     root = await mkdtemp(path.join(tmpdir(), 'steering-service-'));
     await mkdir(path.join(root, '.spec'), { recursive: true });
-    pluginRegistry.getSteeringDocumentsByMode.mockResolvedValue([]);
-    pluginRegistry.getApplicableSteeringDocuments.mockResolvedValue([]);
     service = new SteeringDocumentService(
       new NodeFileSystemAdapter(),
       logger,
       {} as never,
-      pluginRegistry as never,
     );
   });
 
@@ -69,39 +61,21 @@ describe('SteeringDocumentService contracts', () => {
     await writeFile(path.join(root, '.spec', 'steering', 'invalid.md'), 'short');
     await writeFile(path.join(root, '.spec', 'steering', 'notes.txt'), 'ignored');
 
-    pluginRegistry.getSteeringDocumentsByMode
-      .mockResolvedValueOnce([{
-        id: 'plugin-product', pluginId: 'sample', name: 'product', type: 'product', mode: SteeringMode.ALWAYS,
-        content: '# Plugin product\n\n- Keep user workflows explicit and bounded.', patterns: [], priority: 95, lastUpdated: new Date(),
-      }])
-      .mockResolvedValueOnce([{
-        id: 'plugin-quality', pluginId: 'sample', name: 'quality', type: 'quality', mode: SteeringMode.CONDITIONAL,
-        template: '# Plugin quality\n\n- Prefer simple code without special cases.', patterns: ['*.ts'], priority: 75, lastUpdated: new Date(),
-      }])
-      .mockResolvedValueOnce([{
-        id: 'plugin-custom', pluginId: 'sample', name: 'custom', type: 'custom', mode: SteeringMode.MANUAL,
-        content: '# Plugin manual\n\n- Apply only on request.', patterns: [], priority: 25, lastUpdated: new Date(),
-      }]);
-
     const context = await service.loadSteeringContext(root);
-    expect(context.documents.length).toBe(10);
+    expect(context.documents.length).toBe(7);
     expect(context.activeDocuments).toEqual(expect.arrayContaining(['product.md', 'tech.md', 'structure.md']));
     expect(context.activeDocuments).not.toContain('manual.md');
     expect(context.documents.find(({ name }) => name === 'invalid.md')?.isValid).toBe(false);
 
-    pluginRegistry.getApplicableSteeringDocuments.mockResolvedValue([
-      { applicable: true, content: 'Plugin applied', priority: 90, conflictsWith: [] },
-      { applicable: false, content: 'Plugin skipped', priority: 10, conflictsWith: [] },
-    ]);
     const applied = await service.applySteeringContext(context, {
       fileName: 'checkout.ts',
       filePath: 'src/api/checkout.ts',
       operation: 'review',
       language: 'typescript',
     });
-    expect(applied.appliedDocuments).toEqual(expect.arrayContaining(['product.md', 'plugin:90']));
+    expect(applied.appliedDocuments).toEqual(expect.arrayContaining(['product.md', 'api-test.md']));
     expect(applied.skippedDocuments).toEqual(expect.arrayContaining(['manual.md', 'invalid.md']));
-    expect(applied.context).toContain('Plugin applied');
+    expect(applied.context).toContain('## product.md');
 
     const unchanged = await service.refreshSteeringContext(root, context);
     expect(unchanged.documents).toHaveLength(7);
@@ -117,12 +91,11 @@ describe('SteeringDocumentService contracts', () => {
     expect(stats.validDocuments).toBeGreaterThan(0);
   });
 
-  it('returns an empty manual context when storage or plugins fail', async () => {
+  it('returns an empty manual context when storage fails', async () => {
     const broken = new SteeringDocumentService(
       { exists: jest.fn().mockRejectedValue(new Error('offline')) } as never,
       logger,
       {} as never,
-      pluginRegistry as never,
     );
 
     await expect(broken.loadSteeringContext(root)).resolves.toMatchObject({
@@ -130,5 +103,24 @@ describe('SteeringDocumentService contracts', () => {
       activeDocuments: [],
       mode: SteeringMode.MANUAL,
     });
+  });
+
+  it('scopes neutral conditional sample http-handlers.md strictly to src/http/*', async () => {
+    await service.createSteeringDocument(root, {
+      name: 'http-handlers.md',
+      type: SteeringDocumentType.CUSTOM,
+      mode: SteeringMode.CONDITIONAL,
+      content: '# HTTP Handlers\n\n## Inclusion\nMode: Conditional\nPattern: src/http/*\n\n- Validate input before calling a service.',
+    });
+    const context = await service.loadSteeringContext(root);
+
+    for (const filePath of ['src/http/index.ts', 'src/http/orders/create.ts']) {
+      const result = await service.applySteeringContext(context, { filePath });
+      expect(result.appliedDocuments).toContain('http-handlers.md');
+    }
+    for (const filePath of ['src/http-client/index.ts', 'src/routes/index.ts', 'other/http/index.ts', 'src/controllers/a.ts']) {
+      const result = await service.applySteeringContext(context, { filePath });
+      expect(result.appliedDocuments).not.toContain('http-handlers.md');
+    }
   });
 });

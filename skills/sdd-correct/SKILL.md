@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Correction
 
-Work inline in the current turn. Never split work to justify agents and do not offer project agents.
+Work inline in the current turn. Never split work to justify agents and do not offer SDD agents.
 
 ## Method
 
@@ -26,7 +26,7 @@ The log is never loaded into feature context; read it only in this Skill.
 
 ## Output
 
-Report the symptom, root cause, log entry and count, chosen tier and why stronger tiers were not feasible, changed paths with test evidence, proposed rule additions or deletions awaiting approval, `Unverified / Could Not Run`, and blockers. Execution report: mode (inline|project-agent; asked|reused|not offered), agents started and whether parallel, configured model/effort per agent (never claim unobserved values), and any fallback to the parent.
+Report the symptom, root cause, log entry and count, chosen tier and why stronger tiers were not feasible, changed paths with test evidence, proposed rule additions or deletions awaiting approval, `Unverified / Could Not Run`, and blockers. Execution report: mode (inline|sdd-agent; asked|reused|not offered), agents and parallelism, configured model/effort (never unobserved values), fallbacks.
 
 ## Optional Reference
 

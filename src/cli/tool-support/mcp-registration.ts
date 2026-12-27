@@ -7,7 +7,7 @@ import { atomicWriteFile } from '../../utils/atomicWrite.js';
 import { PACKAGE_VERSION } from '../../shared/version.js';
 import { MAX_EVIDENCE_TIMEOUT_MS } from '../../application/services/EvidenceSettings.js';
 import type { InstallTarget, ResolvedInstallPaths } from '../install-target.js';
-import { PreservingWriter, validateDestinationPath } from '../utils/preserving-writer.js';
+import { validateDestinationPath } from '../utils/preserving-writer.js';
 export interface RuntimeRegistrationRecord {
   path: string;
   serverName: 'sdd-mcp';
@@ -38,26 +38,16 @@ export interface RuntimeRegistrationResult {
   rollback(): Promise<boolean>;
 }
 
-const SERVER_NAME = 'sdd-mcp' as const;
+export const SERVER_NAME = 'sdd-mcp' as const;
+export const CLAUDE_PERMISSION_RULE = 'mcp__sdd-mcp__*';
 const COMMAND = 'npx';
 const ARGS = ['-y', `sdd-mcp-server@${PACKAGE_VERSION}`] as const;
 /**
  * Codex abandons a tool call after 60 s by default and Antigravity after 180 s; the longest
  * evidence command plus one minute keeps record actions intact.
  */
-const TOOL_TIMEOUT_SEC = MAX_EVIDENCE_TIMEOUT_MS / 1000 + 60;
+export const TOOL_TIMEOUT_SEC = MAX_EVIDENCE_TIMEOUT_MS / 1000 + 60;
 const START_MARKER = '# >>> sdd-mcp managed runtime';
-export async function installRuntimeRegistration(
-  projectRoot: string,
-  target: InstallTarget,
-  paths?: ResolvedInstallPaths,
-): Promise<{ installed: string[]; skipped: string[]; warnings: string[] }> {
-  return new PreservingWriter(projectRoot).installRuntimeRegistration(
-    target,
-    paths,
-  );
-}
-
 const END_MARKER = '# <<< sdd-mcp managed runtime';
 
 export async function registerRuntimeLocked(
@@ -167,7 +157,7 @@ export async function registerRuntimeLocked(
   };
 }
 
-function uniqueJsoncProperty(node: JsoncNode | undefined, key: string, context: string): JsoncNode | undefined {
+export function uniqueJsoncProperty(node: JsoncNode | undefined, key: string, context: string): JsoncNode | undefined {
   if (!node || node.type !== 'object') return undefined;
   const matches = (node.children ?? []).filter((child) =>
     child.type === 'property' && child.children?.[0]?.value === key);
@@ -229,7 +219,7 @@ function prepareClaudePermissions(prior: Buffer | null) {
   if (allow !== undefined && (!Array.isArray(allow) || allow.some(value => typeof value !== 'string'))) {
     throw new Error('Claude permissions.allow must be a string array');
   }
-  const desiredRule = 'mcp__sdd-mcp__*';
+  const desiredRule = CLAUDE_PERMISSION_RULE;
   const desiredAllow = [...(allow as string[] | undefined ?? [])];
   if (!desiredAllow.includes(desiredRule)) desiredAllow.push(desiredRule);
   const edits = modify(source, ['permissions', 'allow'], desiredAllow, {
@@ -238,16 +228,29 @@ function prepareClaudePermissions(prior: Buffer | null) {
   return { bytes: Buffer.from(applyEdits(source, edits)), semanticHash: semanticHash(desiredRule) };
 }
 
+/** Split a Codex config around the one marked runtime region. Throws when the markers are partial or repeated. */
+export function findCodexRegion(source: string): { before: string; region: string; after: string } | undefined {
+  const lines = source.split(/(?<=\n)/);
+  const positions = (marker: string): number[] =>
+    lines.flatMap((line, index) => line.replace(/[\r\n]+$/, '') === marker ? [index] : []);
+  const starts = positions(START_MARKER);
+  const ends = positions(END_MARKER);
+  if (starts.length !== ends.length || starts.length > 1 || (starts.length === 1 && starts[0] >= ends[0])) {
+    throw new Error('Partial or multiple sdd-mcp managed runtime markers');
+  }
+  if (starts.length === 0) return undefined;
+  return {
+    before: lines.slice(0, starts[0]).join(''),
+    region: lines.slice(starts[0], ends[0] + 1).join(''),
+    after: lines.slice(ends[0] + 1).join(''),
+  };
+}
+
 function prepareCodex(prior: Buffer | null, configPath: string, previous?: RuntimeRegistrationRecord) {
   const source = prior?.toString('utf8') ?? '';
   let parsed: Record<string, unknown>;
   try { parsed = parseToml(source) as Record<string, unknown>; } catch { throw new Error('Malformed TOML runtime config'); }
-  const lines = source.split(/(?<=\n)/);
-  const starts = lines.map((line, index) => line.replace(/[\r\n]+$/, '') === START_MARKER ? index : -1).filter(index => index >= 0);
-  const ends = lines.map((line, index) => line.replace(/[\r\n]+$/, '') === END_MARKER ? index : -1).filter(index => index >= 0);
-  if (starts.length !== ends.length || starts.length > 1 || (starts.length === 1 && starts[0] >= ends[0])) {
-    throw new Error('Partial or multiple sdd-mcp managed runtime markers');
-  }
+  const managed = findCodexRegion(source);
   const desiredEntry = {
     command: COMMAND,
     args: [...ARGS],
@@ -258,13 +261,12 @@ function prepareCodex(prior: Buffer | null, configPath: string, previous?: Runti
   };
   const existing = ((parsed.mcp_servers as Record<string, unknown> | undefined) ?? {})[SERVER_NAME];
   const block = `${START_MARKER}\n[mcp_servers.'sdd-mcp']\ncommand = "npx"\nargs = ["-y", "sdd-mcp-server@${PACKAGE_VERSION}"]\nrequired = true\ndefault_tools_approval_mode = "auto"\nstartup_timeout_sec = 30\ntool_timeout_sec = ${TOOL_TIMEOUT_SEC}\n${END_MARKER}\n`;
-  if (starts.length === 0) {
+  if (!managed) {
     if (existing !== undefined) {
       throw new RuntimeRegistrationConflictError(configPath, 'unmanaged-entry');
     }
   } else {
-    const currentRegion = Buffer.from(lines.slice(starts[0], ends[0] + 1).join(''));
-    const currentRegionHash = sha256(currentRegion);
+    const currentRegionHash = sha256(Buffer.from(managed.region));
     if (previous?.managedRegionSha256) {
       if (
         currentRegionHash !== previous.managedRegionSha256
@@ -281,8 +283,8 @@ function prepareCodex(prior: Buffer | null, configPath: string, previous?: Runti
       throw new RuntimeRegistrationConflictError(configPath, 'unowned-region');
     }
   }
-  const next = starts.length === 1
-    ? `${lines.slice(0, starts[0]).join('')}${block}${lines.slice(ends[0] + 1).join('')}`
+  const next = managed
+    ? `${managed.before}${block}${managed.after}`
     : `${source}${source && !source.endsWith('\n') ? '\n' : ''}${source ? '\n' : ''}${block}`;
   try { parseToml(next); } catch { throw new Error('Generated Codex runtime config is invalid'); }
   return { bytes: Buffer.from(next), semanticHash: semanticHash(desiredEntry), regionHash: sha256(Buffer.from(block)) };
@@ -317,7 +319,7 @@ function stable(value: unknown): unknown {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, child]) => [key, stable(child)]));
   return value;
 }
-function semanticHash(value: unknown): string { return sha256(Buffer.from(JSON.stringify(stable(value)))); }
-function sha256(bytes: Buffer): string { return crypto.createHash('sha256').update(bytes).digest('hex'); }
+export function semanticHash(value: unknown): string { return sha256(Buffer.from(JSON.stringify(stable(value)))); }
+export function sha256(bytes: Buffer): string { return crypto.createHash('sha256').update(bytes).digest('hex'); }
 function buffersEqual(left: Buffer | null, right: Buffer | null): boolean { return left === null || right === null ? left === right : left.equals(right); }
 function relative(root: string, file: string): string { return path.relative(root, file).split(path.sep).join('/'); }

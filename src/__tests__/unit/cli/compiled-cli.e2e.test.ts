@@ -4,7 +4,6 @@ import * as os from 'os';
 import * as path from 'path';
 
 const repositoryRoot = process.cwd();
-const entrypoint = path.join(repositoryRoot, 'sdd-entry.js');
 
 interface CliResult {
   status: number | null;
@@ -13,25 +12,12 @@ interface CliResult {
 }
 
 describe('compiled target-aware CLI journeys', () => {
-  let preloadRoot: string;
-  let ttyPreload: string;
-
   beforeAll(() => {
     execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], {
       cwd: repositoryRoot,
       stdio: 'ignore',
     });
-    preloadRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-tty-'));
-    ttyPreload = path.join(preloadRoot, 'tty-preload.cjs');
-    fs.writeFileSync(ttyPreload, [
-      'for (const stream of [process.stdin, process.stdout]) {',
-      "  try { Object.defineProperty(stream, 'isTTY', { value: true, configurable: true }); }",
-      "  catch { stream.isTTY = true; }",
-      '}',
-    ].join('\n'));
   });
-
-  afterAll(() => fs.rmSync(preloadRoot, { recursive: true, force: true }));
 
   it.each(['sdd-entry.js', 'dist/cli/sdd-mcp-cli.js'])('dispatches isolated global setup through %s', script => {
     const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-global-dispatch-'));
@@ -76,98 +62,82 @@ describe('compiled target-aware CLI journeys', () => {
     }
   });
 
-  it.each([
-    ['codex', '.codex/agents/planner.toml', 'CLAUDE.md'],
-    ['claude-code', '.claude/agents/planner.md', 'AGENTS.md'],
-  ])('runs an explicit %s full install', (target, agentPath, forbiddenGuidance) => {
-    const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-explicit-'));
-    try {
-      const result = runCli(outputRoot, ['install', '--profile', 'full', '--target', target]);
-
+  it.each(['sdd-entry.js', 'dist/cli/sdd-mcp-cli.js'])('installs user-level agents through %s', script => {
+    withSandbox(({ cwd, home, env }) => {
+      const result = runCli(script, ['setup-global', '--target', 'codex'], cwd, env);
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`Target: ${target} (explicit)`);
-      expect(fs.existsSync(path.join(outputRoot, agentPath))).toBe(true);
-      expect(fs.existsSync(path.join(outputRoot, forbiddenGuidance))).toBe(false);
-    } finally {
-      fs.rmSync(outputRoot, { recursive: true, force: true });
-    }
-  });
-
-  it.each([
-    ['codex', '1'],
-    ['claude-code', '2'],
-  ])('supports interactive %s selection', (target, choice) => {
-    const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-interactive-'));
-    try {
-      const result = runCli(outputRoot, ['install', '--profile', 'full'], `${choice}\n`, true);
-
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`Target: ${target} (interactive)`);
-    } finally {
-      fs.rmSync(outputRoot, { recursive: true, force: true });
-    }
-  });
-
-  it('maps interactive cancellation to exit code 130 without writes', () => {
-    const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-cancel-'));
-    try {
-      const result = runCli(outputRoot, ['install', '--profile', 'full'], '\u0003', true);
-
-      expect(result.status).toBe(130);
-      expect(fs.readdirSync(outputRoot)).toEqual([]);
-    } finally {
-      fs.rmSync(outputRoot, { recursive: true, force: true });
-    }
-  });
-
-  it('uses the non-interactive compatibility fallback and migration notice', () => {
-    const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-fallback-'));
-    try {
-      const result = runCli(outputRoot, ['install', '--profile', 'full']);
-
-      expect(result.status).toBe(0);
-      expect(result.stdout + result.stderr).toContain('using claude-code');
-      expect(result.stdout + result.stderr).toContain('--target codex, --target claude-code, --target omp, or --target antigravity');
-      expect(fs.existsSync(path.join(outputRoot, 'CLAUDE.md'))).toBe(true);
-    } finally {
-      fs.rmSync(outputRoot, { recursive: true, force: true });
-    }
-  });
-
-  it.each([
-    [['install', '--target', 'unknown-agent'], 'invalid target'],
-    [['install', '--target', 'claude-code', '--codex'], 'conflicting target options'],
-  ])('rejects %s before writing files', (args, _description) => {
-    const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-invalid-'));
-    try {
-      const result = runCli(outputRoot, args);
-
-      expect(result.status).toBe(1);
-      expect(fs.readdirSync(outputRoot)).toEqual([]);
-    } finally {
-      fs.rmSync(outputRoot, { recursive: true, force: true });
-    }
-  });
-
-  function runCli(
-    cwd: string,
-    args: string[],
-    input?: string,
-    interactive = false,
-  ): CliResult {
-    const nodeArgs = interactive
-      ? ['-r', ttyPreload, entrypoint, ...args]
-      : [entrypoint, ...args];
-    const result = spawnSync(process.execPath, nodeArgs, {
-      cwd,
-      input,
-      encoding: 'utf8',
-      env: { ...process.env, FORCE_COLOR: '0' },
+      expect(fs.existsSync(path.join(home, 'codex/agents/planner.toml'))).toBe(true);
+      expect(fs.readdirSync(cwd)).toEqual([]);
     });
-    return {
-      status: result.status,
-      stdout: result.stdout ?? '',
-      stderr: result.stderr ?? '',
-    };
+  });
+
+  it.each(
+    ['sdd-entry.js', 'dist/cli/sdd-mcp-cli.js'].flatMap(script =>
+      ['install', 'install-skills', 'migrate-kiro', 'migrate-steering'].map(command => [script, command])),
+  )('%s refuses the removed %s command with guidance and no writes', (script, command) => {
+    withSandbox(({ cwd, home, env }) => {
+      const result = runCli(script, [command, '--target', 'codex'], cwd, env);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).toContain('v7.0');
+      expect(result.stderr).toContain('setup-global');
+      expect(result.stderr).toContain('clean-repo');
+      expect(fs.readdirSync(cwd)).toEqual([]);
+      expect(fs.readdirSync(home)).toEqual([]);
+    });
+  });
+
+  it.each(['sdd-entry.js', 'dist/cli/sdd-mcp-cli.js'])('plans, applies, and rejects clean-repo through %s', script => {
+    withSandbox(({ cwd, env }) => {
+      const config = path.join(cwd, '.mcp.json');
+      fs.writeFileSync(config, '{"mcpServers":{"sdd-mcp":{"command":"npx","args":["-y","sdd-mcp-server@6.2.0"]}}}');
+      const planned = runCli(script, ['clean-repo'], cwd, env);
+      expect(planned.status).toBe(0);
+      expect(planned.stdout).toContain('Would delete (1)');
+      expect(fs.existsSync(config)).toBe(true);
+      const invalid = runCli(script, ['clean-repo', '--apply', '--dry-run'], cwd, env);
+      expect(invalid.status).toBe(1);
+      expect(fs.existsSync(config)).toBe(true);
+      const applied = runCli(script, ['clean-repo', '--apply', '--project', cwd], cwd, env);
+      expect(applied.status).toBe(0);
+      expect(fs.readdirSync(cwd)).toEqual([]);
+    });
+  });
+
+  it('lists only the supported commands in the help text', () => {
+    withSandbox(({ cwd, env }) => {
+      const result = runCli('sdd-entry.js', ['--help'], cwd, env);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('setup-global');
+      expect(result.stdout).toContain('clean-repo');
+      expect(result.stdout).not.toContain('migrate-');
+    });
+  });
+
+  function withSandbox(run: (sandbox: { cwd: string; home: string; env: NodeJS.ProcessEnv }) => void): void {
+    const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-sandbox-'));
+    const cwd = path.join(temporary, 'project');
+    const home = path.join(temporary, 'home');
+    fs.mkdirSync(cwd);
+    fs.mkdirSync(home);
+    try {
+      run({
+        cwd, home,
+        env: {
+          ...process.env, HOME: home, USERPROFILE: home, FORCE_COLOR: '0',
+          CLAUDE_CONFIG_DIR: path.join(home, 'claude'),
+          CODEX_HOME: path.join(home, 'codex'),
+          PI_CODING_AGENT_DIR: path.join(home, 'omp'),
+        },
+      });
+    } finally {
+      fs.rmSync(temporary, { recursive: true, force: true });
+    }
+  }
+
+  function runCli(script: string, args: string[], cwd: string, env: NodeJS.ProcessEnv): CliResult {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath, [path.join(repositoryRoot, script), ...args], { cwd, env, encoding: 'utf8', timeout: 10_000 });
+    return { status, stdout, stderr };
   }
 });

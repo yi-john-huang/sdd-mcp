@@ -7,18 +7,32 @@ import {
   getTargetPolicy,
   INSTALL_TARGETS,
   isInstallTarget,
+  ROLE_MODEL_ROUTES,
   type InstallConflict,
   type TargetInstallReport,
   type InstallTarget,
 } from './install-target.js';
-import { PreservingWriter, validateDestinationPath } from './utils/preserving-writer.js';
+import { loadModelRoutes, type ModelRoutes } from './model-role-config.js';
+import { PreservingWriter, validateChildName, validateDestinationPath } from './utils/preserving-writer.js';
 import { resolvePackageComponentPath } from './utils/find-package-root.js';
-import { SkillManager } from '../skills/SkillManager.js';
+import { AgentManager } from '../agents/AgentManager.js';
+import { SkillManager, type SkillDescriptor } from '../skills/SkillManager.js';
 import { TargetInstallSession } from './tool-support/target-installer.js';
+import { renderOmpSkillRouting } from './tool-support/omp-skill-routing.js';
+import {
+  parseSourceAgent,
+  renderAntigravityAgent,
+  renderClaudeCodeAgent,
+  renderCodexAgent,
+  renderOmpAgent,
+  type SourceAgent,
+} from './tool-support/target-agent-renderer.js';
 import { RuntimeRegistrationConflictError, type RuntimeConflictReason } from './tool-support/mcp-registration.js';
 
 export interface GlobalSetupOptions {
   target?: InstallTarget;
+  /** YAML role override file; `~` expands to home and a relative path resolves from cwd. */
+  modelRolesPath?: string;
 }
 
 export interface GlobalSetupDependencies {
@@ -35,6 +49,11 @@ export interface GlobalTargetLocations {
   skillsRoot: string;
   skillsDirectory: string;
   skillsStateDirectory: string;
+  /** OMP only: the extension that switches the parent model for each invoked Skill. */
+  skillRoutingExtension?: string;
+  agentsRoot: string;
+  agentsDirectory: string;
+  agentsStateDirectory: string;
   fallbackNotice?: string;
 }
 
@@ -49,7 +68,18 @@ export interface GlobalTargetReport extends Omit<TargetInstallReport, 'conflicts
   conflicts: Array<InstallConflict | RuntimeInstallConflict>;
 }
 
+interface PackagedAssets {
+  skills: SkillDescriptor[];
+  agents: SourceAgent[];
+  modelRoutes: ModelRoutes;
+}
+
+type SetupComponent = 'runtime' | 'skills' | 'agents';
+
 const CONTROL_CHARACTER = /\p{Cc}/u;
+const RUNTIME_STATE_DIRECTORY = path.join('.sdd-mcp', 'global-runtime');
+const SKILLS_STATE_DIRECTORY = path.join('.sdd-mcp', 'global-skills');
+const AGENTS_STATE_DIRECTORY = path.join('.sdd-mcp', 'global-agents');
 
 export class GlobalSetupCLI {
   private readonly dependencies: GlobalSetupDependencies;
@@ -64,84 +94,104 @@ export class GlobalSetupCLI {
   }
 
   parseArgs(args: string[]): GlobalSetupOptions {
-    if (args.length === 0) return {};
-    if (args[0] !== '--target') {
-      throw new CliUsageError(`Unknown setup-global argument: ${args[0]}`);
-    }
-    if (args.length < 2 || args[1].startsWith('--')) {
-      throw new CliUsageError('--target requires a value');
-    }
-    if (args.length > 2) {
-      if (args.slice(2).includes('--target')) {
-        throw new CliUsageError('--target may be specified only once');
+    const values = new Map<string, string>();
+    for (let index = 0; index < args.length; index += 2) {
+      const flag = args[index];
+      if (flag !== '--target' && flag !== '--model-roles') {
+        throw new CliUsageError(`Unknown setup-global argument: ${flag}`);
       }
-      throw new CliUsageError(`Unknown setup-global argument: ${args[2]}`);
+      const value = args[index + 1];
+      if (!value || value.startsWith('--')) throw new CliUsageError(`${flag} requires a value`);
+      if (values.has(flag)) throw new CliUsageError(`${flag} may be specified only once`);
+      values.set(flag, value);
     }
 
-    const target = args[1];
-    if (!isInstallTarget(target)) {
-      throw new CliUsageError(
-        `Unsupported target "${target}". Choose claude-code, codex, omp, or antigravity.`,
-      );
+    const options: GlobalSetupOptions = {};
+    const target = values.get('--target');
+    if (target !== undefined) {
+      if (!isInstallTarget(target)) {
+        throw new CliUsageError(
+          `Unsupported target "${target}". Choose claude-code, codex, omp, or antigravity.`,
+        );
+      }
+      options.target = target;
     }
-    return { target };
+    const modelRolesPath = values.get('--model-roles');
+    if (modelRolesPath !== undefined) options.modelRolesPath = modelRolesPath;
+    return options;
   }
+
   async run(options: GlobalSetupOptions): Promise<GlobalTargetReport[]> {
-    const source = resolvePackageComponentPath('skills');
-    const skills = await new SkillManager(source).listSkills();
-    if (skills.length === 0) throw new Error(`No packaged Skills found at ${source}`);
+    // Resolve routes and packaged assets first so bad input fails before any host is touched.
+    const modelRoutes = this.resolveModelRoutes(options.modelRolesPath);
+    const assets: PackagedAssets = { modelRoutes, skills: await loadPackagedSkills(), agents: await loadPackagedAgents() };
     const reports: GlobalTargetReport[] = [];
     for (const target of options.target ? [options.target] : INSTALL_TARGETS) {
-      const report: GlobalTargetReport = { target, installed: [], skipped: [], conflicts: [], failed: [], warnings: [] };
-      reports.push(report);
-      let destination = this.dependencies.homedir();
-      let component: 'runtime' | 'skills' = 'runtime';
-      try {
-        const locations = await this.resolveLocations(target);
-        destination = path.join(locations.runtimeRoot, locations.runtimeStateDirectory);
-        if (locations.fallbackNotice) report.warnings.push(locations.fallbackNotice);
-        const runtimeWriter = new PreservingWriter(locations.runtimeRoot, { stateDirectory: locations.runtimeStateDirectory });
-        destination = path.join(runtimeWriter.stateRoot, 'install.lock');
-        await runtimeWriter.withInstallLock(async assertHeld => {
-          destination = runtimeWriter.stateRoot;
-          await runtimeWriter.validateState();
-          destination = path.join(locations.runtimeRoot, locations.runtimeConfig);
-          const runtime = await runtimeWriter.installRuntimeRegistration(target, {
-            ...getTargetPolicy(target).defaultPaths,
-            runtimeConfig: locations.runtimeConfig,
-          }, { configureClaudePermissions: false });
-          report.installed.push(...runtime.installed.map(file => path.join(locations.runtimeRoot, file)));
-          report.skipped.push(...runtime.skipped.map(file => path.join(locations.runtimeRoot, file)));
-          report.warnings.push(...runtime.warnings);
-          component = 'skills';
-          destination = path.join(locations.skillsRoot, locations.skillsStateDirectory);
-          const skillsWriter = new PreservingWriter(locations.skillsRoot, { stateDirectory: locations.skillsStateDirectory });
-          const result = await skillsWriter.withInstallLock(async () => {
-            await skillsWriter.validateState();
-            const session = new TargetInstallSession(target, locations.skillsRoot, skillsWriter, 'lean', ['skills'], false, false);
-            await session.copySkills({ listSkills: async () => skills }, locations.skillsDirectory);
-            return session.complete();
-          });
-          report.installed.push(...result.installed.map(file => path.join(locations.skillsRoot, file)));
-          report.skipped.push(...result.skipped.map(file => path.join(locations.skillsRoot, file)));
-          report.conflicts.push(...result.conflicts);
-          report.failed.push(...result.failed);
-          report.warnings.push(...result.warnings);
-          await assertHeld();
-          return report;
-        });
-      } catch (error) {
-        if (error instanceof RuntimeRegistrationConflictError) {
-          report.conflicts.push({ component: 'runtime', name: 'sdd-mcp', path: error.configPath, reason: error.reason });
-        } else {
-          report.failed.push({
-            component, name: 'sdd-mcp', path: destination,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      }
+      reports.push(await this.installTarget(target, assets));
     }
     return reports;
+  }
+
+  /** An explicit file wins, then the user-level default file, then the built-in routes. */
+  private resolveModelRoutes(modelRolesPath: string | undefined): ModelRoutes {
+    const configuredHome = this.dependencies.homedir();
+    const home = resolveRootPath(configuredHome, configuredHome, 'home directory');
+    if (modelRolesPath !== undefined) return loadModelRoutes(path.resolve(expandHome(modelRolesPath, home)));
+    const defaultFile = path.join(home, '.config', 'sdd-mcp', 'model-roles.yaml');
+    // lstat, not exists: a dangling symlink is a broken configuration, not an absent one.
+    return fs.lstatSync(defaultFile, { throwIfNoEntry: false }) ? loadModelRoutes(defaultFile) : ROLE_MODEL_ROUTES;
+  }
+
+  private async installTarget(target: InstallTarget, assets: PackagedAssets): Promise<GlobalTargetReport> {
+    const report: GlobalTargetReport = { target, installed: [], skipped: [], conflicts: [], failed: [], warnings: [] };
+    const progress: { component: SetupComponent; destination: string } = {
+      component: 'runtime',
+      destination: this.dependencies.homedir(),
+    };
+    try {
+      const locations = await this.resolveLocations(target);
+      if (locations.fallbackNotice) report.warnings.push(locations.fallbackNotice);
+      const runtimeWriter = new PreservingWriter(locations.runtimeRoot, { stateDirectory: locations.runtimeStateDirectory });
+      progress.destination = path.join(runtimeWriter.stateRoot, 'install.lock');
+      await runtimeWriter.withInstallLock(async assertHeld => {
+        progress.destination = runtimeWriter.stateRoot;
+        await runtimeWriter.validateState();
+        progress.destination = path.join(locations.runtimeRoot, locations.runtimeConfig);
+        const runtime = await runtimeWriter.installRuntimeRegistration(target, {
+          ...getTargetPolicy(target).defaultPaths,
+          runtimeConfig: locations.runtimeConfig,
+        }, { configureClaudePermissions: false });
+        report.installed.push(...runtime.installed.map(file => path.join(locations.runtimeRoot, file)));
+        report.skipped.push(...runtime.skipped.map(file => path.join(locations.runtimeRoot, file)));
+        report.warnings.push(...runtime.warnings);
+
+        progress.component = 'skills';
+        progress.destination = path.join(locations.skillsRoot, locations.skillsStateDirectory);
+        const skillsInstalled = await installManagedFiles(
+          report, 'skills', locations.skillsRoot, locations.skillsStateDirectory,
+          session => writeSkills(session, locations, assets),
+        );
+        if (skillsInstalled) {
+          progress.component = 'agents';
+          progress.destination = path.join(locations.agentsRoot, locations.agentsStateDirectory);
+          await installManagedFiles(
+            report, 'agents', locations.agentsRoot, locations.agentsStateDirectory,
+            session => writeAgents(session, locations, assets),
+          );
+        }
+        await assertHeld();
+        return report;
+      });
+    } catch (error) {
+      if (error instanceof RuntimeRegistrationConflictError) {
+        report.conflicts.push({ component: 'runtime', name: 'sdd-mcp', path: error.configPath, reason: error.reason });
+      } else {
+        report.failed.push({
+          component: progress.component, name: 'sdd-mcp', path: progress.destination, error: errorMessage(error),
+        });
+      }
+    }
+    return report;
   }
 
   async resolveLocations(target: InstallTarget): Promise<GlobalTargetLocations> {
@@ -153,16 +203,40 @@ export class GlobalSetupCLI {
     return this.resolveOmpLocations(home);
   }
 
+  /**
+   * Canonical directories that hold one user's host configuration. A command that must not touch them uses this list,
+   * so it includes the defaults next to every override and, unlike `resolveLocations`, accepts unusable settings.
+   */
+  async resolvePersonalRoots(): Promise<string[]> {
+    const { env } = this.dependencies;
+    const configuredHome = this.dependencies.homedir();
+    const home = resolveRootPath(configuredHome, configuredHome, 'home directory');
+    const discovered = await this.dependencies.runOmpConfigPath().then(parseOmpDiscoveryOutput).catch(() => undefined);
+    const ompRoot = path.resolve(home, env.PI_CONFIG_DIR || '.omp');
+    const ompProfile = (env.OMP_PROFILE ?? env.PI_PROFILE ?? '').trim();
+    const candidates = [
+      env.CLAUDE_CONFIG_DIR, path.join(home, '.claude'),
+      env.CODEX_HOME, path.join(home, '.codex'),
+      path.join(home, '.agents'),
+      path.join(home, '.gemini', 'config'),
+      discovered, env.PI_CODING_AGENT_DIR, path.join(ompRoot, 'agent'), path.join(home, '.omp', 'agent'),
+      ompProfile ? path.join(ompRoot, 'profiles', ompProfile, 'agent') : undefined,
+    ];
+    return [...new Set(candidates.flatMap(candidate =>
+      candidate ? [canonicalizeExistingAncestors(path.resolve(expandHome(candidate, home)))] : []))];
+  }
+
   private resolveAntigravityLocations(home: string): GlobalTargetLocations {
     const root = path.join(home, '.gemini', 'config');
     const locations: GlobalTargetLocations = {
       target: 'antigravity',
       runtimeRoot: root,
       runtimeConfig: 'mcp_config.json',
-      runtimeStateDirectory: path.join('.sdd-mcp', 'global-runtime'),
+      runtimeStateDirectory: RUNTIME_STATE_DIRECTORY,
       skillsRoot: root,
       skillsDirectory: 'skills',
-      skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+      skillsStateDirectory: SKILLS_STATE_DIRECTORY,
+      ...agentLocations(root),
     };
     validateLocations(locations);
     return locations;
@@ -179,19 +253,21 @@ export class GlobalSetupCLI {
         target: 'claude-code',
         runtimeRoot: personal,
         runtimeConfig: '.claude.json',
-        runtimeStateDirectory: path.join('.sdd-mcp', 'global-runtime'),
+        runtimeStateDirectory: RUNTIME_STATE_DIRECTORY,
         skillsRoot: personal,
         skillsDirectory: 'skills',
-        skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+        skillsStateDirectory: SKILLS_STATE_DIRECTORY,
+        ...agentLocations(personal),
       }
       : {
         target: 'claude-code',
         runtimeRoot: home,
         runtimeConfig: '.claude.json',
-        runtimeStateDirectory: path.join('.claude', '.sdd-mcp', 'global-runtime'),
+        runtimeStateDirectory: path.join('.claude', RUNTIME_STATE_DIRECTORY),
         skillsRoot: personal,
         skillsDirectory: 'skills',
-        skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+        skillsStateDirectory: SKILLS_STATE_DIRECTORY,
+        ...agentLocations(personal),
       };
     validateLocations(locations);
     return locations;
@@ -206,10 +282,11 @@ export class GlobalSetupCLI {
       target: 'codex',
       runtimeRoot,
       runtimeConfig: 'config.toml',
-      runtimeStateDirectory: path.join('.sdd-mcp', 'global-runtime'),
+      runtimeStateDirectory: RUNTIME_STATE_DIRECTORY,
       skillsRoot: path.join(home, '.agents'),
       skillsDirectory: 'skills',
-      skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+      skillsStateDirectory: SKILLS_STATE_DIRECTORY,
+      ...agentLocations(runtimeRoot),
     };
     validateLocations(locations);
     return locations;
@@ -289,6 +366,72 @@ export async function mainGlobalSetup(args = process.argv.slice(3)): Promise<voi
   }
 }
 
+async function loadPackagedSkills(): Promise<SkillDescriptor[]> {
+  const source = resolvePackageComponentPath('skills');
+  const skills = await new SkillManager(source).listSkills();
+  if (skills.length === 0) throw new Error(`No packaged Skills found at ${source}`);
+  return skills;
+}
+
+async function loadPackagedAgents(): Promise<SourceAgent[]> {
+  const source = resolvePackageComponentPath('agents');
+  const descriptors = await new AgentManager(source).listComponents();
+  if (descriptors.length === 0) throw new Error(`No packaged agents found at ${source}`);
+  return Promise.all(descriptors.map(async descriptor => {
+    validateChildName(descriptor.name);
+    return parseSourceAgent(await fs.promises.readFile(descriptor.path, 'utf8'));
+  }));
+}
+
+/** Install one component under its own state directory and merge the outcome. Returns false when it was rolled back. */
+async function installManagedFiles(
+  report: GlobalTargetReport,
+  component: 'skills' | 'agents',
+  root: string,
+  stateDirectory: string,
+  write: (session: TargetInstallSession) => Promise<void>,
+): Promise<boolean> {
+  const writer = new PreservingWriter(root, { stateDirectory });
+  const result = await writer.withInstallLock(async () => {
+    await writer.validateState();
+    const session = new TargetInstallSession(report.target, root, writer, 'lean', [component], false);
+    await write(session);
+    return session.complete();
+  });
+  report.installed.push(...result.installed.map(file => path.join(root, file)));
+  report.skipped.push(...result.skipped.map(file => path.join(root, file)));
+  report.conflicts.push(...result.conflicts);
+  report.failed.push(...result.failed);
+  report.warnings.push(...result.warnings);
+  return result.failed.length === 0;
+}
+
+async function writeSkills(session: TargetInstallSession, locations: GlobalTargetLocations, assets: PackagedAssets): Promise<void> {
+  await session.copySkills({ listSkills: async () => assets.skills }, locations.skillsDirectory, assets.modelRoutes);
+  if (locations.skillRoutingExtension) {
+    await session.write(
+      'skills', 'sdd-skill-routing', session.resolve(locations.skillRoutingExtension), renderOmpSkillRouting(assets.modelRoutes),
+    );
+  }
+}
+
+async function writeAgents(session: TargetInstallSession, locations: GlobalTargetLocations, assets: PackagedAssets): Promise<void> {
+  const extension = locations.target === 'codex' ? 'toml' : 'md';
+  for (const agent of assets.agents) {
+    const file = path.join(locations.agentsDirectory, `${agent.name}.${extension}`);
+    await session.write('agents', agent.name, session.resolve(file), renderAgent(locations.target, agent, assets.modelRoutes));
+  }
+}
+
+function renderAgent(target: InstallTarget, agent: SourceAgent, routes: ModelRoutes): string {
+  switch (target) {
+    case 'claude-code': return renderClaudeCodeAgent(agent, routes);
+    case 'codex': return renderCodexAgent(agent, routes);
+    case 'omp': return renderOmpAgent(agent, routes);
+    case 'antigravity': return renderAntigravityAgent(agent);
+  }
+}
+
 function runDefaultOmpConfigPath(): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
@@ -362,11 +505,17 @@ function createOmpLocations(root: string): GlobalTargetLocations {
     target: 'omp',
     runtimeRoot: root,
     runtimeConfig: 'mcp.json',
-    runtimeStateDirectory: path.join('.sdd-mcp', 'global-runtime'),
+    runtimeStateDirectory: RUNTIME_STATE_DIRECTORY,
     skillsRoot: root,
     skillsDirectory: 'skills',
-    skillsStateDirectory: path.join('.sdd-mcp', 'global-skills'),
+    skillsStateDirectory: SKILLS_STATE_DIRECTORY,
+    skillRoutingExtension: path.join('extensions', 'sdd-skill-routing.js'),
+    ...agentLocations(root),
   };
+}
+
+function agentLocations(agentsRoot: string) {
+  return { agentsRoot, agentsDirectory: 'agents', agentsStateDirectory: AGENTS_STATE_DIRECTORY };
 }
 
 function resolveRootPath(value: string, home: string, setting: string): string {
@@ -374,10 +523,7 @@ function resolveRootPath(value: string, home: string, setting: string): string {
     throw new CliUsageError(`${setting} must be non-empty and contain no control characters`);
   }
 
-  let expanded = value;
-  if (value === '~') expanded = home;
-  else if (value.startsWith('~/')) expanded = path.join(home, value.slice(2));
-
+  const expanded = expandHome(value, home);
   if (!path.isAbsolute(expanded)) {
     throw new CliUsageError(`${setting} must be an absolute path or use ~ or ~/...`);
   }
@@ -387,6 +533,11 @@ function resolveRootPath(value: string, home: string, setting: string): string {
   } catch (error) {
     throw new CliUsageError(`Cannot resolve ${setting}: ${errorMessage(error)}`);
   }
+}
+
+function expandHome(value: string, home: string): string {
+  if (value === '~') return home;
+  return value.startsWith('~/') ? path.join(home, value.slice(2)) : value;
 }
 
 function canonicalizeExistingAncestors(value: string): string {
@@ -405,23 +556,17 @@ function canonicalizeExistingAncestors(value: string): string {
 }
 
 function validateLocations(locations: GlobalTargetLocations): void {
+  const destinations: Array<[root: string, relative: string]> = [
+    [locations.runtimeRoot, locations.runtimeConfig],
+    [locations.runtimeRoot, locations.runtimeStateDirectory],
+    [locations.skillsRoot, locations.skillsDirectory],
+    [locations.skillsRoot, locations.skillsStateDirectory],
+    [locations.agentsRoot, locations.agentsDirectory],
+    [locations.agentsRoot, locations.agentsStateDirectory],
+  ];
+  if (locations.skillRoutingExtension) destinations.push([locations.skillsRoot, locations.skillRoutingExtension]);
   try {
-    validateDestinationPath(
-      locations.runtimeRoot,
-      path.join(locations.runtimeRoot, locations.runtimeConfig),
-    );
-    validateDestinationPath(
-      locations.runtimeRoot,
-      path.join(locations.runtimeRoot, locations.runtimeStateDirectory),
-    );
-    validateDestinationPath(
-      locations.skillsRoot,
-      path.join(locations.skillsRoot, locations.skillsDirectory),
-    );
-    validateDestinationPath(
-      locations.skillsRoot,
-      path.join(locations.skillsRoot, locations.skillsStateDirectory),
-    );
+    for (const [root, relative] of destinations) validateDestinationPath(root, path.join(root, relative));
   } catch (error) {
     throw new CliUsageError(errorMessage(error));
   }
