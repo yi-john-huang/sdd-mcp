@@ -251,6 +251,20 @@ describe('documented v7 user-level setup', () => {
     expect(compose).not.toMatch(/restart:\s*unless-stopped|\bredis\b|\bnginx\b|^\s+ports:/m);
     expect(read('DEPLOYMENT.md')).toContain('env UID="$(id -u)" GID="$(id -g)" docker compose run');
   });
+
+  it('documents the v7 optimization breakdown clearly and excludes test helpers from dist', () => {
+    const doc = read('docs/OPTIMIZATION-v7.md');
+    expect(doc).toContain('```mermaid');
+    for (const term of ['11,801 B', '4,506 B', '6,164 B', '12', '11 runtime dependencies', '11 Skills', '5 agents', 'estimatedTokens', 'setup-global', 'clean-repo']) {
+      expect(doc).toContain(term);
+    }
+    expect(doc).toMatch(/not certified or conformant ASD-STE100/i);
+    expect(read('README.md')).toContain('(docs/OPTIMIZATION-v7.md)');
+    expect(read('ARCHITECTURE.md')).toContain('(docs/OPTIMIZATION-v7.md)');
+    expect(read('CHANGELOG.md')).toContain('(docs/OPTIMIZATION-v7.md)');
+    const tsconfig = JSON.parse(read('tsconfig.json')) as { exclude?: string[] };
+    expect(tsconfig.exclude).toContain('src/__tests__/**/*');
+  });
 });
 
 describe('documented MCP tool contract', () => {

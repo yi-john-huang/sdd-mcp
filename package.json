@@ -22,7 +22,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx src/index.ts",
     "start": "node dist/index.js",
     "context:report": "node scripts/context-usage-report.mjs",
     "test": "jest",

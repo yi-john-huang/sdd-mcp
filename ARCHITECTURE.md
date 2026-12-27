@@ -64,6 +64,18 @@ Both `sdd-entry.js` and the documented `mcp-server.js` launcher call the compile
 
 The runtime defines 12 tools on every surface (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). `tools/list` publishes slim schemas. The server checks every call against the strict schemas in `sddToolDefinitions.ts`, and both come from one definition. Object results are compact JSON, and text results stay raw text.
 
+```mermaid
+flowchart LR
+    Host["MCP host"] -->|"tools/list"| Slim["Slim schemas (4,506 B default)"]
+    Host -->|"tools/call"| Strict["Strict AJV validation"]
+    Strict -->|Valid| Engine["Workflow engine"]
+    Strict -->|Invalid| Err["InvalidParams (no write)"]
+    Engine --> Reply["Compact JSON reply"]
+    Reply --> Host
+```
+
+See [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md) for the v7.0.0 optimization stages, before-and-after measurements, and limits.
+
 | Workflow | Context, status, and approval | Project guidance and advisory |
 |---|---|---|
 | `sdd-init` | `sdd-status` | `sdd-steering` |

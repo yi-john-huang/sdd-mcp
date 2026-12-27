@@ -269,6 +269,27 @@ A fresh 7.0.0 `setup-global` gives these host-visible static bytes:
 
 These are repository byte counts, not provider token or cost claims. Installed bytes cannot predict hidden host prompts, caching, reasoning, or orchestration cost.
 
+### How v7.0.0 shrinks context
+
+v7.0.0 cuts payload on every turn and on startup. It keeps strict server validation and verified execution evidence.
+
+```mermaid
+flowchart LR
+    A["Compact JSON results"] --> Out["Smaller tool replies"]
+    B["Slim tools/list schemas"] --> Wire["11,801 B to 4,506 B (JEV off)"]
+    C["Opt-in sdd-jev-check"] --> Wire
+    D["On-demand REFERENCE.md"] --> Skill["36,721 B to 31,558 B SKILL.md"]
+    E["setup-global + clean-repo"] --> Static["82% to 99% lower static bytes"]
+```
+
+- `MCPServer` sends compact JSON for object results instead of pretty-printed JSON.
+- `tools/list` sends slim schemas. The server still checks every call against the strict schemas.
+- `sdd-jev-check` loads only when JEV is enabled. It adds 1,658 B when enabled.
+- Optional guidance lives in `REFERENCE.md`, so `SKILL.md` stays short.
+- `setup-global` installs once per user without writing files into repositories; `clean-repo --apply` removes files left by older repository installs.
+
+See [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md) for the full breakdown, all five stages, and measurement limits.
+
 ## Routing summary
 
 Claude executes a skill in the current turn with its configured model and effort. The defaults are Claude Opus 5.5/high for high-level work and Claude Sonnet 5.5/medium for implementation/TDD. The installed Claude subagents have matching metadata.
@@ -288,6 +309,7 @@ See [docs/MODEL-ROUTING.md](docs/MODEL-ROUTING.md) for enforcement and fallback 
 - **Security audit**: `skills/sdd-security-check/REFERENCE.md`
 - **Workflow**: [docs/WORKFLOW.md](docs/WORKFLOW.md)
 - **Architecture**: [ARCHITECTURE.md](ARCHITECTURE.md)
+- **v7.0.0 optimization breakdown**: [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md)
 
 ## Development
 

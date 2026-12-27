@@ -1,7 +1,8 @@
-import { spawn } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'path';
+import { pathToFileURL } from 'node:url';
 
 import { SDD_TOOL_NAMES } from '../../../infrastructure/mcp/sddToolDefinitions';
 
@@ -43,10 +44,19 @@ async function startupResponses(
   entrypoint: string,
   options: { cwd?: string; env?: Record<string, string> } = {},
 ): Promise<JsonRpcResponse[]> {
+  return collectStdioResponses(process.execPath, [path.join(repositoryRoot, entrypoint)], entrypoint, options);
+}
+
+async function collectStdioResponses(
+  command: string,
+  args: string[],
+  label: string,
+  options: { cwd?: string; env?: Record<string, string> } = {},
+): Promise<JsonRpcResponse[]> {
   const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
   delete env.MCP_MODE;
   delete env.SDD_JEV_ENABLED;
-  const child = spawn(process.execPath, [path.join(repositoryRoot, entrypoint)], {
+  const child = spawn(command, args, {
     cwd: options.cwd ?? repositoryRoot,
     env: { ...env, ...options.env },
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -80,24 +90,24 @@ async function startupResponses(
         try {
           parsed = JSON.parse(line) as JsonRpcResponse;
         } catch (error) {
-          throw new Error(`Non-JSON stdout from ${entrypoint}: ${line} (${error instanceof Error ? error.message : String(error)})`);
+          throw new Error(`Non-JSON stdout from ${label}: ${line} (${error instanceof Error ? error.message : String(error)})`);
         }
         responses.push(parsed);
       }
     }
     const { code, signal } = await closed;
-    if (timedOut) throw new Error(`${entrypoint} did not exit within ${EXIT_TIMEOUT_MS} ms after stdin EOF: ${stderr}`);
+    if (timedOut) throw new Error(`${label} did not exit within ${EXIT_TIMEOUT_MS} ms after stdin EOF: ${stderr}`);
     if (buffer.trim().length > 0) {
-      throw new Error(`Incomplete or non-JSON trailing stdout from ${entrypoint}: ${buffer}`);
+      throw new Error(`Incomplete or non-JSON trailing stdout from ${label}: ${buffer}`);
     }
-    if (code !== 0) throw new Error(`${entrypoint} exited with code ${code}, signal ${signal}: ${stderr}`);
+    if (code !== 0) throw new Error(`${label} exited with code ${code}, signal ${signal}: ${stderr}`);
   } finally {
     clearTimeout(safety);
     child.kill();
   }
   const ids = responses.map(({ id }) => id);
   if (ids.length !== 2 || ids[0] !== 1 || ids[1] !== 2) {
-    throw new Error(`Unexpected stdout responses from ${entrypoint}: expected ids [1, 2], got ${JSON.stringify(ids)} (${stderr || JSON.stringify(responses)})`);
+    throw new Error(`Unexpected stdout responses from ${label}: expected ids [1, 2], got ${JSON.stringify(ids)} (${stderr || JSON.stringify(responses)})`);
   }
   return responses;
 }
@@ -194,6 +204,49 @@ describe.each(['sdd-entry.js', 'mcp-server.js', 'dist/index.js'])('%s stdio runt
     } finally {
       await rm(serverCwd, { recursive: true, force: true });
     }
+  });
+});
+
+describe('isDirectExecution and tsx dev entrypoint', () => {
+  it('matches dist/index.js and src/index.ts directly, and rejects launchers or missing paths', () => {
+    const distIndex = path.join(repositoryRoot, 'dist/index.js');
+    const srcIndex = path.join(repositoryRoot, 'src/index.ts');
+    const script = [
+      `import { isDirectExecution } from ${JSON.stringify(pathToFileURL(distIndex).href)};`,
+      'const cases = JSON.parse(process.env.CASES);',
+      'process.stdout.write(JSON.stringify(cases.map(([argv1, url]) => isDirectExecution(argv1 ?? undefined, url))));',
+    ].join('\n');
+    const cases: Array<[string | null, string]> = [
+      [distIndex, pathToFileURL(distIndex).href],
+      [srcIndex, pathToFileURL(srcIndex).href],
+      [path.join(repositoryRoot, 'sdd-entry.js'), pathToFileURL(distIndex).href],
+      [path.join(repositoryRoot, 'mcp-server.js'), pathToFileURL(distIndex).href],
+      [path.join(repositoryRoot, 'missing.js'), pathToFileURL(distIndex).href],
+      [null, pathToFileURL(distIndex).href],
+    ];
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
+      cwd: repositoryRoot,
+      env: { ...process.env, CASES: JSON.stringify(cases) },
+      encoding: 'utf8',
+    })) as boolean[];
+    expect(result).toEqual([true, true, false, false, false, false]);
+  });
+
+  it('starts cleanly via npm run --silent dev and exits 0 on stdin EOF', async () => {
+    const pkg = JSON.parse(await readFile(path.join(repositoryRoot, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(pkg.scripts.dev).toBe('tsx src/index.ts');
+    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const responses = await collectStdioResponses(npm, ['run', '--silent', 'dev'], 'npm run dev', {
+      env: { SDD_JEV_ENABLED: '0' },
+    });
+    expect(responses.find(({ id }) => id === 1)?.result?.capabilities).toEqual({
+      tools: { listChanged: true },
+      logging: {},
+    });
+    expect(responses.find(({ id }) => id === 2)?.result?.tools?.map(({ name }) => name))
+      .toEqual(SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check'));
   });
 });
 

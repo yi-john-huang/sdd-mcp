@@ -38,11 +38,15 @@ This release makes the package smaller and installs it once per user. The spec s
 - The Skill entrypoints are shorter. Optional detail moved into the `REFERENCE.md` files.
 - Setup backs up and removes unchanged copies of retired Skills that an earlier `setup-global` installed.
 - The installer renderer version is now 6. The install manifest schema version stays 2.
-- The `Dockerfile` and `docker-compose.yml` no longer create, copy, or mount `plugins`, `templates`, or `data` directories.
+- The `Dockerfile` and `docker-compose.yml` no longer create, copy, or mount `plugins`, `templates`, or `data` directories. `Dockerfile` runs as `:nonroot` (`USER 65532:65532`), and `docker-compose.yml` runs only the stdio server.
+- `tsconfig.json` now excludes `src/__tests__/**/*`, so compiled test helpers no longer ship inside `dist/` or the npm package.
+- `isDirectExecution()` in `src/index.ts` compares resolved real paths, and the `dev` script now runs `tsx src/index.ts` (without `watch`, which interfered with stdio). Run `npm run --silent dev` for clean stdio JSON-RPC (plain `npm run dev` prints npm's banner to stdout).
+- `.gitignore` drops stale per-repository install comments and lists local host override directories directly.
 - All guides now describe the user-level setup, the `clean-repo` migration, and the stdio-only server. `DEPLOYMENT.md` no longer describes HTTP endpoints, databases, or settings that the server does not have.
+- Added [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md) with Mermaid diagrams and exact before-and-after measurements.
 
 ### Removed
-- The plugin subsystem, the i18n subsystem and locale files with their four dependencies, the prompt and resource handlers, and services that nothing called.
+- The plugin subsystem, the i18n subsystem and locale files with their four dependencies, the prompt and resource handlers, dead `DomainService.ts`, and services that nothing called.
 - The duplicate root generators `atomicWrite.js`, `documentGenerator.js`, and `specGenerator.js`.
 - The quality-check and template services, with Handlebars, the four AST parser dependencies (`@babel/parser`, `@typescript-eslint/typescript-estree`, `acorn`, and `esprima`), and `@babel/types`.
 
@@ -64,7 +68,7 @@ Measured against the last 6.2.0 commit:
 | Host-visible static bytes, OMP | 2,497 B | 234 B |
 | Host-visible static bytes, Claude Code | 2,308 B | 234 B |
 
-The 6.2.0 host-visible bytes are from a full project install, and the 7.0.0 bytes are from `setup-global`. The reductions from the v3.5.1 baseline are 82.15% for Codex, 97.08% for OMP, and 99.07% for Claude Code. These are byte counts, not provider token or cost claims.
+The 6.2.0 host-visible bytes are from a full project install, and the 7.0.0 bytes are from `setup-global`. The reductions from the v3.5.1 baseline are 82.15% for Codex, 97.08% for OMP, and 99.07% for Claude Code. These are byte counts, not provider token or cost claims. See [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md) for the full breakdown and diagrams.
 
 ## [6.2.0] - 2026-12-26
 

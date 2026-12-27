@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
 import 'reflect-metadata';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { Container } from 'inversify';
 import { createContainer } from './infrastructure/di/container.js';
 import { TYPES } from './infrastructure/di/types.js';
@@ -37,9 +39,16 @@ export async function startMCPServer(): Promise<SDDMCPRuntime> {
   return runtime;
 }
 
-function isDirectExecution(): boolean {
-  return process.argv[1]?.endsWith('/dist/index.js') === true ||
-    process.argv[1]?.endsWith('\\dist\\index.js') === true;
+export function isDirectExecution(
+  argv1: string | undefined = process.argv[1],
+  moduleUrl: string = import.meta.url,
+): boolean {
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return false;
+  }
 }
 
 if (isDirectExecution()) {

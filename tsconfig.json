@@ -27,7 +27,6 @@
   "exclude": [
     "node_modules",
     "dist",
-    "**/*.test.ts",
-    "src/__tests__/legacy/**/*"
+    "src/__tests__/**/*"
   ]
 }
