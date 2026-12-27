@@ -657,4 +657,131 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
       interception.mockRestore();
     }
   });
+
+  describe('--check-model-roles, onWarning, and orchestrator propagation', () => {
+    it('parses --check-model-roles cleanly, omits it when absent, and rejects bad/duplicate flags', () => {
+      expect(cli.parseArgs([])).toEqual({});
+      expect(cli.parseArgs(['--target', 'codex'])).toEqual({ target: 'codex' });
+      expect(cli.parseArgs(['--check-model-roles'])).toEqual({ checkModelRoles: true });
+      expect(cli.parseArgs(['--check-model-roles', '--target', 'codex', '--model-roles', 'm.yaml'])).toEqual({
+        checkModelRoles: true,
+        target: 'codex',
+        modelRolesPath: 'm.yaml',
+      });
+      expect(() => cli.parseArgs(['--check-model-roles', '--check-model-roles'])).toThrow(CliUsageError);
+      expect(() => cli.parseArgs(['--target', '--check-model-roles'])).toThrow(CliUsageError);
+      expect(() => cli.parseArgs(['--unknown'])).toThrow(CliUsageError);
+      expect(() => cli.parseArgs(['--model-roles'])).toThrow(CliUsageError);
+    });
+
+    it('refuses checkModelRoles inside run() and validates absent/present/explicit configs with zero spawns and zero writes', async () => {
+      await expect(cli.run({ checkModelRoles: true })).rejects.toThrow(CliUsageError);
+      expect(runOmpConfigPath).not.toHaveBeenCalled();
+
+      const defaultsResult = cli.checkModelRoles({ checkModelRoles: true, target: 'omp' });
+      expect(defaultsResult).toEqual({
+        valid: true,
+        source: 'defaults',
+        orchestrator: 'auto',
+        configuredRoles: [],
+        consensusEnabled: false,
+        consensusPhases: [],
+        consensusReviewers: [],
+        warnings: [],
+      });
+      expect(runOmpConfigPath).not.toHaveBeenCalled();
+      expect(fs.readdirSync(home)).toEqual([]);
+
+      const yamlPath = path.join(home, 'custom.yaml');
+      fs.writeFileSync(yamlPath, [
+        'orchestrator: auto',
+        'modelRoles:',
+        '  reviewer:',
+        '    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra, options: { reasoningEffort: xhigh } }',
+        'approvalConsensus:',
+        '  enabled: true',
+        '  phases: [requirements, design]',
+        '  t3Code:',
+        '    - { name: fable-5-2, providerInstanceId: claudeAgent, model: claude-fable-5-2 }',
+      ].join('\n'));
+      const explicit = cli.checkModelRoles({ checkModelRoles: true, modelRolesPath: yamlPath });
+      expect(explicit).toEqual({
+        valid: true,
+        source: yamlPath,
+        orchestrator: 'auto',
+        configuredRoles: ['reviewer'],
+        consensusEnabled: true,
+        consensusPhases: ['requirements', 'design'],
+        consensusReviewers: ['fable-5-2'],
+        warnings: [],
+      });
+      expect(runOmpConfigPath).not.toHaveBeenCalled();
+
+      expect(() => cli.checkModelRoles({ checkModelRoles: true, modelRolesPath: path.join(home, 'missing.yaml') })).toThrow(CliUsageError);
+
+      const defaultFile = path.join(home, '.config/sdd-mcp/model-roles.yaml');
+      fs.mkdirSync(path.dirname(defaultFile), { recursive: true });
+      fs.symlinkSync(path.join(home, 'does-not-exist.yaml'), defaultFile);
+      expect(() => cli.checkModelRoles({ checkModelRoles: true })).toThrow(CliUsageError);
+      expect(runOmpConfigPath).not.toHaveBeenCalled();
+    });
+
+    it('prints warnings once via onWarning and propagates orchestratorConfig to installed host Skills', async () => {
+      const warnings: string[] = [];
+      const trackedCli = new GlobalSetupCLI({ env, homedir: () => home, runOmpConfigPath, onWarning: w => warnings.push(w) });
+      const yamlPath = path.join(home, 'orch.yaml');
+      fs.writeFileSync(yamlPath, [
+        'orchestrator: auto',
+        'modelRoles:',
+        '  reviewer:',
+        '    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra }',
+        'approvalConsensus:',
+        '  t3Code:',
+        '    - { name: agy, providerInstanceId: codex, model: gpt-6.3-astra }',
+      ].join('\n'));
+
+      const reports = await trackedCli.run({ modelRolesPath: yamlPath });
+      expect(reports).toHaveLength(4);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('agy');
+      expect(fs.readFileSync(path.join(home, '.agents/skills/sdd-review/SKILL.md'), 'utf8')).toContain('T3 Code (active overrides local');
+      expect(fs.readFileSync(path.join(home, '.claude/skills/sdd-requirements/SKILL.md'), 'utf8')).toContain('Consensus (T3 Code active');
+    });
+
+    it('fails normal setup-global before any lock or write when --model-roles is invalid', async () => {
+      const badYaml = path.join(home, 'bad.yaml');
+      fs.writeFileSync(badYaml, 'orchestrator: sk-SECRET123\n');
+      await expect(cli.run({ target: 'codex', modelRolesPath: badYaml })).rejects.toThrow(CliUsageError);
+      expect(fs.existsSync(path.join(home, '.codex'))).toBe(false);
+      expect(fs.existsSync(path.join(home, '.agents'))).toBe(false);
+    });
+
+    it('installs sdd-model-setup SKILL.md and REFERENCE.md across all four targets with no orchestrator notes appended', async () => {
+      const yamlPath = path.join(home, 'orch-setup.yaml');
+      fs.writeFileSync(yamlPath, [
+        'orchestrator: auto',
+        'modelRoles:',
+        '  reviewer:',
+        '    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra }',
+        'approvalConsensus:',
+        '  t3Code:',
+        '    - { name: fable-5-2, providerInstanceId: claudeAgent, model: claude-fable-5-2 }',
+      ].join('\n'));
+      const reports = await cli.run({ modelRolesPath: yamlPath });
+      expect(reports.every(r => r.failed.length === 0)).toBe(true);
+      const skillDirs = [
+        path.join(home, '.claude/skills/sdd-model-setup'),
+        path.join(home, '.agents/skills/sdd-model-setup'),
+        path.join(home, '.omp/agent/skills/sdd-model-setup'),
+        path.join(home, '.gemini/config/skills/sdd-model-setup'),
+      ];
+      for (const dir of skillDirs) {
+        expect(fs.existsSync(path.join(dir, 'SKILL.md'))).toBe(true);
+        expect(fs.existsSync(path.join(dir, 'REFERENCE.md'))).toBe(true);
+        const body = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
+        expect(body).not.toContain('T3 Code (active overrides local');
+        expect(body).not.toContain('Consensus (T3 Code active');
+      }
+    });
+  });
 });

@@ -71,6 +71,11 @@
           "command": "/sdd-correct"
         },
         {
+          "name": "sdd-model-setup",
+          "description": "Define per-role LLM models and multi-agent spec consensus for official harnesses, T3 Code, and Orca",
+          "command": "/sdd-model-setup"
+        },
+        {
           "name": "output-clarity-ladder",
           "description": "Clear explanations, summaries, and teaching replies (invoked automatically)",
           "command": "/output-clarity-ladder"

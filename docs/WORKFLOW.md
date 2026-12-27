@@ -91,6 +91,7 @@ By default only the human answers the approval question. A project can let a nam
 - `spec.json` records `approved_by` and `review_sidecar` on that phase. A human approval records neither, as before.
 - The test-case checkpoint stays human. A delegated reviewer cannot record it.
 - Limit: the runtime checks the binding, not who wrote the file. Keep the reviewer in a separate process from the authoring agent.
+- **T3 Code / Orca multi-agent consensus (`approvalConsensus`):** When configured in `~/.config/sdd-mcp/model-roles.yaml` with `approvalConsensus.enabled: true` and toggled on, phase Skills can dispatch 1–4 independent reviewers in parallel. The parent persists every reviewer's strict 6-key JSON sidecar verbatim and calls `sdd-approve` with the first configured reviewer only when the parent and every reviewer unanimously approve AND `.spec/sdd-config.json` explicitly sets `approval.mode: "delegated-reviewer"` and explicitly lists every reviewer name in `approval.reviewers`. Otherwise consensus is advisory only and asks the human. Configure routes and the consensus toggle via `/sdd-model-setup` or validate with `setup-global --check-model-roles`. See [Model Routing](MODEL-ROUTING.md#toggleable-multi-agent-spec-consensus-approvalconsensus).
 
 ## Durable authority and continuation
 
@@ -132,7 +133,7 @@ flowchart LR
     Resolver --> AGY["~/.gemini/config skills and agents"]
 ```
 
-Setup renders the same 11 Skills and 5 agents for each host. A target renderer adds only native metadata, for example the model fields. Mandatory checks stay in the invoked Skill and in the MCP state machine. The package installs no rules, contexts, or hooks.
+Setup renders the same 12 Skills and 5 agents for each host. A target renderer adds only native metadata, for example the model fields. Mandatory checks stay in the invoked Skill and in the MCP state machine. The package installs no rules, contexts, or hooks.
 
 ## Model execution during a skill
 
@@ -147,6 +148,10 @@ The invoked skill applies its resolved model and effort in the current turn. The
 - Review and security skills may use one generated custom agent (default `gpt-6-sol`/xhigh). The user must choose it once per session first. The child cannot nest.
 - When delegation is unavailable, the skill records a single fallback and continues inline.
 - The repository cannot force a model switch when the host does not honor the request.
+
+### T3 Code and Orca
+
+When `~/.config/sdd-mcp/model-roles.yaml` defines `t3Code`, `orca`, or enabled `approvalConsensus` entries, `setup-global` appends compact conditional orchestrator notes to mapped Skills. In `orchestrator: auto` mode, T3 Code wins over Orca when both are active and configured, and standalone terminals ignore inactive notes to stay on the official harness. While effective evidence mode is `verified`, `sdd-implement` remains strictly serial in the parent. See [Model Routing](MODEL-ROUTING.md#t3-code-and-orca-cross-provider-routing).
 
 ### Oh My Pi
 

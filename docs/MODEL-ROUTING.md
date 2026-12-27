@@ -1,6 +1,6 @@
 # SDD-MCP Agent Model Routing
 
-This guide describes the execution routes for Claude Code, Codex, and Oh My Pi (OMP). It also describes the boundary between native enforcement and guidance.
+This guide describes the execution routes for Claude Code, Codex, Oh My Pi (OMP), T3 Code, and Orca. It also describes the boundary between native enforcement and guidance, plus toggleable multi-agent spec consensus.
 
 ## Short version
 
@@ -13,7 +13,18 @@ This guide describes the execution routes for Claude Code, Codex, and Oh My Pi (
 
 OMP does **not** automatically delegate high-level work. When a user invokes an SDD skill, the installed `sdd-skill-routing.js` extension selects the configured route in the parent session. At agent end, it restores the prior model and thinking. Explicit advisor delegation stays opt-in.
 
-Antigravity CLI is not in this table, because it has no SDD model route. Skills run inline on the host-selected model, and the generated agents use `model: inherit`. `--model-roles` does not change Antigravity.
+Antigravity CLI has no native SDD model route: Skills run inline on the host-selected model and generated agents use `model: inherit`. When you run inside **T3 Code** or **Orca**, configured `t3Code` and `orca` routes render conditional orchestrator notes on every target (including Antigravity), so you can route roles across providers.
+
+## Guided setup and check-only validation
+
+Run `/sdd-model-setup` (`$sdd-model-setup` in Codex, `/skill:sdd-model-setup` in OMP) to discover installed hosts, inspect live T3 Code / Orca catalogs, choose a preset or custom per-role routes, toggle `approvalConsensus`, validate a private temporary candidate, confirm, back up `~/.config/sdd-mcp/model-roles.yaml.bak`, and run `setup-global`.
+
+To validate a configuration file without spawning host tools or touching any files, run:
+
+```bash
+npx -y sdd-mcp-server@latest setup-global --check-model-roles
+npx -y sdd-mcp-server@latest setup-global --check-model-roles --model-roles ./models.yaml
+```
 
 ## Role routing
 
@@ -84,6 +95,85 @@ Setup handles the file as follows:
 - A rerun without the file, when you passed it explicitly before, restores the package defaults. Use the default location to avoid this.
 
 The example OMP host roles `default`, `smol`, `slow`, `plan`, `task`, and `advisor` configure the **host**, not SDD agents. This option controls generated SDD skills and agents only. Codex's per-role selectors apply to generated custom agents, not to the inline parent. Claude Code's skill model and effort apply for the invoked turn. Its subagent frontmatter applies when that agent is delegated. OMP's interactive parent route changes only while an SDD skill is invoked and its extension is enabled. Generic subagents still require OMP host configuration.
+
+## T3 Code and Orca cross-provider routing
+
+In `~/.config/sdd-mcp/model-roles.yaml`, set the optional top-level `orchestrator` selector (`auto` default, `t3-code`, `orca`, or `none`) and optional `t3Code` / `orca` blocks under any of the five `modelRoles` entries (`planner`, `architect`, `reviewer`, `security-auditor`, `implementer`). When no orchestrator or consensus routes apply (or `orchestrator: none`), `setup-global` adds zero extra bytes to rendered Skills.
+
+```yaml
+orchestrator: auto
+modelRoles:
+  architect:
+    t3Code:
+      providerInstanceId: claudeAgent
+      model: claude-fable-5-2
+      options: { effort: high }
+      dispatch: ask-once
+    orca:
+      agent: claude
+      model: claude-fable-5-2
+      effort: high
+      dispatch: ask-once
+  reviewer:
+    t3Code:
+      providerInstanceId: codex
+      model: gpt-6.3-astra
+      options: { reasoningEffort: xhigh }
+      dispatch: ask-once
+    orca:
+      agent: codex
+      model: gpt-6.3-astra
+      effort: xhigh
+      dispatch: ask-once
+  implementer:
+    t3Code:
+      providerInstanceId: codex
+      model: gpt-6-luna
+      isolation: worktree
+      dispatch: inline
+```
+
+### T3 Code role mapping and contract
+
+- **Role mapping:** `planner` -> `research`, `architect` -> `design`, `reviewer` / `security-auditor` -> `review`, `implementer` -> `implementation`.
+- **Fields:** `providerInstanceId` and/or `driverKind` (at least one required), `model`, optional `options` (up to 4 string/boolean entries; credential-bearing keys like `apiKey` or `auth_token` are rejected), optional `dispatch` (`ask-once` default for `reviewer`/`security-auditor`; `inline` default for other roles; or `delegate`), and optional `isolation` (`shared` default; `worktree` is allowed only on `implementer`).
+- **Runtime check:** Call `orchestrator_capabilities` once per thread and verify `canRunChildTask`, `canRunCrossProviderChildTask`, `constraints`, `model`, and `options`. Pass `role` and `isolation` at the top level of `delegate_task`, put `providerInstanceId`/`driverKind`, `model`, and `options` under `target`, and include `specialistDepth: 1` in `task`.
+
+### Orca safe CLI resolution
+
+- **Fields:** `agent`, optional `model`, optional `effort`, optional `dispatch`, and optional `isolation` (`worktree` only on `implementer`).
+- **Safe CLI order:** `ORCA_CLI_COMMAND` -> `orca-dev` (when `ORCA_DEV_REPO_ROOT` is set) -> `orca-ide` on Linux outside an Orca-managed terminal -> `orca`. Never invoke bare `orca` on Linux outside an Orca terminal (it launches the GNOME Orca screen reader).
+- **Detection vs active errors:** Orca is active when `ORCA_CLI_COMMAND` or `ORCA_TERMINAL_HANDLE` is set, or `<ORCA> status --json` succeeds with `result.app.running === true`. A failed initial detection probe treats Orca as inactive. Once active, reuse that exact executable and stop on error without fall-through.
+
+### Activation precedence and verified evidence
+
+- **`orchestrator: auto`:** T3 Code (active and configured) -> Orca (active and configured) -> official harness.
+- **Explicit `orchestrator: t3-code` or `orca`:** Filters which notes render at `setup-global` time; standalone terminal sessions still ignore inactive notes and run the official harness.
+- **Verified evidence:** While effective evidence mode is `verified`, `sdd-implement` runs strictly serially in the parent (no delegation). The parent remains the sole `.spec/` writer and `sdd-mcp` caller.
+
+## Toggleable multi-agent spec consensus (`approvalConsensus`)
+
+Users can toggle multi-agent spec review on or off for phase gates (`requirements`, `design`, `tasks`) in T3 Code and Orca while preserving saved reviewer lists:
+
+```yaml
+approvalConsensus:
+  enabled: true # set false to disable rendering while keeping reviewers saved and validated
+  phases: [requirements, design, tasks]
+  t3Code:
+    - name: fable-5-2
+      providerInstanceId: claudeAgent
+      model: claude-fable-5-2
+      options: { effort: high }
+    - name: astra-6-3
+      providerInstanceId: codex
+      model: gpt-6.3-astra
+      options: { reasoningEffort: xhigh }
+```
+
+- **Toggle behavior:** `enabled: false` emits zero consensus bytes on rendered Skills while continuing to validate reviewer schemas and byte budgets. `modelRoles` may be omitted in a consensus-only file.
+- **Reviewer names:** 1–4 unique reviewers per orchestrator matching `^[a-z0-9][a-z0-9._-]{0,39}$`. The name `jev` is reserved to prevent JEV sidecar collisions; naming a reviewer `agy` emits a loader warning because `.spec/sdd-config.json` defaults `approval.reviewers` to `["agy"]` when omitted.
+- **Governance and trust model:** Auto-approval runs only when the parent AND all configured reviewers unanimously approve the exact `phase`, `revision`, and `artifact_sha256` with strict 6-key JSON (`blockingFindings: []`), AND `.spec/sdd-config.json` explicitly sets `approval.mode: "delegated-reviewer"` and explicitly lists every reviewer `name` in `approval.reviewers`. Note that `approval.reviewers` authorizes reviewer **labels** while each user's `~/.config/sdd-mcp/model-roles.yaml` maps those labels to models.
+- **Persistence and escalation:** On unanimous consensus, the parent writes every reviewer's bound sidecar `.spec/specs/<feature>/review/<name>-<phase>-r<revision>.json` verbatim and calls `sdd-approve` once with the first configured reviewer. When `approval.mode` is `human`, any reviewer is missing from explicit `approval.reviewers`, or any reviewer rejects/errors/disagrees, consensus is advisory only and escalates to the human. The `sdd-tasks` test-case review checkpoint remains strictly human-only.
 
 ## Generated native metadata
 
@@ -218,4 +308,4 @@ Setup installs the agents for every host, and the skill-routing extension for OM
 
 ## Source of truth
 
-`ROLE_MODEL_ROUTES` and `SKILL_AGENT_ROUTES` define default model metadata and skill-role mapping. `loadModelRoutes` validates and applies the optional YAML overrides. Execution classes beside those tables decide inline, optional-advisor, parallel-only, and local behavior. Target renderers translate resolved policy into native syntax. They may not invent a second route.
+`ROLE_MODEL_ROUTES` and `SKILL_AGENT_ROUTES` define default model metadata and skill-role mapping. `loadModelConfig` / `loadModelRoutes` validate and apply the optional YAML overrides, orchestrator routes, and `approvalConsensus` settings, enforcing preflight note byte caps without truncation. `renderOrchestratorNotes` renders conditional T3 Code, Orca, and consensus notes. Target renderers translate resolved policy into native syntax. They may not invent a second route.

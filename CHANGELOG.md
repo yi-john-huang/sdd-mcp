@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Target release: `7.1.0`.
+
+### Added
+- **T3 Code and Orca cross-provider model routing:** `~/.config/sdd-mcp/model-roles.yaml` now accepts optional top-level `orchestrator` (`auto` | `t3-code` | `orca` | `none`) and per-role `t3Code` and `orca` route blocks (`planner`, `architect`, `reviewer`, `security-auditor`, `implementer`). When no orchestrator or consensus routes apply, rendered Skills gain zero extra bytes and all 40 existing v7.0.0 baseline hashes stay identical.
+- **Toggleable multi-agent spec consensus (`approvalConsensus`):** Configure `approvalConsensus.enabled` (`true` | `false`), `phases` (`requirements`, `design`, `tasks`), and 1–4 `t3Code` and/or `orca` reviewers. Disabling consensus suppresses consensus-note rendering while keeping saved reviewers validated and preserved. Auto-approval requires unanimous parent + reviewer approval AND explicit `.spec/sdd-config.json` `approval.mode: "delegated-reviewer"` with every reviewer listed in `approval.reviewers`; otherwise consensus is advisory only and escalates to the human. Test-case review stays strictly human-only.
+- **Guided `sdd-model-setup` Skill (`skills/sdd-model-setup/`):** Ships as the 12th Skill (manual-only, `<= 2,500` B `SKILL.md` plus colocated `REFERENCE.md`) to discover hosts and live T3 Code / Orca catalogs, apply presets or custom routes, toggle `approvalConsensus`, validate a private `0600` temp candidate before confirming/backing up (`0600` `.bak`), and run `setup-global`.
+- **Check-only CLI validation (`setup-global --check-model-roles`):** Validates the effective model roles configuration (default or `--model-roles <file>`) with zero subprocesses, zero network calls, and zero host writes.
+
+### Changed
+- **Hardened YAML model-role parsing:** `loadModelConfig` parses with `logLevel: 'silent'`, rejects non-string mapping keys, aliased duplicate keys (`&k model` + `*k`), alias-to-merge keys, credential-bearing option keys, reserved reviewer name `jev`, and oversized rendered orchestrator/consensus notes at preflight without truncation, while preserving legacy v7.0.0 selectors, `!local` tags, and `%YAML 1.1` / `!!merge` keys. Validation diagnostics format by Zod issue code and redact arbitrary dynamic keys and values to prevent secret leaks.
+
 ## [7.0.0] - 2026-12-27
 
 This release makes the package smaller and installs it once per user. The spec stays on schema version 5, and `.spec/` needs no migration.

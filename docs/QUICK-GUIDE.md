@@ -34,6 +34,7 @@ flowchart TD
     Q2 -- Review a change --> Review["/sdd-review"]
     Q2 -- Check security --> Sec["/sdd-security-check"]
     Q2 -- Commit or open a PR --> Commit["/sdd-commit"]
+    Q2 -- Configure role models --> ModelSetup["/sdd-model-setup"]
     Q1 -- Yes --> Q3{Small and clear?}
     Q3 -- Yes --> Simple["/simple-task"]
     Q3 -- "No: new feature or several parts" --> Formal["/sdd-requirements → /sdd-design → /sdd-tasks → /sdd-implement"]
@@ -52,6 +53,7 @@ flowchart TD
 | Describe this project for the agent (stack, layout, commands) | `/sdd-steering` |
 | Add a project rule for one area, such as an API or database layer | `/sdd-steering` |
 | Stop an agent from making the same mistake again | `/sdd-correct` |
+| Configure per-role models, T3 Code/Orca routing, or multi-agent spec consensus | `/sdd-model-setup` |
 
 ## Skills one by one
 
@@ -124,6 +126,13 @@ flowchart TD
 - **Use for:** an agent that makes the same mistake again.
 - **Example:** `/sdd-correct The agent keeps editing generated files under .claude/`
 - **What it does:** it logs the mistake in `.spec/corrections.md`. Then it adds the strongest fix it can: a type or engine check first, then a lint or CI check, then a test. It adds rule text only as the last step, and only with your approval.
+
+### `/sdd-model-setup`
+
+- **Use for:** configuring `~/.config/sdd-mcp/model-roles.yaml` for official harnesses, T3 Code, or Orca cross-provider routing, and toggling multi-agent spec consensus (`approvalConsensus`).
+- **Example:** `/sdd-model-setup`
+- **What it does:** it inspects installed hosts and live provider catalogs, offers presets or custom per-role routes, validates a temporary candidate with `setup-global --check-model-roles`, asks for explicit confirmation, backs up the existing file, and runs `setup-global`.
+- **You get:** a validated `model-roles.yaml` and updated user-level Skills across your hosts (12 Skills total).
 
 ### `/output-clarity-ladder`
 

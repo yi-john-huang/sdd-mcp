@@ -56,9 +56,9 @@ Domain ports live in `src/domain/ports.ts` and are implemented in infrastructure
 - Root `sdd-entry.js` and `mcp-server.js` are thin compatibility launchers for the compiled runtime.
 - `src/infrastructure/mcp/` owns the exact shared tool definitions, server lifecycle, and capability negotiation.
 - `src/adapters/cli/SDDToolAdapter.ts` binds the validated server workspace to disk-authoritative application services.
-- `src/cli/setup-global.ts` installs the runtime entry, Skills, and agents into the user-level directories of Claude Code, Codex, OMP, and Antigravity.
+- `src/cli/setup-global.ts` installs the runtime entry, 12 Skills (including `sdd-model-setup`), and 5 agents into the user-level directories of Claude Code, Codex, OMP, and Antigravity, and provides `--check-model-roles` validation with zero host writes or subprocesses.
 - `src/cli/clean-repo.ts` removes the files of 3.x to 6.x repository installs. It is a dry run by default and never touches `.spec/`.
-- `src/cli/install-target.ts` owns the four host targets, role/model routes, and Skill-to-role mapping. `src/cli/model-role-config.ts` validates `--model-roles` and `~/.config/sdd-mcp/model-roles.yaml`.
+- `src/cli/install-target.ts` owns the four host targets, role/model routes, and Skill-to-role mapping. `src/cli/model-role-config.ts` validates `--model-roles` and `~/.config/sdd-mcp/model-roles.yaml` (including T3 Code / Orca routes and toggleable `approvalConsensus`), and `src/cli/tool-support/orchestrator-notes.ts` renders bounded conditional orchestrator and consensus notes.
 - `src/cli/tool-support/` contains the Skill, agent, and runtime entry renderers; `src/cli/utils/` contains managed ownership and manifest parsing.
 - `src/application/services/ContextCompactionService.ts` handles phase-aware bounded context, SHA-256 fingerprints, ETags, and canonical handoff repair.
 - `src/application/services/WorkflowEngineService.ts` treats `.spec/specs/*/spec.json` as workflow authority across server restarts.
@@ -99,7 +99,7 @@ npm start
 - Published package name: `sdd-mcp-server`
 - Current version: `7.0.0`
 - Binary: `sdd-mcp-server` -> `sdd-entry.js`. It starts the server, or runs `setup-global`, `clean-repo`, or `context-report`.
-- Published component directories: `skills` (11 Skills) and `agents` (5 agents).
+- Published component directories: `skills` (12 Skills) and `agents` (5 agents).
 
 ### Docker
 The Docker build is multi-stage:

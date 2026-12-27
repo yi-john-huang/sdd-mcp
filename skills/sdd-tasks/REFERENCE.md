@@ -33,7 +33,7 @@ Every requirement and design component is covered; dependencies form an acyclic 
 Use this only when `.spec/sdd-config.json` sets `approval.mode` to `delegated-reviewer`. Otherwise ask the human.
 
 - A reviewer listed in `approval.reviewers` (default `agy`) may answer the approval question instead of the human. The authoring agent is never the reviewer.
-- The reviewer reads the exact submitted artifact and writes `review/<reviewer>-tasks-r<revision>.json` in the feature directory with `reviewer`, `phase`, `revision`, `artifact_sha256`, and `verdict` (`approve` or `reject`).
+- The reviewer reads the exact submitted artifact and writes `review/<reviewer>-tasks-r<revision>.json` in the feature directory with `reviewer`, `phase`, `revision`, `artifact_sha256`, and `verdict` (`approve` or `reject`). Under T3 Code or Orca consensus review, each independent reviewer returns its 6-key JSON verdict and the parent persists every reviewer's bound sidecar verbatim without altering the verdict; never fall back to inline self-review.
 - Only an `approve` verdict for the current revision and hash permits the internal approval call, with `approvedBy` and `reviewSidecar`. The runtime refuses any mismatch.
 - A `reject` verdict is not approval. Report the findings, revise, and resubmit.
 - The test-case checkpoint stays human. A delegated reviewer never records it.
