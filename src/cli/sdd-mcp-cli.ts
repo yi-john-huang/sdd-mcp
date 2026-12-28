@@ -24,8 +24,9 @@ Commands:
 
 setup-global options:
   --target <target>     claude-code, codex, omp, or antigravity (default: all four)
-  --model-roles <file>  Role model/effort overrides
+  --model-roles <file>  Role model/effort and orchestrator overrides
                         (default: ~/.config/sdd-mcp/model-roles.yaml when it exists)
+  --check-model-roles   Validate the resolved model-roles file without writing host files
 
 clean-repo options:
   --dry-run             Show the planned changes only (default)

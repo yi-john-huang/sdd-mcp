@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { getTargetPolicy, type InstallTarget } from '../../../cli/install-target';
+import { getTargetPolicy, ROLE_MODEL_ROUTES, type InstallTarget } from '../../../cli/install-target';
 import { TargetInstallSession } from '../../../cli/tool-support/target-installer';
 import { PreservingWriter } from '../../../cli/utils/preserving-writer';
 import { SkillManager } from '../../../skills/SkillManager';
@@ -150,5 +150,27 @@ describe('TargetInstallSession', () => {
       expect(fs.existsSync(reference)).toBe(false);
       expect(fs.readFileSync(path.join(root, skill), 'utf8')).toBe('my edit');
     });
+  });
+
+  it('passes orchestratorConfig through copySkills and copySkillTree into rendered SKILL.md files', async () => {
+    const session = filesOnly('codex');
+    await session.copySkills(skills, 'skills', {
+      ...ROLE_MODEL_ROUTES,
+      architect: {
+        ...ROLE_MODEL_ROUTES.architect,
+        t3Code: { providerInstanceId: 'claudeAgent', model: 'claude-fable-5-2', dispatch: 'delegate', isolation: 'shared' },
+      },
+    }, {
+      orchestrator: 'auto',
+      approvalConsensus: {
+        enabled: true,
+        phases: ['design'],
+        t3Code: [{ name: 'fable-5-2', providerInstanceId: 'claudeAgent', model: 'claude-fable-5-2' }],
+      },
+    });
+    expect((await session.complete()).failed).toEqual([]);
+    const rendered = fs.readFileSync(path.join(root, 'skills/sdd-design/SKILL.md'), 'utf8');
+    expect(rendered).toContain('T3 Code (active overrides local');
+    expect(rendered).toContain('Consensus (T3 Code active; else ignore):');
   });
 });

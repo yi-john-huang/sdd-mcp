@@ -12,7 +12,12 @@ import {
   type TargetInstallReport,
   type InstallTarget,
 } from './install-target.js';
-import { loadModelRoutes, type ModelRoutes } from './model-role-config.js';
+import {
+  loadModelConfig,
+  type LoadedModelConfig,
+  type ModelRoutes,
+  type OrchestratorConfig,
+} from './model-role-config.js';
 import { PreservingWriter, validateChildName, validateDestinationPath } from './utils/preserving-writer.js';
 import { resolvePackageComponentPath } from './utils/find-package-root.js';
 import { AgentManager } from '../agents/AgentManager.js';
@@ -33,12 +38,26 @@ export interface GlobalSetupOptions {
   target?: InstallTarget;
   /** YAML role override file; `~` expands to home and a relative path resolves from cwd. */
   modelRolesPath?: string;
+  /** Validate model-roles configuration without writing any host files or spawning subprocesses. */
+  checkModelRoles?: boolean;
 }
 
 export interface GlobalSetupDependencies {
   env: NodeJS.ProcessEnv;
   homedir(): string;
   runOmpConfigPath(): Promise<string>;
+  onWarning?(warning: string): void;
+}
+
+export interface ModelRolesCheckResult {
+  valid: true;
+  source: string;
+  orchestrator: string;
+  configuredRoles: string[];
+  consensusEnabled: boolean;
+  consensusPhases: string[];
+  consensusReviewers: string[];
+  warnings: readonly string[];
 }
 
 export interface GlobalTargetLocations {
@@ -72,6 +91,7 @@ interface PackagedAssets {
   skills: SkillDescriptor[];
   agents: SourceAgent[];
   modelRoutes: ModelRoutes;
+  orchestratorConfig: OrchestratorConfig;
 }
 
 type SetupComponent = 'runtime' | 'skills' | 'agents';
@@ -95,8 +115,14 @@ export class GlobalSetupCLI {
 
   parseArgs(args: string[]): GlobalSetupOptions {
     const values = new Map<string, string>();
-    for (let index = 0; index < args.length; index += 2) {
+    let checkModelRoles = false;
+    for (let index = 0; index < args.length; index += 1) {
       const flag = args[index];
+      if (flag === '--check-model-roles') {
+        if (checkModelRoles) throw new CliUsageError('--check-model-roles may be specified only once');
+        checkModelRoles = true;
+        continue;
+      }
       if (flag !== '--target' && flag !== '--model-roles') {
         throw new CliUsageError(`Unknown setup-global argument: ${flag}`);
       }
@@ -104,6 +130,7 @@ export class GlobalSetupCLI {
       if (!value || value.startsWith('--')) throw new CliUsageError(`${flag} requires a value`);
       if (values.has(flag)) throw new CliUsageError(`${flag} may be specified only once`);
       values.set(flag, value);
+      index += 1;
     }
 
     const options: GlobalSetupOptions = {};
@@ -118,28 +145,67 @@ export class GlobalSetupCLI {
     }
     const modelRolesPath = values.get('--model-roles');
     if (modelRolesPath !== undefined) options.modelRolesPath = modelRolesPath;
+    if (checkModelRoles) options.checkModelRoles = true;
     return options;
   }
 
+  resolveModelConfig(modelRolesPath: string | undefined): { source: string; config: LoadedModelConfig } {
+    const configuredHome = this.dependencies.homedir();
+    const home = resolveRootPath(configuredHome, configuredHome, 'home directory');
+    if (modelRolesPath !== undefined) {
+      const resolved = path.resolve(expandHome(modelRolesPath, home));
+      return { source: resolved, config: loadModelConfig(resolved) };
+    }
+    const defaultFile = path.join(home, '.config', 'sdd-mcp', 'model-roles.yaml');
+    // lstat, not exists: a dangling symlink is a broken configuration, not an absent one.
+    if (fs.lstatSync(defaultFile, { throwIfNoEntry: false })) {
+      return { source: defaultFile, config: loadModelConfig(defaultFile) };
+    }
+    return {
+      source: 'defaults',
+      config: { routes: ROLE_MODEL_ROUTES, orchestratorConfig: { orchestrator: 'auto' }, warnings: [] },
+    };
+  }
+
+  checkModelRoles(options: GlobalSetupOptions): ModelRolesCheckResult {
+    const { source, config } = this.resolveModelConfig(options.modelRolesPath);
+    const configuredRoles = Object.entries(config.routes)
+      .filter(([, route]) => route.t3Code !== undefined || route.orca !== undefined)
+      .map(([role]) => role);
+    const consensus = config.orchestratorConfig.approvalConsensus;
+    const consensusReviewers = consensus
+      ? [...new Set([...(consensus.t3Code ?? []), ...(consensus.orca ?? [])].map(reviewer => reviewer.name))]
+      : [];
+    return {
+      valid: true,
+      source,
+      orchestrator: config.orchestratorConfig.orchestrator,
+      configuredRoles,
+      consensusEnabled: Boolean(consensus?.enabled),
+      consensusPhases: consensus ? [...consensus.phases] : [],
+      consensusReviewers,
+      warnings: config.warnings,
+    };
+  }
+
   async run(options: GlobalSetupOptions): Promise<GlobalTargetReport[]> {
+    if (options.checkModelRoles) {
+      throw new CliUsageError('--check-model-roles cannot be passed to run(); call checkModelRoles() instead.');
+    }
     // Resolve routes and packaged assets first so bad input fails before any host is touched.
-    const modelRoutes = this.resolveModelRoutes(options.modelRolesPath);
-    const assets: PackagedAssets = { modelRoutes, skills: await loadPackagedSkills(), agents: await loadPackagedAgents() };
+    const { config } = this.resolveModelConfig(options.modelRolesPath);
+    for (const warning of config.warnings) this.dependencies.onWarning?.(warning);
+    const assets: PackagedAssets = {
+      modelRoutes: config.routes,
+      orchestratorConfig: config.orchestratorConfig,
+      skills: await loadPackagedSkills(),
+      agents: await loadPackagedAgents(),
+    };
     const reports: GlobalTargetReport[] = [];
     for (const target of options.target ? [options.target] : INSTALL_TARGETS) {
       reports.push(await this.installTarget(target, assets));
     }
     return reports;
-  }
-
-  /** An explicit file wins, then the user-level default file, then the built-in routes. */
-  private resolveModelRoutes(modelRolesPath: string | undefined): ModelRoutes {
-    const configuredHome = this.dependencies.homedir();
-    const home = resolveRootPath(configuredHome, configuredHome, 'home directory');
-    if (modelRolesPath !== undefined) return loadModelRoutes(path.resolve(expandHome(modelRolesPath, home)));
-    const defaultFile = path.join(home, '.config', 'sdd-mcp', 'model-roles.yaml');
-    // lstat, not exists: a dangling symlink is a broken configuration, not an absent one.
-    return fs.lstatSync(defaultFile, { throwIfNoEntry: false }) ? loadModelRoutes(defaultFile) : ROLE_MODEL_ROUTES;
   }
 
   private async installTarget(target: InstallTarget, assets: PackagedAssets): Promise<GlobalTargetReport> {
@@ -338,10 +404,27 @@ export class GlobalSetupCLI {
   }
 }
 
+function printModelRolesCheck(result: ModelRolesCheckResult): void {
+  console.log(`Model roles valid (${result.source}); orchestrator: ${result.orchestrator}`);
+  if (result.configuredRoles.length) console.log(`Orchestrator roles: ${result.configuredRoles.join(', ')}`);
+  if (result.consensusEnabled) {
+    console.log(`Approval consensus: enabled (${result.consensusPhases.join(', ')}; reviewers: ${result.consensusReviewers.join(', ')})`);
+  } else if (result.consensusReviewers.length) {
+    console.log(`Approval consensus: disabled (saved reviewers: ${result.consensusReviewers.join(', ')})`);
+  }
+  for (const warning of result.warnings) console.log(`Notice: ${warning}`);
+}
+
 export async function mainGlobalSetup(args = process.argv.slice(3)): Promise<void> {
   try {
-    const cli = new GlobalSetupCLI();
-    const reports = await cli.run(cli.parseArgs(args));
+    const cli = new GlobalSetupCLI({ onWarning: warning => console.log(`Notice: ${warning}`) });
+    const options = cli.parseArgs(args);
+    if (options.checkModelRoles) {
+      printModelRolesCheck(cli.checkModelRoles(options));
+      process.exitCode = 0;
+      return;
+    }
+    const reports = await cli.run(options);
     for (const report of reports) {
       console.log(`\n${report.target}`);
       for (const warning of report.warnings) console.log(`Notice: ${warning}`);
@@ -407,7 +490,7 @@ async function installManagedFiles(
 }
 
 async function writeSkills(session: TargetInstallSession, locations: GlobalTargetLocations, assets: PackagedAssets): Promise<void> {
-  await session.copySkills({ listSkills: async () => assets.skills }, locations.skillsDirectory, assets.modelRoutes);
+  await session.copySkills({ listSkills: async () => assets.skills }, locations.skillsDirectory, assets.modelRoutes, assets.orchestratorConfig);
   if (locations.skillRoutingExtension) {
     await session.write(
       'skills', 'sdd-skill-routing', session.resolve(locations.skillRoutingExtension), renderOmpSkillRouting(assets.modelRoutes),

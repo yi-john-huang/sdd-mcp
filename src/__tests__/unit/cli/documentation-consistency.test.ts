@@ -209,7 +209,7 @@ describe('documented v7 user-level setup', () => {
     const skills = fs.readdirSync(path.resolve(process.cwd(), 'skills'));
     const agents = fs.readdirSync(path.resolve(process.cwd(), 'agents')).map((name) => name.replace(/\.md$/, ''));
     const { dependencies } = JSON.parse(read('package.json')) as { dependencies: Record<string, string> };
-    expect([skills.length, agents.length, Object.keys(dependencies).length]).toEqual([11, 5, 11]);
+    expect([skills.length, agents.length, Object.keys(dependencies).length]).toEqual([12, 5, 11]);
     for (const file of ['README.md', 'AGENTS.md', 'DEPLOYMENT.md', 'docs/INSTALL-GUIDE.md', 'docs/WORKFLOW.md', '.spec/steering/product.md']) {
       expect(read(file)).toMatch(new RegExp(`\\b${skills.length} Skills\\b`));
       expect(read(file)).toMatch(new RegExp(`\\b${agents.length} agents\\b`));
@@ -428,5 +428,54 @@ describe('documented JEV advisory feature', () => {
     expect(guide).not.toMatch(/\b(?:user|you)\s+(?:must|should|can|then)?\s*call\s+`?sdd-(?:init|status|approve|context-load|review-test-cases|spec-impl)/i);
     expect(read('README.md')).toContain('(docs/QUICK-GUIDE.md)');
     expect(read('docs/WORKFLOW.md')).toContain('(QUICK-GUIDE.md)');
+  });
+
+  it('documents T3 Code / Orca routing, approvalConsensus, sdd-model-setup, and --check-model-roles across guides and steering', () => {
+    const tenDocs = [
+      'README.md',
+      'AGENTS.md',
+      'DEPLOYMENT.md',
+      'ARCHITECTURE.md',
+      'docs/INSTALL-GUIDE.md',
+      'docs/WORKFLOW.md',
+      'docs/QUICK-GUIDE.md',
+      '.spec/steering/product.md',
+      '.spec/steering/tech.md',
+      '.spec/steering/structure.md',
+    ];
+    for (const file of tenDocs) {
+      const content = read(file);
+      expect({ file, count: /\b12 Skills\b/.test(content) }).toEqual({ file, count: true });
+      expect({ file, setup: /sdd-model-setup/.test(content) }).toEqual({ file, setup: true });
+      expect({ file, check: /--check-model-roles/.test(content) }).toEqual({ file, check: true });
+      expect({ file, consensus: /approvalConsensus/.test(content) }).toEqual({ file, consensus: true });
+      expect({ file, orchestrators: /T3 Code/.test(content) && /Orca/.test(content) }).toEqual({ file, orchestrators: true });
+    }
+
+    const routing = read('docs/MODEL-ROUTING.md');
+    for (const term of [
+      'orchestrator',
+      't3Code',
+      'orca',
+      'approvalConsensus',
+      'enabled',
+      'approval.reviewers',
+      'sdd-model-setup',
+      '--check-model-roles',
+      'ORCA_CLI_COMMAND',
+      'orchestrator_capabilities',
+      'agy',
+      'jev',
+    ]) {
+      expect(routing).toContain(term);
+    }
+
+    // Historical v7.0.0 report preserves 11 Skills untouched.
+    expect(read('docs/OPTIMIZATION-v7.md')).toContain('11 Skills');
+
+    const unreleased = read('CHANGELOG.md').split('## [7.0.0]')[0]!;
+    for (const term of ['7.1.0', 't3Code', 'orca', 'approvalConsensus', 'sdd-model-setup', '--check-model-roles', 'aliased duplicate keys']) {
+      expect(unreleased).toContain(term);
+    }
   });
 });

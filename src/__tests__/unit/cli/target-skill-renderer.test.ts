@@ -64,7 +64,7 @@ describe('model-invocable output-clarity-ladder rendering', () => {
     expect(renderOmpSkillRouting()).not.toContain('output-clarity-ladder');
   });
 
-  it('renders the 10 workflow skills byte-identically to the recorded baseline', () => {
+  it('renders the 11 manual workflow skills byte-identically to the recorded baseline (preserving all 40 existing hashes)', () => {
     const baseline: Record<string, string> = JSON.parse(
       fs.readFileSync(path.join(__dirname, 'fixtures', 'workflow-skill-render-baseline.json'), 'utf8'),
     );
@@ -76,7 +76,167 @@ describe('model-invocable output-clarity-ladder rendering', () => {
       for (const target of ['claude-code', 'omp', 'codex'] as const) actual[`${name}:${target}`] = hash(renderTargetSkill(target, name, src));
       actual[`${name}:codex-policy`] = hash(renderCodexSkillPolicy(name));
     }
-    expect(Object.keys(actual)).toHaveLength(40);
+    expect(Object.keys(actual)).toHaveLength(44);
     expect(actual).toEqual(baseline);
+  });
+});
+
+describe('orchestrator and consensus rendering in renderTargetSkill', () => {
+  const t3Route = {
+    providerInstanceId: 'claudeAgent',
+    model: 'claude-fable-5-2',
+    options: { effort: 'high' },
+    dispatch: 'ask-once' as const,
+    isolation: 'shared' as const,
+  };
+  const orcaRoute = {
+    agent: 'codex',
+    model: 'gpt-6.3-astra',
+    effort: 'xhigh',
+    dispatch: 'delegate' as const,
+    isolation: 'shared' as const,
+  };
+  const consensusT3 = [
+    { name: 'fable-5-2', providerInstanceId: 'claudeAgent', model: 'claude-fable-5-2', options: { effort: 'high' } },
+  ];
+  const consensusOrca = [
+    { name: 'astra-6-3', agent: 'codex', model: 'gpt-6.3-astra', effort: 'xhigh' },
+  ];
+
+  it('adds zero orchestrator bytes for official-only overrides, orchestrator: none, and disabled consensus-only config', () => {
+    const officialOverride = {
+      ...ROLE_MODEL_ROUTES,
+      architect: { ...ROLE_MODEL_ROUTES.architect, claudeCode: { model: 'claude-opus-5-6', effort: 'max' } },
+    };
+    const baseDesign = renderTargetSkill('claude-code', 'sdd-design', skillSource('sdd-design'), officialOverride);
+    const withNone = renderTargetSkill('claude-code', 'sdd-design', skillSource('sdd-design'), {
+      ...officialOverride,
+      architect: { ...officialOverride.architect, t3Code: t3Route, orca: orcaRoute },
+    }, { orchestrator: 'none', approvalConsensus: { enabled: true, phases: ['design'], t3Code: consensusT3 } });
+    const withDisabledConsensusOnly = renderTargetSkill('claude-code', 'sdd-design', skillSource('sdd-design'), officialOverride, {
+      orchestrator: 'auto',
+      approvalConsensus: { enabled: false, phases: ['design'], t3Code: consensusT3 },
+    });
+    expect(withNone).toBe(baseDesign);
+    expect(withDisabledConsensusOnly).toBe(baseDesign);
+  });
+
+  it('appends notes in deterministic order with exact newline separators and honors orchestrator filter matrix', () => {
+    const routes = {
+      ...ROLE_MODEL_ROUTES,
+      architect: { ...ROLE_MODEL_ROUTES.architect, t3Code: t3Route, orca: orcaRoute },
+    };
+    const consensus = { enabled: true, phases: ['design'] as const, t3Code: consensusT3, orca: consensusOrca };
+
+    const autoRendered = renderTargetSkill('claude-code', 'sdd-design', skillSource('sdd-design'), routes, {
+      orchestrator: 'auto',
+      approvalConsensus: consensus,
+    });
+    const t3Idx = autoRendered.indexOf('\nT3 Code (active overrides local');
+    const orcaIdx = autoRendered.indexOf('\nOrca (overrides local; T3 wins');
+    const consT3Idx = autoRendered.indexOf('\nConsensus (T3 Code active; else ignore):');
+    const consOrcaIdx = autoRendered.indexOf('\nConsensus (Orca active; T3 wins; else ignore):');
+    expect(t3Idx).toBeGreaterThan(0);
+    expect(orcaIdx).toBeGreaterThan(t3Idx);
+    expect(consT3Idx).toBeGreaterThan(orcaIdx);
+    expect(consOrcaIdx).toBeGreaterThan(consT3Idx);
+    expect(autoRendered.endsWith('\n')).toBe(true);
+    expect(autoRendered.endsWith('\n\n')).toBe(false);
+
+    const t3Only = renderTargetSkill('codex', 'sdd-design', skillSource('sdd-design'), routes, {
+      orchestrator: 't3-code',
+      approvalConsensus: consensus,
+    });
+    expect(t3Only).toContain('T3 Code (active overrides local');
+    expect(t3Only).toContain('Consensus (T3 Code active');
+    expect(t3Only).not.toContain('Orca (');
+
+    const orcaOnly = renderTargetSkill('codex', 'sdd-design', skillSource('sdd-design'), routes, {
+      orchestrator: 'orca',
+      approvalConsensus: consensus,
+    });
+    expect(orcaOnly).toContain('Orca (overrides local; probe fail=ignore):');
+    expect(orcaOnly).toContain('Consensus (Orca active; else ignore):');
+    expect(orcaOnly).not.toContain('T3 Code (');
+    expect(orcaOnly).not.toContain('T3 wins');
+  });
+
+  it('keeps role notes when approvalConsensus.enabled is false, handles phase subset and consensus-only, and keeps unmapped/non-phase Skills clean', () => {
+    const routes = {
+      ...ROLE_MODEL_ROUTES,
+      architect: { ...ROLE_MODEL_ROUTES.architect, t3Code: t3Route },
+      reviewer: { ...ROLE_MODEL_ROUTES.reviewer, t3Code: t3Route },
+    };
+    const mixedDisabled = renderTargetSkill('codex', 'sdd-design', skillSource('sdd-design'), routes, {
+      orchestrator: 'auto',
+      approvalConsensus: { enabled: false, phases: ['design'], t3Code: consensusT3 },
+    });
+    expect(mixedDisabled).toContain('T3 Code (active overrides local');
+    expect(mixedDisabled).not.toContain('Consensus (');
+
+    const subsetMiss = renderTargetSkill('codex', 'sdd-design', skillSource('sdd-design'), ROLE_MODEL_ROUTES, {
+      orchestrator: 'auto',
+      approvalConsensus: { enabled: true, phases: ['requirements'], t3Code: consensusT3 },
+    });
+    expect(subsetMiss).not.toContain('Consensus (');
+
+    const consensusOnly = renderTargetSkill('codex', 'sdd-requirements', skillSource('sdd-requirements'), ROLE_MODEL_ROUTES, {
+      orchestrator: 'auto',
+      approvalConsensus: { enabled: true, phases: ['requirements'], t3Code: consensusT3 },
+    });
+    expect(consensusOnly).not.toContain('T3 Code (active');
+    expect(consensusOnly).toContain('Consensus (T3 Code active');
+
+    for (const unmapped of ['sdd-commit', 'sdd-correct', 'output-clarity-ladder']) {
+      const base = renderTargetSkill('codex', unmapped, skillSource(unmapped), ROLE_MODEL_ROUTES);
+      const rendered = renderTargetSkill('codex', unmapped, skillSource(unmapped), routes, {
+        orchestrator: 'auto',
+        approvalConsensus: { enabled: true, phases: ['requirements', 'design', 'tasks'], t3Code: consensusT3 },
+      });
+      expect(rendered).toBe(base);
+    }
+
+    const reviewWithConsensus = renderTargetSkill('codex', 'sdd-review', skillSource('sdd-review'), routes, {
+      orchestrator: 'auto',
+      approvalConsensus: { enabled: true, phases: ['requirements', 'design', 'tasks'], t3Code: consensusT3 },
+    });
+    expect(reviewWithConsensus).toContain('T3 Code (active');
+    expect(reviewWithConsensus).not.toContain('Consensus (');
+  });
+
+  it('keeps Codex and Antigravity byte-identical under orchestrator configs and enforces max-valid byte caps and sdd-implement verified guard', () => {
+    const max64 = 'a'.repeat(64);
+    const maxOpts = Object.fromEntries([1, 2, 3, 4].map(i => [`opt${i}${'_'.repeat(28)}`, 'v'.repeat(32)]));
+    const routes = {
+      ...ROLE_MODEL_ROUTES,
+      implementer: {
+        ...ROLE_MODEL_ROUTES.implementer,
+        t3Code: { providerInstanceId: max64, driverKind: max64, model: max64, options: maxOpts, dispatch: 'inline' as const, isolation: 'worktree' as const },
+        orca: { agent: max64, model: max64, effort: 'a'.repeat(16), dispatch: 'inline' as const, isolation: 'worktree' as const },
+      },
+    };
+    const max4Orca = [1, 2, 3, 4].map(i => ({ name: `${'r'.repeat(39)}${i}`, agent: max64, model: max64, effort: 'a'.repeat(16) }));
+    const cfg = {
+      orchestrator: 'auto' as const,
+      approvalConsensus: { enabled: true, phases: ['tasks'] as const, orca: max4Orca },
+    };
+
+    const implSrc = fs.readFileSync(path.resolve('skills', 'sdd-implement', 'SKILL.md'), 'utf8');
+    const codexImpl = renderTargetSkill('codex', 'sdd-implement', implSrc, routes, cfg);
+    const agyImpl = renderTargetSkill('antigravity', 'sdd-implement', implSrc, routes, cfg);
+    expect(agyImpl).toBe(codexImpl);
+    expect(codexImpl).toContain('verified evidence(status): parent serial');
+    const implLines = codexImpl.trimEnd().split('\n');
+    const t3Line = implLines.find(line => line.startsWith('T3 Code (')) ?? '';
+    const orcaLine = implLines.find(line => line.startsWith('Orca (')) ?? '';
+    expect(Buffer.byteLength(t3Line, 'utf8')).toBeLessThanOrEqual(1_280);
+    expect(Buffer.byteLength(orcaLine, 'utf8')).toBeLessThanOrEqual(1_280);
+
+    const tasksSrc = fs.readFileSync(path.resolve('skills', 'sdd-tasks', 'SKILL.md'), 'utf8');
+    const codexTasks = renderTargetSkill('codex', 'sdd-tasks', tasksSrc, routes, cfg);
+    const agyTasks = renderTargetSkill('antigravity', 'sdd-tasks', tasksSrc, routes, cfg);
+    expect(agyTasks).toBe(codexTasks);
+    const consensusLine = codexTasks.trimEnd().split('\n').find(line => line.startsWith('Consensus (')) ?? '';
+    expect(Buffer.byteLength(consensusLine, 'utf8')).toBeLessThanOrEqual(1_600);
   });
 });
