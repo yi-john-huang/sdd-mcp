@@ -6,17 +6,19 @@ The server speaks MCP over **stdio**. The host starts one process per session an
 
 ## Set up the hosts
 
-Most users need only this step. It installs the runtime entry, 11 Skills, and 5 agents for Claude Code, Codex, OMP, and Antigravity CLI:
+Most users need only this step. It installs the runtime entry, 12 Skills, and 5 agents for Claude Code, Codex, OMP, and Antigravity CLI:
 
 ```bash
 npx -y sdd-mcp-server@latest setup-global
 
-# Optional: one host, and custom role models
+# Optional: one host, custom role models, or check-only validation
 npx -y sdd-mcp-server@latest setup-global --target codex --model-roles ./models.yaml
+npx -y sdd-mcp-server@latest setup-global --check-model-roles
 ```
 
 - Setup writes only user-level files. No repository needs its own install.
-- Without `--model-roles`, setup reads `~/.config/sdd-mcp/model-roles.yaml` when that file exists.
+- Without `--model-roles`, setup reads `~/.config/sdd-mcp/model-roles.yaml` when that file exists. Use `/sdd-model-setup` for guided setup of official harnesses, T3 Code / Orca cross-provider routes, and toggleable `approvalConsensus`.
+- `--check-model-roles` validates the effective YAML without spawning host tools or touching any host files.
 - Reload the host, then accept its trust prompt.
 - For a repository with files from a 3.x to 6.x install, run `npx -y sdd-mcp-server@latest clean-repo`, review the report, then add `--apply`.
 

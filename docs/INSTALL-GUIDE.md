@@ -30,7 +30,8 @@ npx -y sdd-mcp-server@latest setup-global --target antigravity
 | Option | Meaning |
 |---|---|
 | `--target <host>` | Set up one host: `claude-code`, `codex`, `omp`, or `antigravity`. Without it, setup processes all four in that order. |
-| `--model-roles <file>` | Use this YAML file for role models and efforts. See [Configure model routes](#configure-model-routes). |
+| `--model-roles <file>` | Use this YAML file for role models, efforts, T3 Code / Orca routes, and `approvalConsensus`. See [Configure model routes](#configure-model-routes). |
+| `--check-model-roles` | Validate the effective model roles file without spawning host tools or touching any host files. |
 
 Then do these steps:
 
@@ -45,7 +46,7 @@ The wrapper `./bootstrap.sh` in a source checkout does the same. It runs `npx -y
 Setup installs four things for each host:
 
 - One pinned runtime entry, `npx -y sdd-mcp-server@<version>`, with the exact version of the package that ran setup.
-- 11 Skills with their references. Ten workflow Skills are manual-only. `output-clarity-ladder` is the only Skill that the model may invoke.
+- 12 Skills with their references. Eleven workflow Skills are manual-only. `output-clarity-ladder` is the only Skill that the model may invoke.
 - 5 agents: `planner`, `architect`, `reviewer`, `security-auditor`, and `implementer`.
 - For OMP only: the extension `sdd-skill-routing.js`, which selects the model for each invoked Skill.
 
@@ -161,7 +162,9 @@ modelRoles:
 | Claude efforts | `low`, `medium`, `high`, `xhigh`, `max` |
 | Unknown roles, duplicate keys, invalid selectors | Setup fails before it touches any host |
 | Roles and hosts that you omit | Use the package default |
-| Antigravity | Not changed. Its agent files accept only `inherit`, `flash`, or `pro`, so the agents use `model: inherit`. |
+| Antigravity | Native agents keep `model: inherit`. T3 Code / Orca routes and `approvalConsensus` render conditional notes on every host, including Antigravity. |
+
+Run `/sdd-model-setup` (`$sdd-model-setup` in Codex, `/skill:sdd-model-setup` in OMP) for guided configuration of official harnesses, T3 Code / Orca cross-provider routes, and the toggleable `approvalConsensus` feature, validated with `setup-global --check-model-roles` before replacing your live file. See [Model Routing](MODEL-ROUTING.md) for the full `t3Code`, `orca`, and `approvalConsensus` schema and runtime precedence.
 
 The overrides reach the Claude Code Skills and agents, the Codex agents, and the OMP agents and routing extension. They never change generic host subagents or the interactive parent session. OMP host roles such as `default`, `smol`, and `task` belong to OMP settings.
 
@@ -291,9 +294,9 @@ Use an absolute npm **file spec**. Native npm 11.12.1 tries to execute a bare ar
 ```bash
 npm run build
 npm pack --pack-destination /absolute/temp
-SDD_MCP_PACKAGE=file:/absolute/temp/sdd-mcp-server-7.0.0.tgz ./bootstrap.sh
+SDD_MCP_PACKAGE=file:/absolute/temp/sdd-mcp-server-7.1.0.tgz ./bootstrap.sh
 # Without the wrapper:
-npx -y file:/absolute/temp/sdd-mcp-server-7.0.0.tgz setup-global
+npx -y file:/absolute/temp/sdd-mcp-server-7.1.0.tgz setup-global
 ```
 
 Isolate the test from your real user state:

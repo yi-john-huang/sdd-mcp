@@ -9,13 +9,14 @@ This repository develops `sdd-mcp-server`, a spec-driven workflow for Claude Cod
 - Small fixes and test-only changes: invoke `/skill:simple-task`.
 - Project steering and custom steering files: invoke `/skill:sdd-steering`.
 - Repeated agent failures: invoke `/skill:sdd-correct` to fix them at the strongest tier (structure, lint or CI, test, then rule text).
+- Model routing and multi-agent consensus setup: invoke `/skill:sdd-model-setup`, or validate `~/.config/sdd-mcp/model-roles.yaml` with `npx -y sdd-mcp-server@latest setup-global --check-model-roles`.
 - Formal work: invoke `/skill:sdd-requirements <feature-name>`, then `/skill:sdd-design`, `/skill:sdd-tasks`, and `/skill:sdd-implement` after each explicit approval.
 - Never cross an unapproved phase. When configured, test-case review is a separate explicit decision before tasks approval.
 - Skills automatically restore durable status and approved compact context. Do not ask users to operate MCP tools or paste workflow JSON.
 
 ## Repository layout
 
-- Canonical components: `skills/` (11 Skills) and `agents/` (5 agents: planner, architect, reviewer, security-auditor, implementer).
+- Canonical components: `skills/` (12 Skills) and `agents/` (5 agents: planner, architect, reviewer, security-auditor, implementer).
 - Implementation: `src/`; focused tests: `src/__tests__/`.
 - Specifications and project steering: `.spec/specs/` and `.spec/steering/`.
 - `setup-global` renders the components into user-level host directories, not into this repository. Do not hand-edit the rendered files; change the source and run setup again.
@@ -24,7 +25,7 @@ This repository develops `sdd-mcp-server`, a spec-driven workflow for Claude Cod
 
 In OMP, the `sdd-skill-routing.js` extension runs planning, architecture, review, and security Skills inline on Sol/xhigh, and implementation Skills on Luna/medium. It then restores the parent route. To use another route, for example Sol/medium, set it in `~/.config/sdd-mcp/model-roles.yaml` and run `setup-global` again. The installed OMP advisors are explicit opt-in.
 
-Claude uses current-turn Opus/Sonnet routing. Codex may use one configured Sol/xhigh custom agent for review and security, after the user chooses once per session.
+Claude uses current-turn Opus/Sonnet routing. Codex may use one configured Sol/xhigh custom agent for review and security, after the user chooses once per session. T3 Code and Orca sessions can additionally use optional `t3Code`/`orca` role routes and toggleable `approvalConsensus` from `~/.config/sdd-mcp/model-roles.yaml` (preserving `verified` serial parent implementation and explicit `.spec/sdd-config.json` approval governance).
 
 Review, security, and independent implementation slices ask once per session (inline or SDD agent). They ask only when agents are installed. Every skill reports agents started, parallelism, configured model/effort, and fallbacks. Parallel slices need one git worktree per slice; while evidence mode is verified, implementation slices run serially.
 

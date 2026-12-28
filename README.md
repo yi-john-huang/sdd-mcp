@@ -112,7 +112,7 @@ Setup needs Node.js 18 or newer and npm (`npx`). It needs neither `sudo` nor a g
 - OMP uses the directory that `omp config path` prints. Each named profile needs its own setup.
 - OMP also gets `extensions/sdd-skill-routing.js`, which selects the model for each invoked Skill.
 
-Setup installs 11 Skills and 5 agents (`planner`, `architect`, `reviewer`, `security-auditor`, `implementer`) for each host. It changes no permission file, writes nothing into a repository, and creates no `CLAUDE.md` or `AGENTS.md`. The Skills and agents belong to the local machine. Claude cloud and Cowork sessions do not read them.
+Setup installs 12 Skills and 5 agents (`planner`, `architect`, `reviewer`, `security-auditor`, `implementer`) for each host. It changes no permission file, writes nothing into a repository, and creates no `CLAUDE.md` or `AGENTS.md`. The Skills and agents belong to the local machine. Claude cloud and Cowork sessions do not read them.
 
 Run setup again to upgrade. It updates the files that it owns, keeps the files that you changed, and reports those as conflicts.
 
@@ -149,11 +149,14 @@ modelRoles:
 ```bash
 npx -y sdd-mcp-server@latest setup-global                             # uses the default file
 npx -y sdd-mcp-server@latest setup-global --model-roles ./models.yaml # uses this file
+npx -y sdd-mcp-server@latest setup-global --check-model-roles         # validate without touching hosts
 ```
 
 The five roles are `planner`, `architect`, `reviewer`, `security-auditor`, and `implementer`. A role that you omit keeps the package default. An unknown role stops setup before it touches any host.
 
-Setup does not check that a model is available. `--model-roles` does not change Antigravity. See [Model Routing](docs/MODEL-ROUTING.md) for the selector syntax and the limits of each host.
+You can also configure cross-provider **T3 Code** and **Orca** routes plus toggleable multi-agent spec consensus (`approvalConsensus`) in `~/.config/sdd-mcp/model-roles.yaml`, or run `/sdd-model-setup` for guided setup.
+
+Setup does not check that a model is available. Native Antigravity agents keep `model: inherit`, while T3 Code and Orca routes work across all hosts. See [Model Routing](docs/MODEL-ROUTING.md) for the selector syntax, orchestrator routing, `approvalConsensus`, and host limits.
 
 ## Upgrade from 3.x to 6.x
 
@@ -182,6 +185,7 @@ SDD workflow skills are explicit commands and do not activate implicitly from or
 | Small task | `/simple-task` | `$simple-task` | `/skill:simple-task` |
 | Formal SDD | `/sdd-requirements` → `/sdd-design` → `/sdd-tasks` → `/sdd-implement` | `$sdd-requirements` → `$sdd-design` → `$sdd-tasks` → `$sdd-implement` | `/skill:sdd-requirements` → `/skill:sdd-design` → `/skill:sdd-tasks` → `/skill:sdd-implement` |
 | Fix a repeated agent failure | `/sdd-correct` | `$sdd-correct` | `/skill:sdd-correct` |
+| Configure per-role models & consensus | `/sdd-model-setup` | `$sdd-model-setup` | `/skill:sdd-model-setup` |
 | Clearer replies (automatic) | `/output-clarity-ladder` | `$output-clarity-ladder` | `/skill:output-clarity-ladder` |
 
 `output-clarity-ladder` makes explanation, summary, and teaching replies easier to check. It writes about 80% of the way to ASD-STE100 and uses a diagram, HTML page, or video only when that format is easier to understand. It ships English rules plus Japanese (`ja`) and Traditional Chinese (`zh-TW`) guidance. It does not check an approved-word list, and it does not make output ASD-STE100 conformant.

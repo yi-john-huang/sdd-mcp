@@ -10,6 +10,7 @@ const skillNames = [
   'sdd-correct',
   'sdd-design',
   'sdd-implement',
+  'sdd-model-setup',
   'sdd-requirements',
   'sdd-review',
   'sdd-security-check',
@@ -31,6 +32,12 @@ const requiredCoreChecks: Record<typeof skillNames[number], RegExp[]> = {
     /one git worktree per slice/i, /verified.*do not offer parallel/i,
     /## Stop and Escalate/, /deploy or publish/i, /data deletion/i, /force-push/i, /external messages/i, /credential changes/i,
     /3 failed GREEN/, /Unverified \/ Could Not Run/, /decision log/i, /COMPLETE.*omit.*run.*verify command/is,
+  ],
+  'sdd-model-setup': [
+    /CLAUDE_CONFIG_DIR/, /CODEX_HOME/, /~\/\.agents\/skills/, /~\/\.gemini\/config/,
+    /orchestrator_capabilities/, /ORCA_CLI_COMMAND/, /Balanced/, /Cross-Provider Review/, /Max Quality/,
+    /model:\s*inherit/i, /approvalConsensus\.enabled/, /0600/, /--check-model-roles/,
+    /\.bak/, /npx -y sdd-mcp-server@latest setup-global/, /never.*secret/i,
   ],
   'sdd-requirements': [/ears/i, /acceptance criteria/i, /approve these requirements/i, /label line or the next lines/i],
   'sdd-review': [/correctness/i, /security/i, /verification/i, /reproducible command or test/i, /unconfirmed/i],
@@ -74,8 +81,58 @@ describe('requirements and design Skill wording', () => {
     expect(reference).toMatch(/evidence\.verifyCommand/);
   });
 
-  it('keeps sdd-correct at or below 3,000 bytes', () => {
+  it('keeps sdd-correct at or below 3,000 bytes and sdd-model-setup at or below 2,500 bytes', () => {
     expect(Buffer.byteLength(fs.readFileSync(path.resolve(process.cwd(), 'skills/sdd-correct/SKILL.md'), 'utf8'))).toBeLessThanOrEqual(3_000);
+    const setupPath = path.resolve(process.cwd(), 'skills/sdd-model-setup/SKILL.md');
+    expect(fs.existsSync(setupPath)).toBe(true);
+    expect(Buffer.byteLength(fs.readFileSync(setupPath, 'utf8'))).toBeLessThanOrEqual(2_500);
+  });
+
+  it('documents T3/Orca runtime protocol, consensus governance, YAML examples, and phase parent-persisted sidecars', () => {
+    const refPath = path.resolve(process.cwd(), 'skills/sdd-model-setup/REFERENCE.md');
+    expect(fs.existsSync(refPath)).toBe(true);
+    const ref = fs.readFileSync(refPath, 'utf8');
+    for (const pattern of [
+      /result\.app\.running\s*===\s*true/,
+      /failed.*probe.*inactive/i,
+      /stop.*without fall-through/i,
+      /instruction-enforced/i,
+      /ceil\(characters \/ 4\)/,
+      /blockingFindings/,
+      /extra keys.*malformed/i,
+      /unanimous/i,
+      /first configured reviewer/i,
+      /advisory only/i,
+      /explicitly listed.*approval\.reviewers/i,
+      /human-only/i,
+      /illustrative/i,
+      /live catalog.*source of truth/i,
+      /approvalConsensus:/,
+      /enabled:\s*false/,
+      /t3Code:/,
+      /orca:/,
+    ]) {
+      expect(ref).toMatch(pattern);
+    }
+
+    const skillPath = path.resolve(process.cwd(), 'skills/sdd-model-setup/SKILL.md');
+    expect(fs.existsSync(skillPath)).toBe(true);
+    const skill = fs.readFileSync(skillPath, 'utf8');
+    for (const pattern of [
+      /preserve.*untouched/i,
+      /re-validate.*re-confirm/i,
+      /cancel.*clean|remov.*temp/i,
+      /exact validated candidate/i,
+      /delegated-reviewer/,
+    ]) {
+      expect(skill).toMatch(pattern);
+    }
+
+    for (const phaseSkill of ['sdd-requirements', 'sdd-design', 'sdd-tasks']) {
+      const phaseRef = read(`skills/${phaseSkill}/REFERENCE.md`);
+      expect(phaseRef).toMatch(/parent.*writes.*sidecar.*verbatim|parent persists.*sidecar.*verbatim/i);
+      expect(phaseRef).toMatch(/never.*inline self-review/i);
+    }
   });
 
   it('keeps the interface spike details in the design REFERENCE', () => {
@@ -138,6 +195,8 @@ describe('canonical progressive assets', () => {
     let totalDescriptionBytes = 0;
 
     for (const skillName of skillNames) {
+      const skillFile = path.join(skillRoot, skillName, 'SKILL.md');
+      expect(fs.existsSync(skillFile)).toBe(true);
       const content = read(`skills/${skillName}/SKILL.md`);
       const description = content.match(/^description:\s*(.+)$/m)?.[1];
 
@@ -151,12 +210,14 @@ describe('canonical progressive assets', () => {
       totalDescriptionBytes += utf8Bytes(description!);
     }
 
-    expect(totalBytes).toBeLessThanOrEqual(29_500);
+    expect(totalBytes).toBeLessThanOrEqual(32_000);
     expect(totalDescriptionBytes).toBeLessThanOrEqual(1_400);
   });
 
   it('links every optional reference to an existing contained Markdown file', () => {
     for (const skillName of skillNames) {
+      const skillFile = path.join(skillRoot, skillName, 'SKILL.md');
+      expect(fs.existsSync(skillFile)).toBe(true);
       const content = read(`skills/${skillName}/SKILL.md`);
       const references = [...content.matchAll(/\[[^\]]+\]\((REFERENCE\.md|references\/[A-Za-z0-9._/-]+\.md)\)/g)]
         .map(match => match[1]);

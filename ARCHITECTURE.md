@@ -1,6 +1,6 @@
 # MCP SDD Server Architecture
 
-**Version**: 7.0.0
+**Version**: 7.1.0
 **Last Updated**: 2026-12-27
 
 ## Overview
@@ -145,7 +145,7 @@ A request whose `ifNoneMatch` equals `fingerprint` returns `cacheStatus: not-mod
 
 ## User-level setup architecture
 
-`setup-global` renders the canonical `skills/` and `agents/` into user-level host directories. It loads the model roles and the packaged assets first, so bad input fails before it touches any host. It then processes each host on its own: runtime entry, Skills, agents.
+`setup-global` renders the canonical `skills/` (12 Skills) and `agents/` (5 agents) into user-level host directories. It loads the model roles and the packaged assets first, so bad input fails before it touches any host. `--check-model-roles` validates the effective `model-roles.yaml` (including T3 Code / Orca routes and `approvalConsensus`) without spawning host tools or touching any host files. It then processes each host on its own: runtime entry, Skills, agents.
 
 | Target | Runtime entry | Skills | Agents |
 |---|---|---|---|
@@ -174,7 +174,7 @@ Each host root holds three ownership stores under `.sdd-mcp/`: `global-runtime`,
 
 ## Model routing boundary
 
-`ROLE_MODEL_ROUTES` and `SKILL_AGENT_ROUTES` own the defaults. During `setup-global`, `loadModelRoutes` validates one optional YAML file: the `--model-roles <file>` argument, or `~/.config/sdd-mcp/model-roles.yaml` when it exists. It passes the resolved SDD role table to the skill and agent renderers. Host-global settings and the persistent parent-session model do not change. Claude's skill override applies only for the invoked turn. See [docs/MODEL-ROUTING.md](docs/MODEL-ROUTING.md).
+`ROLE_MODEL_ROUTES` and `SKILL_AGENT_ROUTES` own the defaults. During `setup-global`, `loadModelConfig` / `loadModelRoutes` validate one optional YAML file: the `--model-roles <file>` argument, or `~/.config/sdd-mcp/model-roles.yaml` when it exists. It passes the resolved SDD role table and optional T3 Code / Orca orchestrator and `approvalConsensus` configuration to `renderOrchestratorNotes` and the skill/agent renderers. Users can configure and validate this file via `/sdd-model-setup` and `--check-model-roles`. Host-global settings and the persistent parent-session model do not change. Claude's skill override applies only for the invoked turn. See [docs/MODEL-ROUTING.md](docs/MODEL-ROUTING.md).
 
 - Claude gets native skill `model`/`effort` overrides for the invoked turn. It also gets matching subagent frontmatter. The Skill does not start a redundant specialist.
 - Codex gets generated custom agent TOML with per-role `model`/`model_reasoning_effort`. High-level skills may request one advisor. Instructions drive that selection, and it cannot change an inline parent.

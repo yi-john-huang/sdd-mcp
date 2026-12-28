@@ -16,7 +16,7 @@ sdd-mcp/
 │   ├── shared/                   # Version constants and the component reader base
 │   ├── utils/                    # Atomic write and filesystem lock
 │   └── __tests__/unit/           # Jest unit tests grouped by domain area
-├── skills/                       # Packaged Agent Skill source assets (11 Skills)
+├── skills/                       # Packaged Agent Skill source assets (12 Skills)
 ├── agents/                       # Packaged agent source assets (5 agents)
 ├── evals/skills/                 # Skill blind-test kit (not packaged)
 ├── scripts/                      # Context report, lint ratchet, and release helpers
@@ -51,8 +51,8 @@ sdd-mcp/
 ### CLI and Entry Points
 - Keep the canonical MCP tool registry and runtime in `src/index.ts` plus `src/infrastructure/mcp/`.
 - Keep root `sdd-entry.js` and `mcp-server.js` as thin compiled-runtime launchers.
-- Use `src/cli/` for the `setup-global` and `clean-repo` commands. `sdd-mcp-cli.ts` dispatches them and `context-report`.
-- Keep target policy in `install-target.ts`, renderers and text edits in `tool-support/`, and safe managed filesystem operations in `cli/utils/`.
+- Use `src/cli/` for the `setup-global` (including `--check-model-roles`) and `clean-repo` commands. `sdd-mcp-cli.ts` dispatches them and `context-report`.
+- Keep target policy in `install-target.ts`, model/orchestrator/`approvalConsensus` config validation in `model-role-config.ts`, renderers (including T3 Code / Orca `orchestrator-notes.ts`) and text edits in `tool-support/`, and safe managed filesystem operations in `cli/utils/`. Guided model setup lives in `skills/sdd-model-setup/`.
 - Route feature handlers through the shared realpath-aware resolver and disk-authoritative workflow/context services.
 
 ### Workflow Ownership

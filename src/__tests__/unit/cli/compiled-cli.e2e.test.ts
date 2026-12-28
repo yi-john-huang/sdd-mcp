@@ -109,8 +109,67 @@ describe('compiled target-aware CLI journeys', () => {
       const result = runCli('sdd-entry.js', ['--help'], cwd, env);
       expect(result.status).toBe(0);
       expect(result.stdout).toContain('setup-global');
+      expect(result.stdout).toContain('--check-model-roles');
       expect(result.stdout).toContain('clean-repo');
       expect(result.stdout).not.toContain('migrate-');
+    });
+  });
+
+  it('validates official, T3 Code, Orca, and consensus YAML via compiled setup-global --check-model-roles without leaking secrets or writing files', () => {
+    withSandbox(({ cwd, home, env }) => {
+      const defaults = runCli('dist/cli/sdd-mcp-cli.js', ['setup-global', '--check-model-roles'], cwd, env);
+      expect(defaults.status).toBe(0);
+      expect(defaults.stdout).toContain('defaults');
+      expect(fs.readdirSync(home)).toEqual([]);
+
+      const officialYaml = path.join(cwd, 'official.yaml');
+      fs.writeFileSync(officialYaml, 'modelRoles:\n  planner: openai-codex/gpt-6-sol:high\n');
+      expect(runCli('dist/cli/sdd-mcp-cli.js', ['setup-global', '--check-model-roles', '--model-roles', officialYaml], cwd, env).status).toBe(0);
+
+      const fullYaml = path.join(cwd, 'full.yaml');
+      fs.writeFileSync(fullYaml, [
+        'orchestrator: auto',
+        'modelRoles:',
+        '  reviewer:',
+        '    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra, options: { reasoningEffort: xhigh } }',
+        '    orca: { agent: codex, model: gpt-6.3-astra, effort: xhigh }',
+        'approvalConsensus:',
+        '  enabled: true',
+        '  phases: [requirements, design]',
+        '  t3Code:',
+        '    - { name: fable-5-2, providerInstanceId: claudeAgent, model: claude-fable-5-2 }',
+      ].join('\n'));
+      const valid = runCli('dist/cli/sdd-mcp-cli.js', ['setup-global', '--check-model-roles', '--model-roles', fullYaml], cwd, env);
+      expect(valid.status).toBe(0);
+      expect(valid.stdout).toContain('reviewer');
+      expect(valid.stdout).toContain('Approval consensus: enabled (requirements, design; reviewers: fable-5-2)');
+      expect(fs.readdirSync(home)).toEqual([]);
+
+      const disabledConsensusYaml = path.join(cwd, 'disabled-consensus.yaml');
+      fs.writeFileSync(disabledConsensusYaml, [
+        'approvalConsensus:',
+        '  enabled: false',
+        '  t3Code:',
+        '    - { name: fable-5-2, providerInstanceId: claudeAgent, model: claude-fable-5-2 }',
+      ].join('\n'));
+      const disabledCheck = runCli('dist/cli/sdd-mcp-cli.js', ['setup-global', '--check-model-roles', '--model-roles', disabledConsensusYaml], cwd, env);
+      expect(disabledCheck.status).toBe(0);
+      expect(disabledCheck.stdout).toContain('Approval consensus: disabled (saved reviewers: fable-5-2)');
+      expect(fs.readdirSync(home)).toEqual([]);
+
+      const badYaml = path.join(cwd, 'bad.yaml');
+      fs.writeFileSync(badYaml, 'orchestrator: sk-SECRET123\nDUMMY_PRIVATE_VALUE: 1\n');
+      const invalid = runCli('dist/cli/sdd-mcp-cli.js', ['setup-global', '--check-model-roles', '--model-roles', badYaml], cwd, env);
+      expect(invalid.status).toBe(1);
+      expect(invalid.stderr).not.toContain('sk-SECRET123');
+      expect(invalid.stderr).not.toContain('DUMMY_PRIVATE_VALUE');
+      expect(fs.readdirSync(home)).toEqual([]);
+
+      const applied = runCli('dist/cli/sdd-mcp-cli.js', ['setup-global', '--target', 'codex', '--model-roles', fullYaml], cwd, env);
+      expect(applied.status).toBe(0);
+      const installedReview = fs.readFileSync(path.join(home, '.agents/skills/sdd-review/SKILL.md'), 'utf8');
+      expect(installedReview).toContain('T3 Code (active overrides local');
+      expect(installedReview).toContain('Orca (overrides local; T3 wins');
     });
   });
 

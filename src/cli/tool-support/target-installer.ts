@@ -13,7 +13,8 @@ import {
   type ResolvedInstallPaths,
   type TargetInstallReport,
 } from '../install-target.js';
-import type { ModelRoutes } from '../model-role-config.js';
+import type { ModelRoutes, OrchestratorConfig } from '../model-role-config.js';
+import { renderOrchestratorNotes } from './orchestrator-notes.js';
 import { PreservingWriter, validateChildName, validateDestinationPath } from '../utils/preserving-writer.js';
 
 export class TargetInstallSession {
@@ -58,12 +59,17 @@ export class TargetInstallSession {
     }
   }
 
-  async copySkills(sourceManager: Pick<SkillManager, 'listSkills'>, configuredPath: string, routes: ModelRoutes = ROLE_MODEL_ROUTES): Promise<void> {
+  async copySkills(
+    sourceManager: Pick<SkillManager, 'listSkills'>,
+    configuredPath: string,
+    routes: ModelRoutes = ROLE_MODEL_ROUTES,
+    orchestratorConfig?: OrchestratorConfig,
+  ): Promise<void> {
     const destinationRoot = this.resolve(configuredPath);
     for (const skill of await sourceManager.listSkills()) {
       try {
         validateChildName(skill.name);
-        await this.copySkillTree(skill.name, skill.path, path.join(destinationRoot, skill.name), '', routes);
+        await this.copySkillTree(skill.name, skill.path, path.join(destinationRoot, skill.name), '', routes, orchestratorConfig);
         if (this.target === 'codex') {
           await this.write(
             'skills',
@@ -117,7 +123,14 @@ export class TargetInstallSession {
     this.report.failed.push(failure);
   }
 
-  private async copySkillTree(skillName: string, source: string, destination: string, relative: string, routes: ModelRoutes): Promise<void> {
+  private async copySkillTree(
+    skillName: string,
+    source: string,
+    destination: string,
+    relative: string,
+    routes: ModelRoutes,
+    orchestratorConfig?: OrchestratorConfig,
+  ): Promise<void> {
     validateDestinationPath(this.projectRoot, destination);
     const entries = await fs.promises.readdir(source, { withFileTypes: true });
     for (const entry of entries) {
@@ -126,11 +139,11 @@ export class TargetInstallSession {
       const destinationPath = path.join(destination, entry.name);
       const nested = relative ? `${relative}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        await this.copySkillTree(skillName, sourcePath, destinationPath, nested, routes);
+        await this.copySkillTree(skillName, sourcePath, destinationPath, nested, routes, orchestratorConfig);
       } else if (entry.isFile()) {
         const sourceContent = await fs.promises.readFile(sourcePath, 'utf8');
         const content = entry.name === 'SKILL.md'
-          ? renderTargetSkill(this.target, skillName, sourceContent, routes)
+          ? renderTargetSkill(this.target, skillName, sourceContent, routes, orchestratorConfig)
           : sourceContent;
         await this.write('skills', `${skillName}/${nested}`, destinationPath, content);
       }
@@ -141,7 +154,25 @@ export class TargetInstallSession {
 /** Roles whose skills offer a once-per-session inline/SDD-agent choice. */
 const ASK_EXECUTION_ROLES: ReadonlySet<string> = new Set(['reviewer', 'security-auditor']);
 
-export function renderTargetSkill(target: InstallTarget, skillName: string, source: string, routes: ModelRoutes = ROLE_MODEL_ROUTES): string {
+function appendOrchestratorFooter(
+  execution: string,
+  skillName: string,
+  role: keyof ModelRoutes | undefined,
+  routes: ModelRoutes,
+  orchestratorConfig?: OrchestratorConfig,
+): string {
+  const notes = renderOrchestratorNotes(skillName, role, routes, orchestratorConfig);
+  if (!notes) return execution;
+  return execution ? `${execution}${notes}` : `\n\n${notes}`;
+}
+
+export function renderTargetSkill(
+  target: InstallTarget,
+  skillName: string,
+  source: string,
+  routes: ModelRoutes = ROLE_MODEL_ROUTES,
+  orchestratorConfig?: OrchestratorConfig,
+): string {
   const role = SKILL_AGENT_ROUTES[skillName];
   const extra: string[] = MODEL_INVOCABLE_SKILLS.has(skillName) ? [] : ['disable-model-invocation: true'];
   const askRole = role !== undefined && ASK_EXECUTION_ROLES.has(role);
@@ -158,11 +189,12 @@ export function renderTargetSkill(target: InstallTarget, skillName: string, sour
   } else if (role && SHARED_SKILL_TARGETS.has(target) && routes[role].taskClass === 'advisor') {
     execution = askRole ? `\n${askOnce}\n` : '\nExecute inline in the current turn; do not request a custom agent.\n';
   }
+  const footer = appendOrchestratorFooter(execution, skillName, role, routes, orchestratorConfig);
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   const frontmatter = (lines: string[]) => lines.length > 0 ? `---\n${lines.join('\n')}\n---` : '---\n---';
-  if (!match) return `${frontmatter(extra)}\n\n${source.trim()}${execution}\n`;
+  if (!match) return `${frontmatter(extra)}\n\n${source.trim()}${footer}\n`;
   const metadata = match[1].split(/\r?\n/).filter(line => !/^(disable-model-invocation|model|effort):/.test(line));
-  return `${frontmatter([...metadata, ...extra])}\n\n${match[2].trim()}${execution}\n`;
+  return `${frontmatter([...metadata, ...extra])}\n\n${match[2].trim()}${footer}\n`;
 }
 
 export function renderCodexSkillPolicy(skillName: string): string {

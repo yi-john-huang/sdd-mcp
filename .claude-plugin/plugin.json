@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/anthropics/claude-code-plugins/main/schema/plugin.json",
   "name": "sdd-mcp",
   "displayName": "SDD MCP Server",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Spec-Driven Development (SDD) plugin for Claude Code providing a comprehensive workflow for building features with requirements, design, tasks, and implementation phases.",
   "author": "SDD Team",
   "license": "MIT",
@@ -69,6 +69,11 @@
           "name": "sdd-correct",
           "description": "Fix repeated agent failures at the strongest tier",
           "command": "/sdd-correct"
+        },
+        {
+          "name": "sdd-model-setup",
+          "description": "Define per-role LLM models and multi-agent spec consensus for official harnesses, T3 Code, and Orca",
+          "command": "/sdd-model-setup"
         },
         {
           "name": "output-clarity-ladder",
