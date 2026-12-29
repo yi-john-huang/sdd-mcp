@@ -22,7 +22,8 @@ import { GovernanceError } from './WorkflowErrors.js';
  */
 
 const CONFIG_FILE = '.spec/sdd-config.json';
-const CONFIG_LOCK = '.spec/.sdd-config.lock';
+/** In the folder that the content of a feature leaves out, so a held lock is not a change of the project. */
+const CONFIG_LOCK = '.spec/specs/.sdd-config.lock';
 /** The limit of `readProjectConfig`, which ignores a larger file. */
 const MAX_CONFIG_BYTES = 16 * 1024;
 

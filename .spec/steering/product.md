@@ -18,9 +18,10 @@ Make disciplined spec-driven development practical inside AI-assisted engineerin
 2. Durable governance - The MCP runtime owns feature identity, canonical writes, revision/hash checks, deterministic structure and traceability validation, approval/checkpoint records, and task progress.
 3. User-level setup - `setup-global` installs the runtime entry, 12 Skills (including `/sdd-model-setup`), and 5 agents once per user for each host, with preserve-first upgrades, `--check-model-roles` preflight validation, and optional official-harness, T3 Code, Orca, and toggleable `approvalConsensus` routes. `clean-repo` removes the files of 3.x to 6.x repository installs and never touches `.spec/`.
 4. Human gates - Requirements, design, and tasks approval remain explicit decisions; optional test-case review is a distinct tasks checkpoint.
-5. Context management - Restores approved bounded context and exact implementation progress across sessions; draft content requires explicit revision mode.
-6. Quality and security guidance - Includes Linus-style review, OWASP-oriented checks, TDD guidance, and project-specific steering.
-7. Legacy workflows - The runtime normalizes valid older specs under `.spec/` strictly, without a migration command.
+5. Review rounds and gates - Another model reviews each phase and the final code change of a new feature. A cycle has at most 5 rounds; then the human decides. The acceptance regression map gives each criterion an e2e test or a reason, and a CI report compares the regression command with the CI configuration. The regression gate and the code review gate decide the completion.
+6. Context management - Restores approved bounded context and exact implementation progress across sessions; draft content requires explicit revision mode.
+7. Quality and security guidance - Includes Linus-style review, OWASP-oriented checks, TDD guidance, and project-specific steering.
+8. Legacy workflows - The runtime normalizes valid older specs under `.spec/` strictly, without a migration command.
 
 ## Key Value Propositions
 - Users operate host-native phase Skills rather than backend tools or workflow JSON.

@@ -41,6 +41,7 @@ sdd-mcp/
 ### Application Layer
 - Put orchestration and use cases under `src/application/services/`.
 - Services should coordinate domain objects and ports, not own transport-specific MCP formatting.
+- Keep the rules of the review rounds and gates in their own modules (`ReviewCycle`, `GateCompletion`, `GateValidity`); `WorkflowEngineService` only calls them.
 - Favor focused services such as `WorkflowEngineService`, `ContextCompactionService`, `SteeringDocumentService`, and `EvidenceRunner` over expanding entrypoint logic.
 
 ### Infrastructure Layer

@@ -131,6 +131,23 @@ describe('the completion of a gated feature', () => {
       expect(await project.gates()).toEqual(gates);
     });
 
+    it('should not see the lock of another set-command call as a change of the content', async () => {
+      await project.feature();
+      await status();
+      const before = await project.bytes();
+      const { readFile } = project.fileSystem;
+      let looks = 0;
+      let subjectDuringLock = '';
+      jest.spyOn(project.fileSystem, 'readFile').mockImplementation(async (file: string) => {
+        // The second read of the config happens while the call holds its lock.
+        if (file.endsWith('sdd-config.json') && (looks += 1) === 2) subjectDuringLock = await currentSubject();
+        return readFile.call(project.fileSystem, file);
+      });
+      expect(await call('set-command', { command: COMMAND })).toMatchObject({ changed: false });
+      expect(subjectDuringLock).toMatch(/^[a-f0-9]{64}#1$/);
+      expect(await project.bytes()).toBe(before);
+    });
+
     it('should check the gate revision and the tasks before finish', async () => {
       await project.feature('open', { open: true });
       expect(await failureOf(call('finish', {}, 'open'))).toMatchObject({ code: 'TaskDependencyIncomplete' });

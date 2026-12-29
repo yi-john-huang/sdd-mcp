@@ -3,9 +3,9 @@
   "feature_name": "review-rounds-e2e-acceptance",
   "description": "## Original Description\nRevise the SDD workflow of sdd-mcp-server in three linked parts, for engineers who use AI coding agents on Claude Code, Codex, OMP, Antigravity, T3 Code, and Orca.\n\nPart 1 - Bounded spec review rounds. For the requirements, design, and tasks phases, a reviewer that runs on a model different from the author's model reviews each submitted revision. The reviewer marks each finding as blocking or as a suggestion. Only blocking findings start a new round. The author fixes a blocking finding or disputes it with a reason. The author and the reviewers must reach consensus (every reviewer approves the exact revision with zero blocking findings) within 5 rounds. After round 5 without consensus, the workflow stops the loop and asks the human to make the final decision. The runtime counts rounds durably on disk so a new session cannot reset the count. Consensus does not replace human approval: auto-approval still needs the committed delegated-reviewer project policy.\n\nPart 2 - Bounded code review rounds. Once per feature, after all tasks are complete and before the feature is complete, a reviewer on a different model reviews the feature diff. The implementer fixes critical (blocker) and important (major) findings, or disputes them with evidence, and the reviewer reviews again, for at most 5 rounds. Minor findings do not block. After round 5 with open blocking findings, the human decides, and adding a third model as an advisory reviewer is one of the human's choices. A third model never overrules a finding automatically.\n\nPart 3 - End-to-end regression tests as acceptance criteria. Implementation keeps per-task TDD. In addition, each acceptance criterion in the approved requirements maps to at least one e2e regression test or to a written not-applicable reason. The tasks phase lists the e2e cases. The server runs the regression suite as verified evidence before the feature can complete, with its own time limit. The project defines one regression command that a CI pipeline can run; the workflow reports when the CI configuration does not run it and changes CI files only as a planned, approved task.\n\nReviewer independence rule for parts 1 and 2: on T3 Code or Orca, use the configured reviewers; on Claude Code, Codex, or OMP alone, use the installed reviewer agent only when its configured model differs from the author's model; a reviewer on the author's model does not count; when no independent reviewer is available, the review goes to the human with a notice and the agent never reviews its own work.\n\nConstraints: keep existing features backward compatible (spec.json schema v5 features, approvalConsensus config, delegated-reviewer sidecars, verified evidence mode); keep the test-case review checkpoint human-only; keep always-loaded Skill text within the existing size limits by placing loop detail in REFERENCE.md files; the parent session stays the only writer under .spec and the only caller of sdd-mcp tools; from round 2 a reviewer checks the changed text and the earlier findings to limit cost.\n\n## Success Criteria\n1) Loops always end: 100% of spec review loops and code review loops end at consensus or at a human decision no later than round 5, and the round count stays correct after a session restart; automated tests prove both. 2) Fewer manual rounds: when the author and the reviewers reach consensus within 5 rounds, the human answers only the final approval question for that phase (0 manual fix-and-review round trips). 3) Full criterion coverage: 100% of acceptance criteria in approved requirements map to at least one e2e regression test or to a written not-applicable reason, and a feature cannot reach the completed phase while its regression suite fails.",
   "language": "en",
-  "phase": "implementation",
+  "phase": "implementation-completed",
   "created_at": "2026-12-28T15:16:38.441Z",
-  "updated_at": "2026-12-29T04:55:02.847Z",
+  "updated_at": "2026-12-29T05:05:19.191Z",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -54,7 +54,7 @@
     }
   },
   "implementation": {
-    "revision": 145,
+    "revision": 156,
     "tasks_revision": 3,
     "legacy_imported": false,
     "tasks": {
@@ -8302,15 +8302,127 @@
         "dependencies": [
           "8.3"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/ci-workflow.test.ts src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/cli/ci-workflow.test.ts\n  ● CI workflow › test-linux runs typecheck and lint, then the unit tests, then the e2e regression tests\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 1290\n    Received:   -1\n\n  ● CI workflow › test-macos runs typecheck and lint, then the unit tests, then the e2e regression tests\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 397\n    Received:   -1\n\n  ● CI workflow › chains the Linux container steps with && so any failure fails the job\n\n    expect(received).toMatch(expected)\n\n    Expected pattern: /npm run build && npm run typecheck && npm run lint && npm run test:unit && npm run test:e2e/\n    Received string:  \"\n        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository\n        runs-on: [self-hosted, Linux, sdd-mcp]\n        steps:\n          - uses: actions/checkout@v4\n          # Build and test in the hardened js-ci-runner image (Node.js 24 on Alpine).\n          # :0.1 follows patch releases. https://github.com/yi-john-huang/js-ci-runner\n          # A job-level `container:` cannot be used: JavaScript actions such as checkout do not run\n          # in Alpine containers on ARM64 runners. The image runs as the runner's own non-root user\n          # so the files it writes in the workspace stay removable by the next checkout. `--init` adds a\n          # PID 1 that reaps orphans; ",
+            "observed_at": "2026-12-29T04:55:30.964Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/ci-workflow.test.ts",
+              "src/__tests__/unit/workflow/feature-acceptance-map.test.ts"
+            ],
+            "output_sha256": "41c0c8d0d1b9f4b9c2544717bebe3c3ecef734f7c4bf6a1287ca0ef42a43bfc3",
+            "duration_ms": 1696,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/cli/ci-workflow.test.ts\n  ● CI workflow › test-linux runs typecheck and lint, then the unit tests, then the e2e regression tests\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 1290\n    Received:   -1\n\n  ● CI workflow › test-macos runs typecheck and lint, then the unit tests, then the e2e regression tests\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 397\n    Received:   -1\n\n  ● CI workflow › chains the Linux container steps with && so any failure fails the job\n\n    expect(received).toMatch(expected)\n\n    Expected pattern: /npm run build && npm run typecheck && npm run lint && npm run test:unit && npm run test:e2e/\n    Received string:  \"\n        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository\n        runs-on: [self-hosted, Linux, sdd-mcp]\n        steps:\n          - uses: actions/checkout@v4\n          # Build and test in the hardened js-ci-runner image (Node.js 24 on Alpine).\n          # :0.1 follows patch releases. https://github.com/yi-john-huang/js-ci-runner\n          # A job-level `container:` cannot be used: JavaScript actions such as checkout do not run\n          # in Alpine containers on ARM64 runners. The image runs as the runner's own non-root user\n          # so the files it writes in the workspace stay removable by the next checkout. `--init` adds a\n          # PID 1 that reaps orphans; without it, killed grandchildren stay zombies and the process-tree\n          # kill test sees them as alive.\n          - name: Build, typecheck, lint, and test in the js-ci-runner image\n            run: |\n              mkdir -p \\\"$HOME/.cache/sdd-mcp-npm\\\"\n              docker run --rm --init --pull always \\\\\n                --user \\\"$(id -u):$(id -g)\\\" -e HOME=/tmp/home -e CI=true \\\\\n                -v \\\"$PWD:/work\\\" -w /work \\\\\n                -v \\\"$HOME/.cache/sdd-mcp-npm:/tmp/home/.npm\\\" \\\\\n                ghcr.io/yi-john-huang/js-ci-runner/ci:0.1 \\\\\n                sh -c 'node --version && id && npm ci && npm run build && npm run typecheck && npm run lint && npm test'·\n    \"\n\n  ● CI workflow › contains the regression command of this repository, and the approval stays human\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 9\n    + Received  + 1\n\n    - Object {\n    -   \"evidence\": Object {\n    -     \"regressionCommand\": Array [\n    -       \"npm\",\n    -       \"run\",\n    -       \"test:e2e\",\n    -     ],\n    -   },\n    - }\n    + Object {}\n\n  ● CI workflow › gives the CI report `found` for this repository\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 1\n\n      Object {\n    -   \"path\": \".github/workflows/ci.yml\",\n    -   \"status\": \"found\",\n    +   \"status\": \"not-found\",\n      }\n\nPASS src/__tests__/unit/workflow/feature-acceptance-map.test.ts\n\nTest Suites: 1 failed, 1 passed, 2 total\nTests:       5 failed, 4 passed, 9 total\nSnapshots:   0 total\nTime:        1.312 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/ci-workflow.test.ts|src\\/__tests__\\/unit\\/workflow\\/feature-acceptance-map.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "72bd5a308e4a0d8a3ecd608a581420c286d00f5c7ef5d72ac8cc16f907edc757",
+              "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/ci-workflow.test.ts src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/ci-workflow.test.ts\nPASS src/__tests__/unit/workflow/feature-acceptance-map.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       9 passed, 9 total\nSnapshots:   0 total\nTime:        0.621 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/ci-workflow.test.ts|src\\/__tests__\\/unit\\/workflow\\/feature-acceptance-map.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:56:06.854Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/ci-workflow.test.ts",
+              "src/__tests__/unit/workflow/feature-acceptance-map.test.ts"
+            ],
+            "output_sha256": "8b36bf45b18e615ecb07cfaa7df1d15d085ec45bca6413e4fdb6706aee64f418",
+            "duration_ms": 931,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/ci-workflow.test.ts\nPASS src/__tests__/unit/workflow/feature-acceptance-map.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       9 passed, 9 total\nSnapshots:   0 total\nTime:        0.621 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/ci-workflow.test.ts|src\\/__tests__\\/unit\\/workflow\\/feature-acceptance-map.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "19ba4cebd9940ffc98afad1f64fae7be1776d2ab376a2344d38dc039a9f8f75c",
+              "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/ci-workflow.test.ts src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/ci-workflow.test.ts\nPASS src/__tests__/unit/workflow/feature-acceptance-map.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       9 passed, 9 total\nSnapshots:   0 total\nTime:        0.596 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/ci-workflow.test.ts|src\\/__tests__\\/unit\\/workflow\\/feature-acceptance-map.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:56:14.683Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/ci-workflow.test.ts",
+              "src/__tests__/unit/workflow/feature-acceptance-map.test.ts"
+            ],
+            "output_sha256": "df3a190c4086d97aec96e7149d03210f1031d1b7d45c63c6d6ac9151952e20a4",
+            "duration_ms": 904,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/ci-workflow.test.ts\nPASS src/__tests__/unit/workflow/feature-acceptance-map.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       9 passed, 9 total\nSnapshots:   0 total\nTime:        0.596 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/ci-workflow.test.ts|src\\/__tests__\\/unit\\/workflow\\/feature-acceptance-map.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "19ba4cebd9940ffc98afad1f64fae7be1776d2ab376a2344d38dc039a9f8f75c",
+              "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".github/workflows/ci.yml",
+                  "token": "11cbd759396dede7c8387753f2fd0d28f099f075"
+                },
+                {
+                  "path": ".spec/sdd-config.json",
+                  "token": "c1495bb0ba0f327892279542f6b4130b52c076ab"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/ci-workflow.test.ts",
+                  "token": "09d0a40fdcb1065d1da7e3a7acc399d0479ec256"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+                  "token": "17e08026eb43ed2ddf888f820d0f0ef67825f249"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           ".spec/sdd-config.json",
           ".github/workflows/ci.yml",
           "src/__tests__/unit/cli/ci-workflow.test.ts",
           "src/__tests__/unit/workflow/feature-acceptance-map.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          ".spec/sdd-config.json",
+          ".github/workflows/ci.yml",
+          "src/__tests__/unit/cli/ci-workflow.test.ts",
+          "src/__tests__/unit/workflow/feature-acceptance-map.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "c9e9380488f7a0aac855236750cbed4f758e42c955ed187c130365594dc3ca82",
+          "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+          "prefix": "",
+          "dirty": [],
+          "dirty_truncated": false
+        }
       },
       "9.2": {
         "title": "Documentation, steering, and changelog",
@@ -8318,8 +8430,153 @@
         "dependencies": [
           "9.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/documentation-consistency.test.ts",
+            "exit_code": 1,
+            "summary": "SKILL.md` total | 13 files, 36,721 B | 11 files, 31,558 B | -14.1% |\n    | `REFERENCE.md` total (on demand) | 12 files, 23,027 B | 10 files, 28,541 B | +24.0% |\n    | Agents | 6 | 5 | -1 |\n    | Runtime dependencies | 21 | 11 | -47.6% |\n    | Development dependencies | 16 | 14 | -12.5% |\n    | ESLint warnings in baseline | 316 | 99 | -68.7% |\n    | Host-visible static bytes, Codex | 3,382 B (full install) / 8,017 B (v3.5.1) | 1,431 B | -82.15% vs v3.5.1 |\n    | Host-visible static bytes, OMP | 2,497 B (full install) / 8,017 B (v3.5.1) | 234 B | -97.08% vs v3.5.1 |\n    | Host-visible static bytes, Claude Code | 2,308 B (full install) / 25,197 B (v3.5.1) | 234 B | -99.07% vs v3.5.1 |\n    | Compiled test helpers in tarball | 12 files | 0 files | -12 files |·\n    `estimatedTokens` equals `ceil(characters / 4)`. It is a deterministic repository estimate, not a real GPT or Claude tokenizer count.·\n    ## Architecture change: v6.2.0 to v7.0.0·\n    ```mermaid\n    flowchart LR\n        subgraph Before[\\\"v6.2.0 (per-repository)\\\"]\n            B1[\\\"Per-repo files in each project\\\"] --> B2[\\\"17 pretty-printed tools (11,801 B)\\\"]\n            B2 --> B3[\\\"Plugins, prompts, resources, i18n\\\"]\n            B3 --> B4[\\\"21 runtime dependencies\\\"]\n        end\n        subgraph After[\\\"v7.0.0 (user-level)\\\"]\n            A1[\\\"setup-global (once per user)\\\"] --> A2[\\\"11 compact slim tools (4,506 B)\\\"]\n            A2 --> A3[\\\"Opt-in JEV tool (+1,658 B when on)\\\"]\n            A2 --> A4[\\\"11 Skills + on-demand REFERENCE.md\\\"]\n            A2 --> A5[\\\"11 runtime dependencies\\\"]\n        end\n        Before -->|\\\"clean-repo --apply\\\"| After\n    ```·\n    - In v6.2.0, the installer copied files into every repository.\n    - In v7.0.0, `setup-global` installs Skills, agents, and the runtime entry once per user.\n    - `clean-repo` removes unchanged files from older repository installs. It never touches `.spec/`.·\n    ## Five optimization stages·\n    ```mermaid\n    flowchart TD\n        S0[\\\"Base: v6.2.0 (",
+            "observed_at": "2026-12-29T04:56:49.765Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/documentation-consistency.test.ts"
+            ],
+            "output_sha256": "0888d8c4307b5a9d1d024bbc1873e1904960269427e6248e5e1318e57a61f5fa",
+            "duration_ms": 1873,
+            "output_excerpt": "SKILL.md` total | 13 files, 36,721 B | 11 files, 31,558 B | -14.1% |\n    | `REFERENCE.md` total (on demand) | 12 files, 23,027 B | 10 files, 28,541 B | +24.0% |\n    | Agents | 6 | 5 | -1 |\n    | Runtime dependencies | 21 | 11 | -47.6% |\n    | Development dependencies | 16 | 14 | -12.5% |\n    | ESLint warnings in baseline | 316 | 99 | -68.7% |\n    | Host-visible static bytes, Codex | 3,382 B (full install) / 8,017 B (v3.5.1) | 1,431 B | -82.15% vs v3.5.1 |\n    | Host-visible static bytes, OMP | 2,497 B (full install) / 8,017 B (v3.5.1) | 234 B | -97.08% vs v3.5.1 |\n    | Host-visible static bytes, Claude Code | 2,308 B (full install) / 25,197 B (v3.5.1) | 234 B | -99.07% vs v3.5.1 |\n    | Compiled test helpers in tarball | 12 files | 0 files | -12 files |·\n    `estimatedTokens` equals `ceil(characters / 4)`. It is a deterministic repository estimate, not a real GPT or Claude tokenizer count.·\n    ## Architecture change: v6.2.0 to v7.0.0·\n    ```mermaid\n    flowchart LR\n        subgraph Before[\\\"v6.2.0 (per-repository)\\\"]\n            B1[\\\"Per-repo files in each project\\\"] --> B2[\\\"17 pretty-printed tools (11,801 B)\\\"]\n            B2 --> B3[\\\"Plugins, prompts, resources, i18n\\\"]\n            B3 --> B4[\\\"21 runtime dependencies\\\"]\n        end\n        subgraph After[\\\"v7.0.0 (user-level)\\\"]\n            A1[\\\"setup-global (once per user)\\\"] --> A2[\\\"11 compact slim tools (4,506 B)\\\"]\n            A2 --> A3[\\\"Opt-in JEV tool (+1,658 B when on)\\\"]\n            A2 --> A4[\\\"11 Skills + on-demand REFERENCE.md\\\"]\n            A2 --> A5[\\\"11 runtime dependencies\\\"]\n        end\n        Before -->|\\\"clean-repo --apply\\\"| After\n    ```·\n    - In v6.2.0, the installer copied files into every repository.\n    - In v7.0.0, `setup-global` installs Skills, agents, and the runtime entry once per user.\n    - `clean-repo` removes unchanged files from older repository installs. It never touches `.spec/`.·\n    ## Five optimization stages·\n    ```mermaid\n    flowchart TD\n        S0[\\\"Base: v6.2.0 (ba4838c)<br/>17 tools, 11,801 B, 21 runtime deps\\\"]\n        S1[\\\"1. Runtime and Skill efficiency (548fa8f)<br/>Compact JSON, slim schemas, conditional JEV<br/>11,801 B to 5,708 B (-51.6%, JEV off)\\\"]\n        S2[\\\"2. Dead code and startup cleanup (6ac9b91)<br/>Remove plugins, prompts, resources, i18n, old JS<br/>19 to 16 runtime deps; 316 to 196 lint warnings\\\"]\n        S3[\\\"3. User-level setup and clean-repo (799bc26)<br/>Global-only setup-global + --model-roles<br/>Preserve-first clean-repo migrator\\\"]\n        S4[\\\"4. Tool, parser, and Skill pruning (f21f927)<br/>17 to 12 defined tools (11 default, 4,506 B)<br/>16 to 11 runtime deps; 196 to 99 lint warnings\\\"]\n        S5[\\\"5. Docs, v7.0.0, and polish (f8494cb + follow-up)<br/>Non-root container, release script, dev entrypoint,<br/>no test helpers in dist/, clear guides\\\"]\n        S0 --> S1 --> S2 --> S3 --> S4 --> S5\n    ```·\n    ### 1. Shrink every MCP turn·\n    - `MCPServer` serializes object responses with compact JSON instead of pretty-printed JSON.\n    - `tools/list` advertises slim input schemas without repeated constraint prose.\n    - `SDDToolAdapter` registers `sdd-jev-check` only when JEV is enabled in the environment or `.spec/sdd-config.json`.\n    - Repeated delegation and checklist text moved from `SKILL.md` into on-demand `REFERENCE.md` files.·\n    ### 2. Remove unused subsystems and startup writes·\n    - The server dropped the unused plugin manager, stale prompt and resource handlers, unused services, and duplicate root JS generators.\n    - The server advertises only the `tools` and `logging` capabilities.\n    - Startup creates no directories inside the working directory.\n    - `ConsoleLoggerAdapter` writes logs to stderr when stdin is piped, so stdout carries clean JSON-RPC only.·\n    ### 3. Move to one user-level install·\n    - `setup-global` installs the runtime entry, 11 Skills, and 5 agents for Claude Code, Codex, OMP, and Antigravity CLI.\n    - `--model-roles <file>` (or `~/.config/sdd-mcp/model-roles.yaml`) configures role models before setup touches any host.\n    - `clean-repo` previews changes by default. With `--apply`, it deletes only manifest-owned files whose SHA-256 hash matches.\n    - `clean-repo` edits shared JSONC, TOML, settings, and `.gitignore` files in place. It keeps user edits, comments, sibling servers, and directory ignores for surviving files (including nested and case-insensitive paths).·\n    ### 4. Prune redundant tools, parsers, and Skills·\n    - Five redundant MCP tools were removed. The runtime defines 12 tools and registers 11 by default.\n    - Removing those tools unlocked deletion of the AST parsers, the template engine, and their TypeScript wrappers.\n    - Runtime dependencies dropped from 21 to 11.\n    - Two overlapping Skills and one overlapping agent merged into `sdd-steering`, `simple-task`, `sdd-implement`, and `implementer`. See [CHANGELOG.md](../CHANGELOG.md) for the exact retired names and migration steps.·\n    ### 5. Final package and developer-experience polish·\n    - `tsconfig.json` excludes `src/__tests__/**/*`, so `dist/` and the npm tarball no longer ship compiled test helpers.\n    - Compared with pre-polish v7.0.0 (`f8494cb`), the packed tarball dropped from 297 files (377.8 kB) to 282 files (364.0 kB). That removes 12 compiled test helper files and 3 compiled `DomainService` files (-15 files, -13.8 kB).\n    - `isDirectExecution()` in `src/index.ts` compares resolved real paths, and the `dev` script runs `tsx src/index.ts` without `watch`. Use `npm run --silent dev` for clean stdio JSON-RPC (plain `npm run dev` prints npm's startup banner to stdout).\n    - Unused `DomainService.ts` and stale `.gitignore` install comments are gone.\n    - `Dockerfile` uses the `:nonroot` distroless image with `USER 65532:65532`, and `docker-compose.yml` runs the stdio server only.·\n    ## Slim wire schema vs strict server validation·\n    Shrinking `tools/list` does not weaken safety. The server keeps strict validation on every call.·\n    ```mermaid\n    flowchart LR\n        Host[\\\"MCP host\\\"] -->|\\\"1. tools/list\\\"| Slim[\\\"Slim schemas (4,506 B default)\\\"]\n        Host -->|\\\"2. tools/call\\\"| Strict[\\\"Strict AJV schema check\\\"]\n        Strict -->|Valid| Engine[\\\"Workflow engine + evidence runner\\\"]\n        Strict -->|Invalid| Err[\\\"InvalidParams error (no write)\\\"]\n        Engine --> Compact[\\\"Compact JSON response\\\"]\n        Compact --> Host\n    ```·\n    ## What stayed unchanged·\n    - `spec.json` stays on schema version 5. Existing `.spec/` directories need no migration.\n    - Approvals stay bound to exact revisions and artifact SHA-256 hashes.\n    - Verified execution evidence stays on by default. The server still runs test commands itself and records observed exit codes.\n    - `REFERENCE.md` grew from 23,027 B to 28,541 B because detailed rules moved out of `SKILL.md`. Those files load only when a model reads them.·\n    ## Measurement limits·\n    - Static byte counts measure repository files on disk. They do not measure provider caching, hidden host prompts, reasoning tokens, or billing cost.\n    - `tools/list` bytes were measured over real stdio from the compiled runtime.\n    - Live container image builds were not executed when Docker daemon access was unavailable.\n    - This document uses short, active-voice sentences for readability. It is not certified or conformant ASD-STE100, and no approved-word check ran.\n    \"\n\n  ● documented review rounds and gates › has a changelog entry for a minor version under Unreleased\n\n    expect(received).toMatch(expected)\n\n    Expected pattern: /Target release: `7\\.2\\.0`/\n    Received string:  \"·\n    \"\n\n  ● documented review rounds and gates › no longer says that status never writes spec.json\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Object {\n    -   \"current\": true,\n    -   \"old\": false,\n    +   \"current\": false,\n    +   \"old\": true,\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       12 failed, 57 passed, 69 total\nSnapshots:   0 total\nTime:        1.476 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/documentation-consistency.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "c0f46533d8fe4c9ac4dfa2f1757e5cf38f68de6e9ede5c6149a4ff4cc9166f43",
+              "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/documentation-consistency.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/documentation-consistency.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       69 passed, 69 total\nSnapshots:   0 total\nTime:        0.605 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/documentation-consistency.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:57:47.477Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/documentation-consistency.test.ts"
+            ],
+            "output_sha256": "90437fffaa238ed25710703478d2ce8fc4ceee56a574eadb91d7580ea72ece73",
+            "duration_ms": 846,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/documentation-consistency.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       69 passed, 69 total\nSnapshots:   0 total\nTime:        0.605 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/documentation-consistency.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "0eb1b05bfe60ccdd81f62c909ac1bfe866ab93044712b27ff387321c8566d1f2",
+              "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/documentation-consistency.test.ts src/__tests__/unit/steering",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/documentation-consistency.test.ts\nPASS src/__tests__/unit/SteeringContextLoader.test.ts\nPASS src/__tests__/unit/steering/StaticSteeringDocuments.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       84 passed, 84 total\nSnapshots:   0 total\nTime:        0.794 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/documentation-consistency.test.ts|src\\/__tests__\\/unit\\/steering/i.\n",
+            "observed_at": "2026-12-29T05:00:15.872Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/documentation-consistency.test.ts",
+              "src/__tests__/unit/steering"
+            ],
+            "output_sha256": "068778f480e74759c2646828dee8cbbdd75461d181a38ccb1f9562a8091bfe81",
+            "duration_ms": 1163,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/documentation-consistency.test.ts\nPASS src/__tests__/unit/SteeringContextLoader.test.ts\nPASS src/__tests__/unit/steering/StaticSteeringDocuments.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       84 passed, 84 total\nSnapshots:   0 total\nTime:        0.794 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/documentation-consistency.test.ts|src\\/__tests__\\/unit\\/steering/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "0eb1b05bfe60ccdd81f62c909ac1bfe866ab93044712b27ff387321c8566d1f2",
+              "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".github/workflows/ci.yml",
+                  "token": "11cbd759396dede7c8387753f2fd0d28f099f075"
+                },
+                {
+                  "path": ".spec/sdd-config.json",
+                  "token": "c1495bb0ba0f327892279542f6b4130b52c076ab"
+                },
+                {
+                  "path": ".spec/steering/product.md",
+                  "token": "3718e6407ee2be4f6df4c7dff45b19d1f246e8bf"
+                },
+                {
+                  "path": ".spec/steering/structure.md",
+                  "token": "05616e301e4deeadd944cc76630c6f561da5f7b9"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "05f92fafe3e2ee2f1b6442a158c66bcc9382b248"
+                },
+                {
+                  "path": "AGENTS.md",
+                  "token": "ba5f7072849af62b10c020960d8dcfd555751747"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "2bb3e5c4198ff2b95929a795de5ea23b8d797c42"
+                },
+                {
+                  "path": "CHANGELOG.md",
+                  "token": "d0788e56a6d94f0bfd58ed90455ba8d8ccc0d20c"
+                },
+                {
+                  "path": "README.md",
+                  "token": "78953c7fcb348a78e94a231def2f769eeec6f1fd"
+                },
+                {
+                  "path": "docs/MODEL-ROUTING.md",
+                  "token": "9d7f8112f0d931b35d6a6ab29a125dec5e8aae20"
+                },
+                {
+                  "path": "docs/OPTIMIZATION-v7.md",
+                  "token": "02991192d879766f67be4347b4dba046b9fa5be9"
+                },
+                {
+                  "path": "docs/QUICK-GUIDE.md",
+                  "token": "78426eb14c09a33247e577ef5c558c70faef1119"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "fe75df58a841f69fdb327bf5970fcc1419f30e36"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/ci-workflow.test.ts",
+                  "token": "09d0a40fdcb1065d1da7e3a7acc399d0479ec256"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "d841c7eb30f43de708fc1c3ba071d8cee19e9308"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+                  "token": "17e08026eb43ed2ddf888f820d0f0ef67825f249"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "docs/WORKFLOW.md",
           "docs/MODEL-ROUTING.md",
@@ -8334,7 +8591,45 @@
           ".spec/steering/tech.md",
           "src/__tests__/unit/cli/documentation-consistency.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "docs/WORKFLOW.md",
+          "docs/MODEL-ROUTING.md",
+          "docs/QUICK-GUIDE.md",
+          "docs/OPTIMIZATION-v7.md",
+          "README.md",
+          "AGENTS.md",
+          "ARCHITECTURE.md",
+          "CHANGELOG.md",
+          ".spec/steering/product.md",
+          ".spec/steering/structure.md",
+          ".spec/steering/tech.md",
+          "src/__tests__/unit/cli/documentation-consistency.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "19ba4cebd9940ffc98afad1f64fae7be1776d2ab376a2344d38dc039a9f8f75c",
+          "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": ".github/workflows/ci.yml",
+              "token": "11cbd759396dede7c8387753f2fd0d28f099f075"
+            },
+            {
+              "path": ".spec/sdd-config.json",
+              "token": "c1495bb0ba0f327892279542f6b4130b52c076ab"
+            },
+            {
+              "path": "src/__tests__/unit/cli/ci-workflow.test.ts",
+              "token": "09d0a40fdcb1065d1da7e3a7acc399d0479ec256"
+            },
+            {
+              "path": "src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+              "token": "17e08026eb43ed2ddf888f820d0f0ef67825f249"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "9.3": {
         "title": "Final verification gates",
@@ -8342,10 +8637,190 @@
         "dependencies": [
           "9.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "verification": {
+            "command": "npm run test:e2e",
+            "exit_code": 0,
+            "summary": "viewer and records no inline review (10 ms)\n    ✓ E2E-5: never stores a secret of a review text (16 ms)\n    ✓ E2E-6: refuses a feature that is not gated and shows its earlier status (8 ms)\n  spec review rounds: later rounds\n    ✓ E2E-7: reaches consensus in round 2 after a fix (25 ms)\n    ✓ E2E-8: carries an approval over while the subject does not change (23 ms)\n    ✓ E2E-9: does not count the approval of a reviewer that lost its independence (22 ms)\n    ✓ E2E-10: needs exactly one valid response for each open finding (24 ms)\n    ✓ E2E-11: keeps a handoff with 48 open findings small and free of review text (54 ms)\n    ✓ E2E-12: needs a late reason for a new finding outside the changed sections (47 ms)\n  spec review rounds: the human\n    ✓ E2E-13: ends after 5 rounds with 20 verdicts and shows the open findings (58 ms)\n    ✓ E2E-14: starts no round after a stop, in a new session, and after a decision (212 ms)\n    ✓ E2E-15: keeps or replaces an unavailable reviewer (290 ms)\n    ✓ E2E-16: drops an unavailable reviewer with a decision, or lets the human decide (196 ms)\n    ✓ E2E-17: reports a changed record, repairs nothing, and starts a new cycle on the instruction of the human (29 ms)\n    ✓ E2E-18: summarizes the verdicts and suggestions of a consensus with no write (21 ms)\n    ✓ E2E-51: counts a round with no independent reviewer, and takes one choice with a replacement and a drop (40 ms)\n  spec review rounds: approval\n    ✓ E2E-19: approves by delegation after a consensus, with one sidecar for each reviewer (17 ms)\n    ✓ E2E-20: refuses a delegated approval with a missing condition, and keeps the earlier rules without a cycle (56 ms)\n    ✓ E2E-21: accepts a human approval in every cycle state (84 ms)\n    ✓ E2E-22: ends a consensus with a new revision and never restarts the round number (91 ms)\n    ✓ E2E-23: leaves the test-case review to the human (41 ms)\n  spec review rounds: status\n    ✓ E2E-24: reports the same cycle after a process restart, and a changed record",
+            "observed_at": "2026-12-29T05:05:19.191Z",
+            "source": "engine",
+            "argv": [
+              "npm",
+              "run",
+              "test:e2e"
+            ],
+            "output_sha256": "58f45e701360e72a70ebbcd8a4c438ea1062a9b6b9759ae97dae9e59c3c44b05",
+            "duration_ms": 13039,
+            "output_excerpt": "viewer and records no inline review (10 ms)\n    ✓ E2E-5: never stores a secret of a review text (16 ms)\n    ✓ E2E-6: refuses a feature that is not gated and shows its earlier status (8 ms)\n  spec review rounds: later rounds\n    ✓ E2E-7: reaches consensus in round 2 after a fix (25 ms)\n    ✓ E2E-8: carries an approval over while the subject does not change (23 ms)\n    ✓ E2E-9: does not count the approval of a reviewer that lost its independence (22 ms)\n    ✓ E2E-10: needs exactly one valid response for each open finding (24 ms)\n    ✓ E2E-11: keeps a handoff with 48 open findings small and free of review text (54 ms)\n    ✓ E2E-12: needs a late reason for a new finding outside the changed sections (47 ms)\n  spec review rounds: the human\n    ✓ E2E-13: ends after 5 rounds with 20 verdicts and shows the open findings (58 ms)\n    ✓ E2E-14: starts no round after a stop, in a new session, and after a decision (212 ms)\n    ✓ E2E-15: keeps or replaces an unavailable reviewer (290 ms)\n    ✓ E2E-16: drops an unavailable reviewer with a decision, or lets the human decide (196 ms)\n    ✓ E2E-17: reports a changed record, repairs nothing, and starts a new cycle on the instruction of the human (29 ms)\n    ✓ E2E-18: summarizes the verdicts and suggestions of a consensus with no write (21 ms)\n    ✓ E2E-51: counts a round with no independent reviewer, and takes one choice with a replacement and a drop (40 ms)\n  spec review rounds: approval\n    ✓ E2E-19: approves by delegation after a consensus, with one sidecar for each reviewer (17 ms)\n    ✓ E2E-20: refuses a delegated approval with a missing condition, and keeps the earlier rules without a cycle (56 ms)\n    ✓ E2E-21: accepts a human approval in every cycle state (84 ms)\n    ✓ E2E-22: ends a consensus with a new revision and never restarts the round number (91 ms)\n    ✓ E2E-23: leaves the test-case review to the human (41 ms)\n  spec review rounds: status\n    ✓ E2E-24: reports the same cycle after a process restart, and a changed record as a blocker (211 ms)\n\nPASS src/__tests__/unit/cli/review-guidance.e2e.test.ts\n  the model config check\n    ✓ E2E-45: warns for each pair with one model, and checks the escalation reviewer (258 ms)\n  the installed guidance\n    ✓ E2E-46: has the reviewer selection and the loop rules on every host (582 ms)\n    ✓ E2E-47: has the rules for the human questions and for untrusted text (115 ms)\n    ✓ E2E-48: has the rules of the tasks Skill on claude-code (105 ms)\n    ✓ E2E-48: has the rules of the tasks Skill on codex (118 ms)\n    ✓ E2E-49: has the rules of the implement and review Skills, the agent, and the report on every host (430 ms)\n    ✓ E2E-50: keeps the shared files equal, the approval questions, and the note limits (454 ms)\n\nPASS src/__tests__/unit/cli/compiled-cli.e2e.test.ts\n  compiled target-aware CLI journeys\n    ✓ dispatches isolated global setup through sdd-entry.js (203 ms)\n    ✓ dispatches isolated global setup through dist/cli/sdd-mcp-cli.js (204 ms)\n    ✓ installs user-level agents through sdd-entry.js (100 ms)\n    ✓ installs user-level agents through dist/cli/sdd-mcp-cli.js (97 ms)\n    ✓ sdd-entry.js refuses the removed install command with guidance and no writes (48 ms)\n    ✓ sdd-entry.js refuses the removed install-skills command with guidance and no writes (47 ms)\n    ✓ sdd-entry.js refuses the removed migrate-kiro command with guidance and no writes (45 ms)\n    ✓ sdd-entry.js refuses the removed migrate-steering command with guidance and no writes (45 ms)\n    ✓ dist/cli/sdd-mcp-cli.js refuses the removed install command with guidance and no writes (43 ms)\n    ✓ dist/cli/sdd-mcp-cli.js refuses the removed install-skills command with guidance and no writes (44 ms)\n    ✓ dist/cli/sdd-mcp-cli.js refuses the removed migrate-kiro command with guidance and no writes (50 ms)\n    ✓ dist/cli/sdd-mcp-cli.js refuses the removed migrate-steering command with guidance and no writes (45 ms)\n    ✓ plans, applies, and rejects clean-repo through sdd-entry.js (170 ms)\n    ✓ plans, applies, and rejects clean-repo through dist/cli/sdd-mcp-cli.js (167 ms)\n    ✓ lists only the supported commands in the help text (46 ms)\n    ✓ validates official, T3 Code, Orca, and consensus YAML via compiled setup-global --check-model-roles without leaking secrets or writing files (342 ms)\n\nPASS src/__tests__/unit/cli/governed-workflow.e2e.test.ts (7.303 s)\n  packed Skill-governed workflow distribution\n    ✓ installs user-level claude-code Skills, agents, and runtime registration (106 ms)\n    ✓ installs user-level codex Skills, agents, and runtime registration (124 ms)\n    ✓ installs user-level omp Skills, agents, and runtime registration (119 ms)\n    ✓ installs user-level antigravity Skills, agents, and runtime registration (116 ms)\n    ✓ publishes the canonical governed schemas from packed stdio runtime (144 ms)\n    verified execution evidence through the packed stdio runtime\n      ✓ runs the command itself, rejects typed exit codes and shells, and keeps the 5.5.0 shape in self-reported mode (2212 ms)\n      ✓ closes the setup, continuity, verify-command, inline-eval, and drift bypasses in a real git project (2404 ms)\n      ✓ caps a chatty command at 1 MiB and says so in the saved excerpt (1163 ms)\n\nPASS src/__tests__/unit/cli/review-gates.e2e.test.ts (10.859 s)\n  acceptance regression map\n    ✓ E2E-25: gives each criterion one identifier and reports a numbering error (220 ms)\n    ✓ E2E-26: refuses each faulty map and names the identifier or the case (244 ms)\n    ✓ E2E-27: accepts a valid map, shows every case, and reports the CI configuration (235 ms)\n  regression command\n    ✓ E2E-28: checks and sets the command, and the tasks approval needs it (214 ms)\n  gate details\n    ✓ E2E-29: shows the complete identifier list and command in the context and in the status (226 ms)\n  regression gate\n    ✓ E2E-30: stores a pass from the server, and from the caller in self-reported mode (874 ms)\n    ✓ E2E-31: fails for an exit code, a timeout, a deleted test file, and a changed file, and stops after 3 failures (6434 ms)\n    ✓ E2E-32: a pass is out of date after an edit, and after a command that is changed and restored (git: true) (847 ms)\n    ✓ E2E-32: a pass is out of date after an edit, and after a command that is changed and restored (git: false) (640 ms)\n\nPASS src/__tests__/unit/cli/code-review.e2e.test.ts (12.541 s)\n  code review rounds\n    ✓ E2E-33: completes the feature by consensus (632 ms)\n    ✓ E2E-34: keeps a consensus for the same content only (878 ms)\n    ✓ E2E-34: escalates a consensus of round 5 after a change (719 ms)\n    ✓ E2E-35: gives a complete handoff and checks each code finding (1300 ms)\n    ✓ E2E-52: ends a code consensus when another command is set (429 ms)\n    ✓ E2E-56: does not count verdicts for old content, and needs every task complete (1021 ms)\n  human review and confirmation\n    ✓ E2E-36: completes with a human review, with git and with no git repository (787 ms)\n    ✓ E2E-37: decides open findings, and zero open findings, after an escalation (848 ms)\n    ✓ E2E-38: needs a new confirmation after an observed change (554 ms)\n    ✓ E2E-39: completes with finish after git returns, and never changes after that (373 ms)\n    ✓ E2E-53: lets the human decide from a consensus after git is lost (426 ms)\n  fix evidence\n    ✓ E2E-40: closes a behavioral finding with evidence and a dispute with a citation (604 ms)\n    ✓ E2E-41: completes after a human must-fix, with git and with no git repository (789 ms)\n    ✓ E2E-54: makes a directed change after an escalation with zero open findings (519 ms)\n    ✓ E2E-57: closes a behavioral must-fix after git is lost (484 ms)\n  third-model advice\n    ✓ E2E-42: gives a position for each open finding one time and changes no finding (724 ms)\n    ✓ E2E-55: keeps an interrupted attempt used, and the human decides without advice (555 ms)\n\nTest Suites: 7 passed, 7 total\nTests:       93 passed, 93 total\nSnapshots:   0 total\nTime:        12.799 s, estimated 17 s\nRan all test suites matching /e2e.*.test.ts$/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "7a29fc23db8222b319cd04086ca570a963eee659193ec90f007f5c72b7b6f217",
+              "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".github/workflows/ci.yml",
+                  "token": "11cbd759396dede7c8387753f2fd0d28f099f075"
+                },
+                {
+                  "path": ".spec/sdd-config.json",
+                  "token": "c1495bb0ba0f327892279542f6b4130b52c076ab"
+                },
+                {
+                  "path": ".spec/steering/product.md",
+                  "token": "3718e6407ee2be4f6df4c7dff45b19d1f246e8bf"
+                },
+                {
+                  "path": ".spec/steering/structure.md",
+                  "token": "05616e301e4deeadd944cc76630c6f561da5f7b9"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "05f92fafe3e2ee2f1b6442a158c66bcc9382b248"
+                },
+                {
+                  "path": "AGENTS.md",
+                  "token": "ba5f7072849af62b10c020960d8dcfd555751747"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "2bb3e5c4198ff2b95929a795de5ea23b8d797c42"
+                },
+                {
+                  "path": "CHANGELOG.md",
+                  "token": "d0788e56a6d94f0bfd58ed90455ba8d8ccc0d20c"
+                },
+                {
+                  "path": "README.md",
+                  "token": "78953c7fcb348a78e94a231def2f769eeec6f1fd"
+                },
+                {
+                  "path": "docs/MODEL-ROUTING.md",
+                  "token": "9d7f8112f0d931b35d6a6ab29a125dec5e8aae20"
+                },
+                {
+                  "path": "docs/OPTIMIZATION-v7.md",
+                  "token": "02991192d879766f67be4347b4dba046b9fa5be9"
+                },
+                {
+                  "path": "docs/QUICK-GUIDE.md",
+                  "token": "78426eb14c09a33247e577ef5c558c70faef1119"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "fe75df58a841f69fdb327bf5970fcc1419f30e36"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/ci-workflow.test.ts",
+                  "token": "09d0a40fdcb1065d1da7e3a7acc399d0479ec256"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "d841c7eb30f43de708fc1c3ba071d8cee19e9308"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "16573335cf40ce57b9adb4ffd99a3c59cd79df0a"
+                },
+                {
+                  "path": "src/__tests__/unit/review/Completion.test.ts",
+                  "token": "02dfe69fbcb34456d61725b27bb72df7ad239f65"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+                  "token": "17e08026eb43ed2ddf888f820d0f0ef67825f249"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "1ae54075d7f992e037aecac6e584e794b9817ba2"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateService.ts",
+          "src/__tests__/unit/review/Completion.test.ts",
+          "src/__tests__/unit/cli/review-gates.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "0eb1b05bfe60ccdd81f62c909ac1bfe866ab93044712b27ff387321c8566d1f2",
+          "head": "25cb4a93d92d2a3cf61d2a0c0a98e22b0fc0219e",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": ".github/workflows/ci.yml",
+              "token": "11cbd759396dede7c8387753f2fd0d28f099f075"
+            },
+            {
+              "path": ".spec/sdd-config.json",
+              "token": "c1495bb0ba0f327892279542f6b4130b52c076ab"
+            },
+            {
+              "path": ".spec/steering/product.md",
+              "token": "3718e6407ee2be4f6df4c7dff45b19d1f246e8bf"
+            },
+            {
+              "path": ".spec/steering/structure.md",
+              "token": "05616e301e4deeadd944cc76630c6f561da5f7b9"
+            },
+            {
+              "path": ".spec/steering/tech.md",
+              "token": "05f92fafe3e2ee2f1b6442a158c66bcc9382b248"
+            },
+            {
+              "path": "AGENTS.md",
+              "token": "ba5f7072849af62b10c020960d8dcfd555751747"
+            },
+            {
+              "path": "ARCHITECTURE.md",
+              "token": "2bb3e5c4198ff2b95929a795de5ea23b8d797c42"
+            },
+            {
+              "path": "CHANGELOG.md",
+              "token": "d0788e56a6d94f0bfd58ed90455ba8d8ccc0d20c"
+            },
+            {
+              "path": "README.md",
+              "token": "78953c7fcb348a78e94a231def2f769eeec6f1fd"
+            },
+            {
+              "path": "docs/MODEL-ROUTING.md",
+              "token": "9d7f8112f0d931b35d6a6ab29a125dec5e8aae20"
+            },
+            {
+              "path": "docs/OPTIMIZATION-v7.md",
+              "token": "02991192d879766f67be4347b4dba046b9fa5be9"
+            },
+            {
+              "path": "docs/QUICK-GUIDE.md",
+              "token": "78426eb14c09a33247e577ef5c558c70faef1119"
+            },
+            {
+              "path": "docs/WORKFLOW.md",
+              "token": "fe75df58a841f69fdb327bf5970fcc1419f30e36"
+            },
+            {
+              "path": "src/__tests__/unit/cli/ci-workflow.test.ts",
+              "token": "09d0a40fdcb1065d1da7e3a7acc399d0479ec256"
+            },
+            {
+              "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+              "token": "d841c7eb30f43de708fc1c3ba071d8cee19e9308"
+            },
+            {
+              "path": "src/__tests__/unit/workflow/feature-acceptance-map.test.ts",
+              "token": "17e08026eb43ed2ddf888f820d0f0ef67825f249"
+            }
+          ],
+          "dirty_truncated": false
+        }
       }
     }
   }

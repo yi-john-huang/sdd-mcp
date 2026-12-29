@@ -22,6 +22,7 @@ The runtime does not trust what an agent reports. It checks the work itself:
 - It requires GREEN to rerun the RED command on a changed tree.
 - It checks completion artifacts against git.
 - It reports changes made after the last verification.
+- It completes a new feature only after a regression gate and a code review gate.
 
 A configured `evidence.verifyCommand` fixes the completion command. When an agent repeats a mistake, `sdd-correct` turns it into a gate, a check, or a test before it adds rule text.
 
@@ -189,6 +190,16 @@ SDD workflow skills are explicit commands and do not activate implicitly from or
 | Clearer replies (automatic) | `/output-clarity-ladder` | `$output-clarity-ladder` | `/skill:output-clarity-ladder` |
 
 `output-clarity-ladder` makes explanation, summary, and teaching replies easier to check. It writes about 80% of the way to ASD-STE100 and uses a diagram, HTML page, or video only when that format is easier to understand. It ships English rules plus Japanese (`ja`) and Traditional Chinese (`zh-TW`) guidance. It does not check an approved-word list, and it does not make output ASD-STE100 conformant.
+
+### Review rounds and gates
+
+For each new feature, another model reviews the requirements, the design, the tasks, and the final code change:
+
+- **Review rounds:** the author fixes or disputes each blocking finding. A review has at most 5 rounds. Without a consensus, the human makes the final decision.
+- **Acceptance regression map:** each acceptance criterion has an e2e test or a reason. The server runs `evidence.regressionCommand` in the regression gate, and a CI report says whether your CI configuration contains the command.
+- **Code review gate:** the feature completes only when the complete change is reviewed and the regression tests pass for the same content. `codeReview.escalation` can name a third model for advice.
+
+See [Review rounds and gates](docs/WORKFLOW.md#review-rounds-and-gates).
 
 Approvals and optional test-case review are explicit questions inside the relevant Skill flow. Status, context, validation, persistence, and progress recording happen internally.
 

@@ -118,7 +118,23 @@ recordTaskProgress
   -> run the command, then commit spec.json
 ```
 
-Status computes drift outside the feature lock. `getFeatureStatus` finds the latest verified completion, observes the live tree, and, when they differ, lists up to 50 changed paths as `verificationDrift`. A missing binding yields `verificationBinding: "unavailable"`. Status never writes `spec.json`, and `listFeatureStatuses` skips drift. Every gate skips when a binding is unavailable.
+Status computes drift outside the feature lock. `getFeatureStatus` finds the latest verified completion, observes the live tree, and, when they differ, lists up to 50 changed paths as `verificationDrift`. A missing binding yields `verificationBinding: "unavailable"`. Status makes at most one write for a gated feature: it saves an observed change of the content or of the regression command. In every other case status writes nothing. `listFeatureStatuses` skips drift and makes no observation. Every gate skips when a binding is unavailable.
+
+### Review rounds and gates
+
+A gated feature has the key `review_gates` in `spec.json`. `ReviewGateState` owns its strict schema. `WorkflowEngineService` gives each tool the locked state of the feature and only calls the modules below.
+
+| Module | Owns |
+|---|---|
+| `ReviewCycle` | The states and transitions of a review cycle, as pure functions |
+| `ReviewRoundService` | The tool `sdd-review-round` for the three phases and for code |
+| `ReviewEventStore`, `ReviewVerdict`, `ReviewHandoff`, `ReviewerIndependence` | Immutable records, verdict checks, agent texts, and model comparison |
+| `GateService`, `RegressionGate`, `FixEvidence` | The tool `sdd-gate`: the regression command, its run, and fix evidence |
+| `ChangeIdentity`, `CodeReviewSubject` | The content under review, its epoch, and the list of changed files |
+| `GateValidity`, `GateCompletion`, `GateStatus` | One validity rule, one completion rule, and the status that uses both |
+| `AcceptanceCriteria`, `AcceptanceMap`, `CiReport` | Criterion identifiers, the map in the tasks artifact, and the CI report |
+
+A record binds to the key `<content hash>#<epoch>`. The epoch grows with each observed change, so an old record never becomes valid again after an undo.
 
 Rollback is an internal, disk-addressable service operation. It atomically resets the affected approvals and invalidates the rebuildable handoff cache. There is no public rollback tool.
 

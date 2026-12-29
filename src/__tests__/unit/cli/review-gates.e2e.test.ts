@@ -90,7 +90,7 @@ describe('regression command', () => {
     expect(readFileSync(configFile(), 'utf8')).toBe(JSON.stringify(other));
     expect(await feature.gate('set-command', { command: COMMAND })).toMatchObject({ command: COMMAND, changed: true, guide: expect.any(String) });
     expect(JSON.parse(readFileSync(configFile(), 'utf8'))).toEqual({ ...other, evidence: { ...other.evidence, regressionCommand: COMMAND, regressionCommandChanges: 1 } });
-    expect(existsSync(path.join(world.root, '.spec', '.sdd-config.lock'))).toBe(false);
+    expect(existsSync(path.join(world.root, '.spec', 'specs', '.sdd-config.lock'))).toBe(false);
     expect(await feature.approve('tasks')).toMatchObject({ approved: true });
   });
 });

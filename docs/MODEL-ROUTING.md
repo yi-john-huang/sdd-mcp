@@ -174,6 +174,26 @@ approvalConsensus:
 - **Reviewer names:** 1–4 unique reviewers per orchestrator matching `^[a-z0-9][a-z0-9._-]{0,39}$`. The name `jev` is reserved to prevent JEV sidecar collisions; naming a reviewer `agy` emits a loader warning because `.spec/sdd-config.json` defaults `approval.reviewers` to `["agy"]` when omitted.
 - **Governance and trust model:** Auto-approval runs only when the parent AND all configured reviewers unanimously approve the exact `phase`, `revision`, and `artifact_sha256` with strict 6-key JSON (`blockingFindings: []`), AND `.spec/sdd-config.json` explicitly sets `approval.mode: "delegated-reviewer"` and explicitly lists every reviewer `name` in `approval.reviewers`. Note that `approval.reviewers` authorizes reviewer **labels** while each user's `~/.config/sdd-mcp/model-roles.yaml` maps those labels to models.
 - **Persistence and escalation:** On unanimous consensus, the parent writes every reviewer's bound sidecar `.spec/specs/<feature>/review/<name>-<phase>-r<revision>.json` verbatim and calls `sdd-approve` once with the first configured reviewer. When `approval.mode` is `human`, any reviewer is missing from explicit `approval.reviewers`, or any reviewer rejects/errors/disagrees, consensus is advisory only and escalates to the human. The `sdd-tasks` test-case review checkpoint remains strictly human-only.
+- **Gated features:** For a new feature, the same reviewers run in review rounds with at most 5 rounds, and the server stores each verdict and writes the sidecars. After round 5, the human decides. See [Review rounds and gates](WORKFLOW.md#review-rounds-and-gates).
+
+## Code review gate and `codeReview.escalation`
+
+After the regression gate of a gated feature passes, `sdd-implement` runs the code review gate. On T3 Code and Orca, the `reviewer` route is the reviewer. Its `dispatch` value applies: `delegate` starts it directly, and `ask-once` and `inline` ask one time for each session, because an inline review satisfies no gate. Without an orchestrator, the installed `reviewer` agent is the only candidate.
+
+An optional third model can give advice on an escalated code review. Name it in `model-roles.yaml`:
+
+```yaml
+codeReview:
+  escalation:
+    t3Code: { name: sol-9, providerInstanceId: grok, model: grok-5-sol }
+    orca: { name: sol-9, agent: grok, model: grok-5-sol }
+```
+
+- Each entry has the form of an `approvalConsensus` reviewer. A file with only this section is valid.
+- The third model must differ from each author and each reviewer of the cycle. It runs one time and changes no finding; the human decides.
+- `setup-global` and `--check-model-roles` print one warning when an author role and its reviewer use the same model, because that reviewer is not independent. The exit code stays 0.
+- The regression gate needs `evidence.regressionCommand` in `.spec/sdd-config.json`, and the CI report of the acceptance regression map says whether CI runs that command. These settings belong to the project and not to this file.
+- Version 7.1.0 rejects the `codeReview` section. Remove it before a downgrade, and run `setup-global` again.
 
 ## Generated native metadata
 

@@ -110,6 +110,10 @@ flowchart LR
     Compact --> Host
 ```
 
+## Size after the review rounds
+
+The review rounds and gates add two tools, `sdd-review-round` and `sdd-gate`. Now 14 tools are defined and 13 are registered by default: 6,973 B with JEV off and 8,631 B with JEV on. The limits are 7,200 B and 8,900 B. The numbers in the other sections describe version 7.0.0.
+
 ## What stayed unchanged
 
 - `spec.json` stays on schema version 5. Existing `.spec/` directories need no migration.
