@@ -3,11 +3,10 @@ import path from 'node:path';
 import { inject, injectable } from 'inversify';
 import type { FileSystemPort } from '../../domain/ports.js';
 import { TYPES } from '../../infrastructure/di/types.js';
-import { withFilesystemLock } from '../../utils/withFilesystemLock.js';
 import { lookAtTree } from './ChangeIdentity.js';
 import { regressionCommandProblem } from './EvidenceSettings.js';
 import { FixEvidence, type FixResult, type FixRunKind } from './FixEvidence.js';
-import { applyGateChange, assertGatePhase, gateGuide, gateView, observeView, openConditions } from './GateCompletion.js';
+import { applyGateChange, assertCodeRecords, assertGatePhase, commitGateStep, gateGuide, gateView, observeView, openConditions, withCommandLock, type GateView } from './GateCompletion.js';
 import { statusGuide } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
 import { RegressionGate, type CallerEvidence, type RegressionResult } from './RegressionGate.js';
@@ -22,8 +21,6 @@ import { GovernanceError } from './WorkflowErrors.js';
  */
 
 const CONFIG_FILE = '.spec/sdd-config.json';
-/** In the folder that the content of a feature leaves out, so a held lock is not a change of the project. */
-const CONFIG_LOCK = '.spec/specs/.sdd-config.lock';
 /** The limit of `readProjectConfig`, which ignores a larger file. */
 const MAX_CONFIG_BYTES = 16 * 1024;
 
@@ -121,17 +118,17 @@ export class GateService {
 
   /** Completes a feature whose gates became valid with no action, for example because git or a test file returned. */
   private async finish(request: GateRequest): Promise<GateResult> {
-    const tree = await lookAtTree(this.engine.changeSource(request.projectRoot));
     return this.engine.withGatedFeature(request, async (feature) => {
       assertGateRevision(feature.gates, request.expectedGateRevision);
       assertGatePhase(feature);
-      const view = await gateView(feature, this.fileSystem, tree);
-      const next = applyGateChange(feature.gates, view, () => undefined);
-      if (!next.completed) {
-        const conditions = openConditions(next, view, observeView(feature.gates, view).subject);
+      await assertCodeRecords(feature.gates, this.fileSystem, feature.featureRoot);
+      const source = this.engine.changeSource(feature.projectRoot);
+      const accept = (next: ReviewGates, view: GateView): void => {
+        if (next.completed) return;
+        const conditions = openConditions(next, view, observeView(next, view).subject);
         throw new GovernanceError('GateNotSatisfied', `The feature cannot complete: ${conditions.map(({ reason }) => reason).join('; ')}. Inspect status, then complete the gate that it names.`, { conditions });
-      }
-      await feature.commitGates(next);
+      };
+      const { gates: next, view } = await commitGateStep({ feature, fileSystem: this.fileSystem, source, view: await gateView(feature, this.fileSystem, await lookAtTree(source)), change: () => undefined, accept });
       return { featureName: feature.featureName, action: request.action, completed: true, gateRevision: next.revision, guide: gateGuide(next, view) };
     });
   }
@@ -145,6 +142,7 @@ export class GateService {
 
   private async setCommand(request: GateRequest, feature: GatedFeature): Promise<GateResult> {
     assertGateRevision(feature.gates, request.expectedGateRevision);
+    if (feature.implementation?.complete && !feature.gates.completed) await assertCodeRecords(feature.gates, this.fileSystem, feature.featureRoot);
     const command = await this.acceptedCommand(request, feature);
     const changed = await this.writeCommand(feature.projectRoot, command);
     const gates = changed ? await this.afterCommandChange(feature) : feature.gates;
@@ -195,7 +193,7 @@ export class GateService {
 
   /** One change of the config file: it reads, builds, compares again, and replaces the file. */
   private async writeCommand(projectRoot: string, command: readonly string[]): Promise<boolean> {
-    return withFilesystemLock(path.join(projectRoot, CONFIG_LOCK), async ({ assertHeld }) => {
+    return withCommandLock(projectRoot, async ({ assertHeld }) => {
       const current = await this.readConfig(projectRoot);
       const content = nextConfig(current, command);
       if (content === undefined) return false;

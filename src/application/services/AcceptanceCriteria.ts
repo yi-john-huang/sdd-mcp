@@ -42,19 +42,23 @@ export interface AcceptanceCriteria {
   readonly ids: readonly string[];
   /** The sections whose top-level items are not 1 to n in order. */
   readonly misnumbered: readonly string[];
+  /** The sections with no top-level item, so with no identifier. */
+  readonly empty: readonly string[];
 }
 
 /** Reads every requirement section. An item that is deeper than the first item of its section is nested and has no identifier. */
 export function acceptanceCriteria(requirementsContent: string): AcceptanceCriteria {
   const ids: string[] = [];
   const misnumbered: string[] = [];
+  const empty: string[] = [];
   for (const { id, body } of uniqueSections(parseSections(visibleLines(requirementsContent), REQUIREMENT_HEADING).sections)) {
     const items = numberedItems(body);
     const top = items.filter(({ indent }) => indent <= (items[0] as Item).indent);
+    if (top.length === 0) empty.push(id);
     ids.push(...top.map(({ number }) => `${id}.${number}`));
     if (top.some(({ number }, position) => number !== position + 1)) misnumbered.push(id);
   }
-  return { ids, misnumbered };
+  return { ids, misnumbered, empty };
 }
 
 export const acceptanceCriterionIds = (requirementsContent: string): string[] => [...acceptanceCriteria(requirementsContent).ids];

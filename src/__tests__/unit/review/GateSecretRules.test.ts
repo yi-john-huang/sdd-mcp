@@ -21,6 +21,17 @@ const forms: Array<[string, string[], string, number, string]> = [
   ['a URL inside an option', ['--base-url=https://user:pa55word@example.invalid/'], 'pa55word', 0, 'url-credentials'],
   ['a URL after an option', ['--base-url', 'https://user:pa55word@example.invalid/'], 'pa55word', 1, 'url-credentials'],
   ['a GitHub token', [`ghp_${'a1'.repeat(12)}`], `ghp_${'a1'.repeat(12)}`, 0, 'secret-pattern'],
+  ['a quote inside a URL password', ["https://user:p'ass55word@example.invalid/"], 'ass55word', 0, 'url-credentials'],
+  ['a double quote and a comma inside a URL password', ['https://user:p",ass55word@example.invalid/'], 'ass55word', 0, 'url-credentials'],
+  ['a URL password above 1,000 characters', [`https://user:${'a'.repeat(1_000)}END55@example.invalid/`], 'END55', 0, 'url-credentials'],
+  ['an option value above 1,000 characters', ['--token', `${'a'.repeat(1_000)}END55`], 'END55', 1, 'secret-option'],
+  ['an option value above 1,000 characters after an equals sign', [`--deploy-pat=${'a'.repeat(1_000)}END55`], 'END55', 0, 'secret-option'],
+  ['a variable above 1,000 characters', [`CREDENTIALS=${'a'.repeat(1_000)}END55`], 'END55', 0, 'secret-assignment'],
+  ['a query parameter above 1,000 characters', [`https://example.invalid/?signing_key=${'a'.repeat(1_000)}END55`], 'END55', 0, 'secret-query'],
+  ['a quote inside an option value', ['--token', "p'ass55word"], 'ass55word', 1, 'secret-option'],
+  ['an option value that starts with a dash', ['--token', '-ass55word'], 'ass55word', 1, 'secret-option'],
+  ['a variable inside an option', ['--env=GITHUB_PAT=abc123'], 'abc123', 0, 'secret-assignment'],
+  ['a long option name', [`--${'x'.repeat(100)}-pat=abc123`], 'abc123', 0, 'secret-option'],
 ];
 
 const thrown = (action: () => void): GovernanceError | undefined => {
@@ -49,6 +60,7 @@ describe('GateSecretRules', () => {
     [['npx', 'jest', '--testPathPattern=token.test.ts', '-t', 'rejects a token']],
     [['npx', 'jest', '--max-tokens', '5', '--keyboard', 'us']],
     [['npm', 'test', '--', '--token', '--verbose']],
+    [['npm', 'test', '--', '--token', '-v']],
     [['npx', 'playwright', 'test', '--base-url', 'https://example.invalid/a?page=2&sort=key']],
     [['pytest', 'tests/test_login.py::test_password']],
   ])('accepts the argv %j', (argv) => {
@@ -64,6 +76,17 @@ describe('GateSecretRules', () => {
     });
   });
 
+  it.each([
+    [`{"token": "${'a'.repeat(600)}END55", "x": 1}`, '{"token": [REDACTED], "x": 1}'],
+    [`token: ${'a'.repeat(600)}END55, then more`, 'token: [REDACTED], then more'],
+    [`--token "${'a'.repeat(600)}END55" --verbose`, '--token [REDACTED] --verbose'],
+    ['{"args":["--deploy-pat=abc123","--verbose"]}', '{"args":["--deploy-pat=[REDACTED]","--verbose"]}'],
+    ["Run '--deploy-pat abc123'.", "Run '--deploy-pat [REDACTED]'."],
+  ])('consumes the complete value in the text %#', (text, expected) => {
+    expect(redactGateText(text).text).toBe(expected);
+    expect(redactGateText(expected)).toEqual({ text: expected, count: 0 });
+  });
+
   it('uses the secret names that the evidence runner removes from the environment', () => {
     const settings = resolveEvidenceSettings({}, undefined);
     for (const name of ['OPENAI_APIKEY', 'GITHUBTOKEN', 'GITHUB_PAT', 'DB_PASSWD', 'AWS_CREDENTIALS', 'PATH', 'PATTERN', 'KEYBOARD', 'HOME']) {
@@ -74,6 +97,7 @@ describe('GateSecretRules', () => {
 
   it('stays fast on long text', () => {
     const started = Date.now();
+    for (const part of ['--token-', 'a://', '?k', 'a:', 'token="', '--token ', '--a=(', 'token', 'TOKEN=\'x', "--token '"]) redactGateText(part.repeat(20_000));
     redactGateText(`${'--token-'.repeat(20_000)}${'a://'.repeat(20_000)}${'?k'.repeat(20_000)}`);
     expect(Date.now() - started).toBeLessThan(2_000);
   });

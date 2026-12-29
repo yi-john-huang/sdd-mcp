@@ -16,6 +16,7 @@ A feature that this version starts is gated: the rules below apply to it. A feat
 - **Regression gate:** The new tool `sdd-gate` checks and sets `evidence.regressionCommand`, and it runs the command after the last task. `evidence.regressionTimeoutMs` sets the time limit.
 - **Code review gate:** A gated feature completes only when its complete change has a review consensus or a human confirmation, and the regression tests pass for the same content. A fix of a behavioral finding needs a failing and a passing run of one test.
 - **Each criterion has a test:** The tasks of a gated feature need an acceptance regression map. It gives each acceptance criterion an e2e case or a reason. A CI report says whether a CI configuration contains the regression command.
+- **Final check:** Directly before the completion, the runtime looks again at the files, the regression command, the mapped test files, and the review records. With a difference, the feature stays open.
 - **Third-model advice:** `codeReview.escalation` in `model-roles.yaml` names an optional third model for an escalated code review.
 - **Same-model warnings:** `setup-global` and `--check-model-roles` warn when an author role and its reviewer use the same model.
 

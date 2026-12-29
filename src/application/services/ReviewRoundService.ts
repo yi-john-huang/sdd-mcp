@@ -3,8 +3,9 @@ import { inject, injectable } from 'inversify';
 import { z } from 'zod';
 import type { FileSystemPort } from '../../domain/ports.js';
 import { TYPES } from '../../infrastructure/di/types.js';
-import { changedSinceRound, changeIdentityOf, codeRoundStart, codeSubject, NO_IDENTITY, pathLabels, type CodeSubject } from './CodeReviewSubject.js';
-import { applyGateChange, assertGatePhase, gateGuide } from './GateCompletion.js';
+import { changedSinceRound, changeIdentityOf, codeRoundStart, codeSubject, NO_IDENTITY, pathLabels, subjectOf, type CodeSubject } from './CodeReviewSubject.js';
+import { assertGatePhase, commitGateStep, gateGuide } from './GateCompletion.js';
+import { redactGateText } from './GateSecretRules.js';
 import { cycleGuide } from './GuideCatalog.js';
 import {
   activeReviewers, applyCycleEvent, assertCanOpen, newCycle, openFindings, ownedOpenFindings, requiredFixes, ROUND_LIMIT, settle,
@@ -158,6 +159,20 @@ function assertLists(request: ReviewRoundRequest): void {
   }
 }
 
+/** The index and the results show a name, a provider, and a model as they are, so none of them can hold a secret. */
+function assertNoCredential(request: ReviewRoundRequest): void {
+  const people = { authors: request.authors, reviewers: request.reviewers, entries: request.entries, verdicts: request.verdicts };
+  for (const [list, items] of Object.entries(people)) {
+    for (const [index, item] of (items ?? []).entries()) {
+      const { replacement, ...own } = item as Readonly<Record<string, unknown>>;
+      const fields = { ...own, ...Object.fromEntries(Object.entries(replacement ?? {}).map(([key, value]) => [`replacement.${key}`, value])) } as Record<string, unknown>;
+      const field = Object.keys(fields).find((key) => IDENTIFIER_FIELD.test(key) && typeof fields[key] === 'string' && redactGateText(fields[key] as string).count > 0);
+      if (field) throw invalid(`The field ${list}.${index}.${field} contains a credential. Remove it, then send the call again.`);
+    }
+  }
+}
+const IDENTIFIER_FIELD = /(?:^|\.)(?:name|provider|model|reviewer)$/;
+
 type ApprovablePhase = Exclude<ReviewType, 'code'>;
 type RecordedAnswers = Exclude<RecordedOutcome, 'unavailable'>['answers'];
 
@@ -210,6 +225,7 @@ export class ReviewRoundService {
     };
     const action = Object.hasOwn(actions, request.action) ? actions[request.action] : undefined;
     assertLists(request);
+    assertNoCredential(request);
     if (!action) throw invalid(`The action ${request.action} is not known. Use one of ${Object.keys(actions).join(', ')}.`);
     return this.engine.withGatedFeature(request, async (feature) => action(await this.prepare(request, feature)));
   }
@@ -412,11 +428,11 @@ export class ReviewRoundService {
         return { reviewer, status: 'valid', verdict: outcome.verdict.raw, ids: Object.fromEntries(ids.map((id, position) => [id, (outcome.verdict.findings[position] as { id: string }).id.slice(0, 100)])) };
       }
       if (outcome?.ok === false) return { reviewer, status: 'unavailable', code: outcome.code, detail: outcome.detail };
-      return { reviewer, status: 'unavailable', code: 'no-verdict', detail: (unavailable ?? '').slice(0, 300) };
+      return { reviewer, status: 'unavailable', code: 'no-verdict', detail: unavailable ?? '' };
     });
     const event = this.event(call, result.cycle, 'verdicts', { round: result.cycle.rounds, entries: stored });
     return this.commit(call, result, [event], {
-      verdicts: stored.map(({ reviewer, status, code, detail, ids }) => ({
+      verdicts: event.data.entries.map(({ reviewer, status, code, detail, ids }) => ({
         reviewer, status: status === 'valid' ? (outcomes.get(reviewer) as { verdict: Verdict }).verdict.result : 'unavailable',
         ...(code ? { code, detail } : { findings: Object.keys(ids ?? {}) }),
       })),
@@ -568,8 +584,9 @@ export class ReviewRoundService {
     const result = applyCycleEvent(cycle, { kind: 'advise-record', status: advice.ok === true ? 'recorded' : 'failed' }, context);
     const { adviser } = (await this.latest(call.store, result.cycle, 'advice-input')).data;
     if (entry.reviewer !== adviser.name) throw invalid(`The open third-model run belongs to ${adviser.name}.`);
-    const payload = advice.ok === true ? { status: 'recorded' as const, positions: [...advice.positions] } : { status: 'failed' as const, detail: (advice as { detail: string }).detail.slice(0, 300), positions: [] };
-    return this.commit(call, result, [this.event(call, result.cycle, 'advice', payload)], { ...(payload.status === 'recorded' ? { positions: payload.positions as RoundSummary['positions'] } : {}), advice: payload.status });
+    const payload = advice.ok === true ? { status: 'recorded' as const, positions: [...advice.positions] } : { status: 'failed' as const, detail: (advice as { detail: string }).detail, positions: [] };
+    const event = this.event(call, result.cycle, 'advice', payload);
+    return this.commit(call, result, [event], { ...(payload.status === 'recorded' ? { positions: event.data.positions as RoundSummary['positions'] } : {}), advice: payload.status });
   }
 
   /** The human starts over. The earlier cycle stays in the record; a damaged one gets the mark `abandoned`. */
@@ -638,7 +655,7 @@ export class ReviewRoundService {
     return store.read(entry);
   }
 
-  private event<K extends ReviewEventKind>(call: Call, cycle: ReviewCycleRecord, kind: K, payload: ReviewEventPayload<K>, offset = 0): PreparedEvent {
+  private event<K extends ReviewEventKind>(call: Call, cycle: ReviewCycleRecord, kind: K, payload: ReviewEventPayload<K>, offset = 0): PreparedEvent<K> {
     return prepareEvent({ type: call.request.type, cycle: cycle.cycle, n: cycle.events.length + 1 + offset, at: call.at }, kind, payload);
   }
 
@@ -652,7 +669,12 @@ export class ReviewRoundService {
       draft.cycles[type] = cycles.at(-1)?.cycle === cycle.cycle ? [...cycles.slice(0, -1), cycle] : [...cycles, cycle];
     };
     // A code call also saves the observation and T18, and it can complete the feature, in the same write.
-    const gates = call.code ? applyGateChange(call.feature.gates, call.code.view, change) : mutateGates(call.feature.gates, change);
+    if (call.code) {
+      const { source, view: seen } = call.code;
+      const { gates, view } = await commitGateStep({ feature: call.feature, fileSystem: this.fileSystem, source, view: seen, change, events });
+      return this.describe({ ...call, code: subjectOf(source, gates, view) }, gates, currentCycle(gates, type), extra);
+    }
+    const gates = mutateGates(call.feature.gates, change);
     await call.store.commit(events, () => call.feature.commitGates(gates));
     return this.describe(call, gates, currentCycle(gates, type), extra);
   }

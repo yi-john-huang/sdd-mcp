@@ -69,6 +69,19 @@ describe('criterionRanges', () => {
   });
 });
 
+describe('AcceptanceCriteriaMissing for a gated feature', () => {
+  it('should need a numbered line that gives an identifier in each section', () => {
+    const service = new WorkflowValidationService();
+    const content = (...criteria: string[]) => ['# Requirements', section('FR-1', label, '1. a'), section('FR-2', ...criteria)].join('\n');
+    const inText = content(`${label} See 1. The order is created.`);
+    expect(service.validateRequirements(inText)).toMatchObject({ status: 'passed' });
+    expect(service.validateRequirements(inText, { gated: true })).toMatchObject({ status: 'failed', blockers: [{ code: 'AcceptanceCriteriaMissing', reference: 'FR-2' }] });
+    expect(service.validateRequirements(content(`${label} none`), { gated: true }).blockers).toHaveLength(1);
+    expect(service.validateRequirements(content(), { gated: true }).blockers.map(({ code }) => code)).not.toContain('AcceptanceCriteriaMissing');
+    expect(service.validateRequirements(content(`${label} 1. a`), { gated: true })).toMatchObject({ status: 'passed' });
+  });
+});
+
 describe('AcceptanceNumberingInvalid', () => {
   const irregular = ['# Requirements', section('FR-1', label, '1. a'), section('FR-2', label, '1. a', '3. b')].join('\n');
 

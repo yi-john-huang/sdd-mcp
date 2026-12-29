@@ -201,6 +201,8 @@ export class ContextCompactionService {
       implementation: spec.implementation,
       verifyCommand: spec.verifyCommand,
       gateDetails: spec.gateDetails,
+      // The next action depends on the completion. A feature that is not gated keeps its fingerprint.
+      ...(spec.gated ? { gatesOpen: spec.gatesOpen } : {}),
       sources: selected.documents.map(({ relativePath, content }) => [relativePath, content]),
     }));
     const fingerprint = this.hash(JSON.stringify({

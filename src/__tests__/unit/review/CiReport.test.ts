@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { ciReport } from '../../../application/services/CiReport';
@@ -16,6 +16,8 @@ function stub(files: Record<string, string | Error>) {
   const relative = (file: string) => path.relative(ROOT, file);
   return {
     reads,
+    exists: async (file: string) => relative(file) in files,
+    realpath: async (file: string) => file,
     readdir: async (directory: string) => {
       const names = Object.keys(files).filter((name) => path.dirname(name) === relative(directory)).map((name) => path.basename(name));
       if (names.length === 0) throw new Error('ENOENT');
@@ -25,11 +27,11 @@ function stub(files: Record<string, string | Error>) {
       if (!(relative(file) in files)) throw new Error('ENOENT');
       return { isFile: () => true, isDirectory: () => false };
     },
-    readFile: async (file: string) => {
+    readFileStart: async (file: string, maxBytes: number) => {
       reads.push(relative(file));
       const content = files[relative(file)];
       if (content instanceof Error) throw content;
-      return content;
+      return Buffer.from(content as string).subarray(0, maxBytes).toString('utf8');
     },
   };
 }
@@ -76,6 +78,30 @@ describe('CI report', () => {
   it('should treat a file with a read error as a file with no match', async () => {
     expect(await report({ '.gitlab-ci.yml': new Error('EACCES') })).toEqual({ status: 'not-found' });
     expect(await report({ '.gitlab-ci.yml': new Error('EACCES'), Jenkinsfile: LINE })).toEqual({ status: 'found', path: 'Jenkinsfile' });
+  });
+});
+
+describe('CI report on a real folder', () => {
+  it('should read no more than the limit, and nothing outside the project', async () => {
+    const folder = await mkdtemp(path.join(os.tmpdir(), 'sdd-ci-'));
+    try {
+      const root = path.join(folder, 'project');
+      await mkdir(root);
+      const large = `${LINE}\n${'x'.repeat(1024 * 1024)}`;
+      await writeFile(path.join(folder, 'outside.yml'), large);
+      await symlink('../outside.yml', path.join(root, '.gitlab-ci.yml'));
+      const fileSystem = new NodeFileSystemAdapter();
+      const start = jest.spyOn(fileSystem, 'readFileStart');
+      const whole = jest.spyOn(fileSystem, 'readFile');
+      expect(await ciReport(root, COMMAND, fileSystem)).toEqual({ status: 'no-ci-config' });
+      expect(start).not.toHaveBeenCalled();
+      await writeFile(path.join(root, 'Jenkinsfile'), large);
+      expect(await ciReport(root, COMMAND, fileSystem)).toEqual({ status: 'found', path: 'Jenkinsfile' });
+      expect((await start.mock.results[0]?.value as string).length).toBe(KIB_256);
+      expect(whole).not.toHaveBeenCalled();
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
   });
 });
 

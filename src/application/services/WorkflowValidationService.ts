@@ -1,5 +1,5 @@
 import { injectable } from 'inversify';
-import { acceptanceCriteria } from './AcceptanceCriteria.js';
+import { acceptanceCriteria, type AcceptanceCriteria } from './AcceptanceCriteria.js';
 import { acceptanceMapBlockers } from './AcceptanceMap.js';
 
 export interface ValidationBlocker {
@@ -224,6 +224,7 @@ export class WorkflowValidationService {
     if (!sections.some(({ id }) => id.startsWith('FR-'))) {
       blockers.push(blocker('FunctionalRequirementMissing', 'The requirements have no FR-N requirement section. Add at least one FR-N requirement section.'));
     }
+    const { misnumbered = [], empty = [] }: Partial<AcceptanceCriteria> = options.gated ? acceptanceCriteria(content) : {};
     for (const section of uniqueSections(sections)) {
       const values = requireMetadata(blockers, section, ['Objective', 'EARS Specification', 'Acceptance Criteria']);
       const ears = values['EARS Specification'];
@@ -231,11 +232,11 @@ export class WorkflowValidationService {
         blockers.push(blocker('EarsShallMissing', 'The EARS Specification has no SHALL. Add SHALL to state the required behavior.', section.id));
       }
       const acceptance = values['Acceptance Criteria'];
-      if (acceptance && !/(?:^|\s)\d+\.\s+\S/.test(acceptance)) {
+      if (acceptance && (empty.includes(section.id) || !/(?:^|\s)\d+\.\s+\S/.test(acceptance))) {
         blockers.push(blocker('AcceptanceCriteriaMissing', 'The Acceptance Criteria has no numbered item. Add a numbered item that starts with a digit and a period.', section.id));
       }
     }
-    for (const id of options.gated ? acceptanceCriteria(content).misnumbered : []) {
+    for (const id of misnumbered) {
       blockers.push(blocker('AcceptanceNumberingInvalid', 'The acceptance criteria are not numbered 1 to n in order. Correct the item numbers of this section.', id));
     }
     const requirementIds = uniqueSections(sections).map(({ id }) => id);

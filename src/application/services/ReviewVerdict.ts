@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { redactGateText } from './GateSecretRules.js';
 import { REVIEW_TYPES, REVIEWER_NAME_PATTERN, type ReviewType } from './ReviewGateState.js';
 
 /**
@@ -168,8 +169,11 @@ function parseObject(message: string): Record<string, unknown> | undefined {
   }
 }
 
+/** A detail can quote the message, so the redaction comes before the cut. */
+const detailText = (detail: string): string => redactGateText(detail).text.slice(0, MAX_DETAIL_CHARACTERS);
+
 function problem({ code, detail }: Problem): VerdictOutcome {
-  return { ok: false, code, detail: detail.slice(0, MAX_DETAIL_CHARACTERS) };
+  return { ok: false, code, detail: detailText(detail) };
 }
 
 const adviceForm = z.object({
@@ -179,7 +183,7 @@ export type AdvicePosition = z.infer<typeof adviceForm>['positions'][number];
 
 /** Reads the final message of the third model: exactly one position for each open finding. */
 export function parseAdvice(message: string, openFindings: readonly string[]): { readonly ok: true; readonly positions: readonly AdvicePosition[] } | { readonly ok: false; readonly detail: string } {
-  const failed = (detail: string): { ok: false; detail: string } => ({ ok: false, detail: detail.slice(0, MAX_DETAIL_CHARACTERS) });
+  const failed = (detail: string): { ok: false; detail: string } => ({ ok: false, detail: detailText(detail) });
   if (message.length > MAX_VERDICT_CHARACTERS) return failed(`${message.length} characters; the limit is ${MAX_VERDICT_CHARACTERS}`);
   const value = parseObject(message);
   if (!value) return failed('the message is not one JSON object with only white space around it');

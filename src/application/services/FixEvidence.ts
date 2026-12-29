@@ -3,8 +3,8 @@ import type { FileSystemPort } from '../../domain/ports.js';
 import type { TreeBinding } from '../../domain/types.js';
 import { lookAtTree } from './ChangeIdentity.js';
 import type { ObservedEvidence } from './EvidenceRunner.js';
-import type { EvidenceSettings } from './EvidenceSettings.js';
-import { applyGateChange, assertGatePhase, gateView } from './GateCompletion.js';
+import { regressionCommandSha256, type EvidenceSettings } from './EvidenceSettings.js';
+import { assertGatePhase, commitGateStep, gateView, type GateLook } from './GateCompletion.js';
 import { assertNoArgvCredential, redactGateText } from './GateSecretRules.js';
 import { cycleGuide } from './GuideCatalog.js';
 import type { CallerEvidence } from './RegressionGate.js';
@@ -71,7 +71,7 @@ export class FixEvidence {
       const run = request.evidence ? callerRun(request.evidence) : await this.serverRun(request.command as readonly string[], source.projectRoot, settings);
       const after = request.evidence ? before : await lookAtTree(source);
       assertOutcome(kind, run, settings);
-      return this.engine.withGatedFeature(request, (feature) => this.store(kind, request, feature, { run, before, after }));
+      return this.engine.withGatedFeature(request, (feature) => this.store(kind, request, feature, { run, before: { tree: before, commandSha256: regressionCommandSha256(settings) }, after }));
     });
   }
 
@@ -109,20 +109,22 @@ export class FixEvidence {
     };
   }
 
-  private async store(kind: FixRunKind, request: FixRequest, feature: GatedFeature, { run, before, after }: { run: Run; before: TreeBinding; after: TreeBinding }): Promise<FixResult> {
+  private async store(kind: FixRunKind, request: FixRequest, feature: GatedFeature, { run, before, after }: { run: Run; before: GateLook; after: TreeBinding }): Promise<FixResult> {
     const cycle = await this.openWork(kind, request, feature);
     const findings = [...(request.findings as readonly string[])];
-    const identity = identityOf(before);
+    const identity = identityOf(before.tree);
     if (kind === 'green') findings.forEach((id) => assertPair(id, cycle.fixes[id]?.red as FixRun, run, identity));
     const event = prepareEvent({ type: 'code', cycle: cycle.cycle, n: cycle.events.length + 1, at: new Date().toISOString() }, 'fix', {
       findings, run: kind, identity, exit_code: run.exitCode, ...(kind === 'check' ? { reason: request.reason } : {}), ...run.payload,
     } as ReviewEventPayload<'fix'>);
-    const next = applyGateChange(feature.gates, await gateView(feature, this.fileSystem, after), (draft: ReviewGates, order) => {
+    const change = (draft: ReviewGates, order: number): void => {
       const current = currentCycle(draft, 'code') as ReviewCycleRecord;
       for (const id of findings) current.fixes[id] = { ...current.fixes[id], [kind]: { order, identity, argv_sha256: run.argvSha256 } };
       current.events.push(event.entry);
+    };
+    const { gates: next } = await commitGateStep({
+      feature, fileSystem: this.fileSystem, source: this.engine.changeSource(feature.projectRoot), view: await gateView(feature, this.fileSystem, after), before, change, events: [event],
     });
-    await new ReviewEventStore(this.fileSystem, feature.featureRoot).commit([event], () => feature.commitGates(next));
     return {
       findings, record: `code-c${cycle.cycle}-${String(event.entry.n).padStart(3, '0')}-fix`, observed: run.observed, gateRevision: next.revision, guide: cycleGuide('code', cycle.state, cycle.round_open),
     };

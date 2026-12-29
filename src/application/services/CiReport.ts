@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { FileSystemPort } from '../../domain/ports.js';
+import { SpecPathResolver } from './SpecPathResolver.js';
 
 const WORKFLOW_DIRECTORY = '.github/workflows';
 const SINGLE_FILES = ['.gitlab-ci.yml', '.circleci/config.yml', 'azure-pipelines.yml', 'bitbucket-pipelines.yml', 'Jenkinsfile'];
@@ -12,10 +13,12 @@ export type CiReport =
   | { readonly status: 'not-found' }
   | { readonly status: 'no-ci-config' };
 
-type Reader = Pick<FileSystemPort, 'readFile' | 'readdir' | 'stat'>;
+type Reader = Pick<FileSystemPort, 'readFileStart' | 'readdir' | 'stat' | 'exists' | 'realpath'>;
 
-async function isFile(fileSystem: Reader, file: string): Promise<boolean> {
+/** A regular file of the project. A link to a file outside the project is not a CI configuration of it. */
+async function isFile(fileSystem: Reader, projectRoot: string, file: string): Promise<boolean> {
   try {
+    await new SpecPathResolver(fileSystem).assertContained(projectRoot, file);
     return (await fileSystem.stat(file)).isFile();
   } catch {
     return false;
@@ -34,8 +37,7 @@ async function workflowFiles(projectRoot: string, fileSystem: Reader): Promise<s
 /** The start of the file up to the size limit; a file that cannot be read has no text. */
 async function boundedText(fileSystem: Reader, file: string): Promise<string> {
   try {
-    const content = await fileSystem.readFile(file);
-    return Buffer.byteLength(content) <= MAX_FILE_BYTES ? content : Buffer.from(content).subarray(0, MAX_FILE_BYTES).toString('utf8');
+    return await fileSystem.readFileStart?.(file, MAX_FILE_BYTES) ?? '';
   } catch {
     return '';
   }
@@ -48,7 +50,7 @@ export async function ciReport(projectRoot: string, command: readonly string[] |
   for (const candidate of [...await workflowFiles(projectRoot, fileSystem), ...SINGLE_FILES]) {
     if (files === MAX_FILES) break;
     const file = path.join(projectRoot, candidate);
-    if (!await isFile(fileSystem, file)) continue;
+    if (!await isFile(fileSystem, projectRoot, file)) continue;
     files += 1;
     if (text && (await boundedText(fileSystem, file)).includes(text)) return { status: 'found', path: candidate };
   }

@@ -1,3 +1,4 @@
+import { ContextCompactionService } from '../../../application/services/ContextCompactionService';
 import { applyGateChange, type GateView } from '../../../application/services/GateCompletion';
 import { observationOf } from '../../../application/services/ChangeIdentity';
 import { GateService } from '../../../application/services/GateService';
@@ -161,6 +162,19 @@ describe('the status of a gated feature after the last task', () => {
     const failing = project.engine();
     jest.spyOn(project.fileSystem, 'writeFileAtomic').mockRejectedValue(new Error('disk full'));
     await expect(failing.getFeatureStatus({ projectRoot: project.root, featureName: 'one' })).rejects.toThrow('disk full');
+  });
+
+  it('should give new context after the completion, and not `not-modified`', async () => {
+    await project.feature('none', { cases: false });
+    const contexts = new ContextCompactionService(project.fileSystem, { debug: () => undefined, info: () => undefined, warn: () => undefined, error: () => undefined });
+    const load = (ifNoneMatch?: string) => contexts.loadContext({ projectRoot: project.root, featureName: 'none', mode: 'compact', ...(ifNoneMatch ? { ifNoneMatch } : {}) });
+    const before = await load();
+    expect(before.content).toContain('Settle the gate that sdd-status names');
+    expect((await load(before.fingerprint)).cacheStatus).toBe('not-modified');
+    await project.storeGates({ completed: { identity: 'unavailable', regression: 'not-applicable', code_review: 'human' } }, 'none');
+    const after = await load(before.fingerprint);
+    expect(after.cacheStatus).not.toBe('not-modified');
+    expect(after.content).toContain('Implementation is complete.');
   });
 
   it('should name a gate, and not the completion, after the last task record and in the handoff', async () => {

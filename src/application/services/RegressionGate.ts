@@ -2,7 +2,7 @@ import type { FileSystemPort } from '../../domain/ports.js';
 import { ciReport, type CiReport } from './CiReport.js';
 import type { EvidenceRunOutcome } from './EvidenceRunner.js';
 import { regressionCommandSha256, type EvidenceSettings } from './EvidenceSettings.js';
-import { applyGateChange, assertGatePhase, gateGuide, gateView, mappedTestFiles, missingTestFiles } from './GateCompletion.js';
+import { assertCodeRecords, assertGatePhase, commitGateStep, gateGuide, gateView, mappedTestFiles, missingTestFiles, type GateView } from './GateCompletion.js';
 import { redactGateText } from './GateSecretRules.js';
 import { MAX_FAILED_RUNS } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
@@ -71,6 +71,7 @@ export class RegressionGate {
   private async plan(request: RegressionRequest, feature: GatedFeature): Promise<Plan | RegressionResult> {
     assertGateRevision(feature.gates, request.expectedGateRevision);
     assertGatePhase(feature);
+    await assertCodeRecords(feature.gates, this.fileSystem, feature.featureRoot);
     const testFiles = mappedTestFiles(await feature.readArtifact('tasks'));
     if (testFiles.length === 0) return { regression: 'not-applicable', gateRevision: feature.gates.revision, guide: guide('code-round') };
     const settings = await feature.evidenceSettings();
@@ -106,37 +107,37 @@ export class RegressionGate {
     return { before, after: await look(), exitCode: observed.exitCode, observed, record };
   }
 
-  /** Stores the pass or the failure count, together with the observation of the tree after the run. */
+  /** Stores the pass or the failure count, together with the observations of the tree before and after the run. */
   private async store(request: RegressionRequest, plan: Plan, attempt: Attempt, feature: GatedFeature): Promise<RegressionResult> {
     assertGateRevision(feature.gates, request.expectedGateRevision);
     const { revision } = assertGatePhase(feature);
+    await assertCodeRecords(feature.gates, this.fileSystem, feature.featureRoot);
     const view = await gateView(feature, this.fileSystem, attempt.after.tree);
     const missing = plan.missing.length > 0 ? plan.missing : view.missing;
     const changedPaths = snapshotDifference(attempt.before, attempt.after);
     const problems = failures(plan, attempt, { missing, changedPaths, commandChanged: view.commandSha256 !== regressionCommandSha256(plan.settings) });
     const failedRuns = request.resume === true ? 0 : feature.gates.regression?.failed_runs ?? 0;
-    const commit = async (change: (order: number, subject: string) => NonNullable<ReviewGates['regression']>): Promise<ReviewGates> => {
-      const next = applyGateChange(feature.gates, view, (draft, order, subject) => { draft.regression = change(order, subject); });
-      await feature.commitGates(next);
-      return next;
-    };
+    const commit = async (change: (order: number, subject: string) => NonNullable<ReviewGates['regression']>): Promise<{ gates: ReviewGates; view: GateView }> => commitGateStep({
+      feature, fileSystem: this.fileSystem, source: this.engine.changeSource(feature.projectRoot), view, before: { tree: attempt.before.tree, commandSha256: regressionCommandSha256(plan.settings) },
+      change: (draft, order, subject) => { draft.regression = change(order, subject); },
+    });
 
     if (problems.length > 0) {
-      const { revision: gateRevision } = await commit(() => ({ failed_runs: failedRuns + 1 }));
+      const { gates: { revision: gateRevision } } = await commit(() => ({ failed_runs: failedRuns + 1 }));
       throw new GovernanceError('RegressionGateFailed', `The regression gate failed: ${problems.join('; ')}. Fix the cause, then run the gate again.`, {
         ...(attempt.observed ? { observed: attempt.observed } : {}), ...(missing.length > 0 ? { missing } : {}), ...(changedPaths.length > 0 ? { changedPaths } : {}), failedRuns: failedRuns + 1, gateRevision,
       });
     }
     // Without both looks, the runtime cannot show that the command kept the tree, so the pass has no identity.
     const proven = attempt.before.tree.status === 'bound' && attempt.after.tree.status === 'bound';
-    const next = await commit((order, subject) => ({
+    const { gates: next, view: last } = await commit((order, subject) => ({
       failed_runs: 0,
       pass: {
         argv: [...plan.command], subject: proven ? subject : `unavailable#${subject.slice(subject.lastIndexOf('#') + 1)}`, order, implementation_revision: revision, exit_code: 0, ...definedOnly(attempt.record),
       },
     }));
     return {
-      regression: 'passed', gateRevision: next.revision, guide: gateGuide(next, view), ...(attempt.observed ? { observed: attempt.observed } : {}), ciReport: await ciReport(feature.projectRoot, plan.command, this.fileSystem),
+      regression: 'passed', gateRevision: next.revision, guide: gateGuide(next, last), ...(attempt.observed ? { observed: attempt.observed } : {}), ciReport: await ciReport(feature.projectRoot, plan.command, this.fileSystem),
       ...(next.completed ? { completed: true as const } : {}),
     };
   }

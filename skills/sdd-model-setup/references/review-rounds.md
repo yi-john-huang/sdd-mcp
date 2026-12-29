@@ -125,7 +125,7 @@ Continue with the task that status names. Write each mapped e2e test in its owne
 2. Call `sdd-review-round` with the type `code` and the action `open`, then follow "Dispatch".
 3. A `critical` or `important` finding blocks. A `minor` finding never blocks. The word "blocker" of a user means `critical`, and "major" means `important`.
 4. When JEV is on, run its `security` and `principles` checks as in `sdd-review`. A JEV result is advice and does not change whether a finding blocks.
-5. When no reviewer can run, or the human does not permit reviewer agents, the human does the review. The same applies after `ChangeIdentityUnavailable` or `ChangeCoverageUnavailable`. Show the changed files, and after a clear answer send `decide` with `humanReview` and `confirm`.
+5. When no reviewer can run, or the human does not permit reviewer agents, the human does the review. The same applies after `ChangeIdentityUnavailable` or `ChangeCoverageUnavailable`. Show the changed files and ask for a clear answer. With no review cycle, send `decide` with `humanReview` and `confirm` in one call. With a cycle, omit `humanReview` and follow "Code review decision"; its `decide` call ends the rounds.
 
 ## Fix evidence
 
@@ -153,8 +153,8 @@ When no fix is required, send `confirm` with the `changeIdentity` of the last re
 ## Third-model advice
 
 1. The choice exists only when `codeReview.escalation` names a third model for the active orchestrator, and that model differs from each author and each reviewer of the cycle. In every other case, show the choice as unavailable and give the reason.
-2. Call `advise-open` with that model as the only entry of `reviewers`. Pass the returned text unchanged to one read-only run.
-3. Call `advise-record` with its final message unchanged as `verdict`, or with `unavailable`.
+2. Call `advise-open` with that model as the only entry of `reviewers`: its `name`, `provider`, and `model`. Pass the returned text unchanged to one read-only run.
+3. Call `advise-record` with exactly one entry in `verdicts`: the `reviewer` name, and its final message unchanged as `verdict` or the reason as `unavailable`.
 4. The third model runs one time for each cycle. Never retry it. A position changes no finding; the human decides.
 
 ## Completion

@@ -1,13 +1,16 @@
 import path from 'node:path';
 import type { FileSystemPort } from '../../domain/ports.js';
 import type { TreeBinding } from '../../domain/types.js';
+import { withFilesystemLock, type FilesystemLockLease } from '../../utils/withFilesystemLock.js';
 import { parseAcceptanceMap } from './AcceptanceMap.js';
-import { observationOf, type ChangeObservation } from './ChangeIdentity.js';
+import { lookAtTree, observationOf, type ChangeObservation, type ChangeSource } from './ChangeIdentity.js';
 import { regressionCommandSha256 } from './EvidenceSettings.js';
 import { cycleGuide, guide } from './GuideCatalog.js';
 import { isGateRecordValid, type GateContext } from './GateValidity.js';
 import { settle } from './ReviewCycle.js';
+import { ReviewEventStore, type PreparedEvent } from './ReviewEventStore.js';
 import { currentCycle, mutateGates, type ReviewGates } from './ReviewGateState.js';
+import { SpecPathResolver } from './SpecPathResolver.js';
 import type { GatedFeature } from './WorkflowEngineService.js';
 import { GovernanceError } from './WorkflowErrors.js';
 
@@ -16,6 +19,15 @@ import { GovernanceError } from './WorkflowErrors.js';
  * and the regression gate and the code review gate are satisfied for the same current subject key. Each gate write
  * after the last task goes through `applyGateChange`, so an observed change and the completion are never missed.
  */
+
+/** In the folder that the content of a feature leaves out, so a held lock is not a change of the project. */
+const COMMAND_LOCK = '.spec/specs/.sdd-config.lock';
+/** The holder can look at the tree of a large project. */
+const COMMAND_LOCK_TIMEOUT_MS = 15_000;
+
+/** The regression command belongs to the project, and two features hold different feature locks. The order is: feature lock, then this lock. */
+export const withCommandLock = <T>(projectRoot: string, action: (lease: FilesystemLockLease) => Promise<T>): Promise<T> =>
+  withFilesystemLock(path.join(projectRoot, COMMAND_LOCK), action, { timeoutMs: COMMAND_LOCK_TIMEOUT_MS });
 
 /** What the gates are compared with at one moment. */
 export interface GateView {
@@ -37,8 +49,14 @@ export interface GateCondition {
 /** The test files of the map, each one time. */
 export const mappedTestFiles = (tasks: string): string[] => [...new Set(parseAcceptanceMap(tasks).cases.flatMap(({ testFile }) => testFile ?? []))];
 
+/** A file that is a link to a place outside the project counts as missing, because its content is not in the change. */
 export async function missingTestFiles(fileSystem: FileSystemPort, projectRoot: string, testFiles: readonly string[]): Promise<string[]> {
-  const found = await Promise.all(testFiles.map((file) => fileSystem.stat(path.join(projectRoot, file)).then((stats) => stats.isFile(), () => false)));
+  const resolver = new SpecPathResolver(fileSystem);
+  const isProjectFile = async (file: string): Promise<boolean> => {
+    await resolver.assertContained(projectRoot, file);
+    return (await fileSystem.stat(file)).isFile();
+  };
+  const found = await Promise.all(testFiles.map((file) => isProjectFile(path.join(projectRoot, file)).catch(() => false)));
   return testFiles.filter((_, index) => !found[index]);
 }
 
@@ -97,25 +115,82 @@ function settleCode(draft: ReviewGates, subject: string): void {
   if (cycles && current) cycles[cycles.length - 1] = settle(current, { type: 'code', subject });
 }
 
+/** One look at the content and the command. */
+export type GateLook = Pick<GateView, 'tree' | 'commandSha256'>;
+
 export interface GateChangeOptions {
+  /** What a run saw before its command. The observations count in their order, so an undo by the command is a change. */
+  readonly before?: GateLook;
+  /** The look directly before the write, when a result was built on an earlier one. The completion uses this look. */
+  readonly recheck?: GateView;
   /** Status only saves the observation: it completes nothing and does not count as an action. */
   readonly observationOnly?: boolean;
 }
 
 /**
- * The next gates after one accepted call: the change itself, the observation of now, T18, and the completion record
- * when no condition is open. The caller writes the result in one step.
+ * The next gates after one accepted call: each observation in its order with T18, the change itself, and the
+ * completion record when no condition is open. The caller writes the result in one step.
  */
-export function applyGateChange(gates: ReviewGates, view: GateView, change: (draft: ReviewGates, order: number, subject: string) => void, { observationOnly = false }: GateChangeOptions = {}): ReviewGates {
-  const { observed, subject } = observeView(gates, view);
+export function applyGateChange(gates: ReviewGates, view: GateView, change: (draft: ReviewGates, order: number, subject: string) => void, { observationOnly = false, before, recheck }: GateChangeOptions = {}): ReviewGates {
+  const last = recheck ?? view;
   return mutateGates(gates, (draft, order) => {
-    change(draft, order, subject);
-    draft.observed = observed;
-    settleCode(draft, subject);
-    if (observationOnly || openConditions(draft, view, subject).length > 0) return;
+    const observe = ({ tree, commandSha256 }: GateLook, onSubject?: (subject: string) => void): string => {
+      const { observed, subject } = observationOf(draft.observed, tree, commandSha256);
+      onSubject?.(subject);
+      draft.observed = observed;
+      settleCode(draft, subject);
+      return subject;
+    };
+    // A tree that is not available proves no change.
+    if (before?.tree.status === 'bound') observe(before);
+    observe(view, (subject) => change(draft, order, subject));
+    const subject = observe(last);
+    if (observationOnly || openConditions(draft, last, subject).length > 0) return;
     draft.completed = {
-      identity: view.tree.status === 'bound' ? view.tree.sha256 : 'unavailable', regression: view.hasCases ? 'passed' : 'not-applicable',
-      code_review: satisfiedReview(contextOf(draft, view, subject)) as 'consensus' | 'human', at: new Date().toISOString(),
+      identity: last.tree.status === 'bound' ? last.tree.sha256 : 'unavailable', regression: last.hasCases ? 'passed' : 'not-applicable',
+      code_review: satisfiedReview(contextOf(draft, last, subject)) as 'consensus' | 'human', at: new Date().toISOString(),
     };
   }, { observationOnly });
+}
+
+/** Rejects a gate call while a stored record of the current code cycle is missing or changed. */
+export async function assertCodeRecords(gates: ReviewGates, fileSystem: FileSystemPort, featureRoot: string): Promise<void> {
+  const cycle = currentCycle(gates, 'code');
+  if (cycle) await new ReviewEventStore(fileSystem, featureRoot).check(cycle);
+}
+
+export interface GateStep {
+  readonly feature: GatedFeature;
+  readonly fileSystem: FileSystemPort;
+  readonly source: ChangeSource;
+  /** What the call saw; its change is bound to this view. */
+  readonly view: GateView;
+  readonly before?: GateLook;
+  readonly change: (draft: ReviewGates, order: number, subject: string) => void;
+  /** The event files of the call. */
+  readonly events?: readonly PreparedEvent[];
+  /** Rejects the result directly before the write. */
+  readonly accept?: (gates: ReviewGates, view: GateView) => void;
+}
+
+/**
+ * Writes one accepted call. The completion is final, so a call that would complete the feature looks again at the
+ * tree, the command, the mapped test files, and the review records after its event files are written. It does this
+ * under the lock of the command. With a difference, the call still counts, but the feature stays open.
+ */
+export async function commitGateStep({ feature, fileSystem, source, view, before, change, events = [], accept }: GateStep): Promise<{ readonly gates: ReviewGates; readonly view: GateView }> {
+  const commit = async (gates: ReviewGates, last: GateView): Promise<{ gates: ReviewGates; view: GateView }> => {
+    accept?.(gates, last);
+    await feature.commitGates(gates);
+    return { gates, view: last };
+  };
+  const planned = applyGateChange(feature.gates, view, change, { ...(before ? { before } : {}) });
+  const store = new ReviewEventStore(fileSystem, feature.featureRoot);
+  if (!planned.completed) return store.commit(events, () => commit(planned, view));
+  return store.commit(events, () => withCommandLock(feature.projectRoot, async () => {
+    const recheck = await gateView(feature, fileSystem, await lookAtTree(source));
+    const gates = applyGateChange(feature.gates, view, change, { ...(before ? { before } : {}), recheck });
+    await assertCodeRecords(gates, fileSystem, feature.featureRoot);
+    return commit(gates, recheck);
+  }));
 }

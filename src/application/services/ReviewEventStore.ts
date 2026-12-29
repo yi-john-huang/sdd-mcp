@@ -119,11 +119,19 @@ const PAYLOADS = {
 export type ReviewEventPayload<K extends ReviewEventKind = ReviewEventKind> = z.infer<(typeof PAYLOADS)[K]>;
 
 export interface EventHeader { readonly type: ReviewType; readonly cycle: number; readonly n: number; readonly at: string }
-export interface PreparedEvent { readonly entry: ReviewEventEntry; readonly bytes: string }
+export interface PreparedEvent<K extends ReviewEventKind = ReviewEventKind> {
+  readonly entry: ReviewEventEntry;
+  readonly bytes: string;
+  /** The payload as it is stored. A result shows this text, and not the text of the call. */
+  readonly data: ReviewEventPayload<K>;
+}
 export type StoredEvent<K extends ReviewEventKind = ReviewEventKind> = EventHeader & { readonly version: 1; readonly kind: K; readonly redactions: number; readonly data: ReviewEventPayload<K> };
 
 /** Paths, hashes, and section keys are references that later calls compare, so redaction leaves them. */
 const REFERENCE_KEYS: ReadonlySet<string> = new Set(['paths', 'changed', 'section_index', 'tree', 'argv', 'artifact', 'changes_file', 'sha256', 'output_sha256']);
+
+/** Text that the runtime cuts by itself. The cut comes after the redaction, so it shows no part of a secret. */
+const CUT_KEYS: Readonly<Record<string, number>> = { detail: 300, output_excerpt: 8_192 };
 
 function redactPayload(value: unknown): { value: unknown; count: number } {
   let count = 0;
@@ -132,7 +140,7 @@ function redactPayload(value: unknown): { value: unknown; count: number } {
     if (typeof node === 'string') {
       const result = redactGateText(node);
       count += result.count;
-      return result.text;
+      return result.text.slice(0, CUT_KEYS[key ?? '']);
     }
     if (Array.isArray(node)) return node.map((child) => walk(child));
     if (node === null || typeof node !== 'object') return node;
@@ -143,21 +151,21 @@ function redactPayload(value: unknown): { value: unknown; count: number } {
 
 const sha256 = (bytes: string): string => createHash('sha256').update(bytes).digest('hex');
 
-/** Validates, redacts, and serializes one event. Nothing is written. */
-export function prepareEvent<K extends ReviewEventKind>(header: EventHeader, kind: K, payload: ReviewEventPayload<K>): PreparedEvent {
-  const parsed = PAYLOADS[kind].safeParse(payload);
+/** Redacts, validates, and serializes one event, so that each stored event can be read again. Nothing is written. */
+export function prepareEvent<K extends ReviewEventKind>(header: EventHeader, kind: K, payload: ReviewEventPayload<K>): PreparedEvent<K> {
+  const { value, count } = redactPayload(payload);
+  const parsed = PAYLOADS[kind].safeParse(value);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     throw new GovernanceError('InvalidParams', `The ${kind} record is invalid at ${issue?.path.join('.') || 'its top level'}. Correct this field and send the call again.`);
   }
-  const { value, count } = redactPayload(parsed.data);
   const { type, cycle, n, at } = header;
-  const bytes = `${JSON.stringify({ version: 1, type, cycle, n, kind, at, redactions: count, data: value })}\n`;
+  const bytes = `${JSON.stringify({ version: 1, type, cycle, n, kind, at, redactions: count, data: parsed.data })}\n`;
   if (Buffer.byteLength(bytes, 'utf8') > MAX_EVENT_BYTES) {
     throw new GovernanceError('InvalidParams', `The ${kind} record is above 4 MiB. Split it into more than one call.`);
   }
   const file = `${DIRECTORY}/${type}-c${cycle}-${String(n).padStart(3, '0')}-${kind}.json`;
-  return { entry: { n, kind, file, sha256: sha256(bytes) }, bytes };
+  return { entry: { n, kind, file, sha256: sha256(bytes) }, bytes, data: parsed.data as ReviewEventPayload<K> };
 }
 
 /** The round number of a cycle is the count of its rounds, which its `input` events define. */
@@ -174,14 +182,14 @@ export class ReviewEventStore {
    * Writes the event files and then calls `commitIndex`, inside the feature lock of the caller. When the process
    * stops in between, the files have no index entry and do not count.
    */
-  async commit(events: readonly PreparedEvent[], commitIndex: () => Promise<void>): Promise<void> {
+  async commit<T>(events: readonly PreparedEvent[], commitIndex: () => Promise<T>): Promise<T> {
     for (const event of events) await this.write(event);
-    await commitIndex();
+    return commitIndex();
   }
 
-  /** Confirms that each indexed file of the cycle exists and is unchanged. The store repairs nothing. */
+  /** Confirms that each indexed file of the cycle exists, is unchanged, and can be read. The store repairs nothing. */
   async check(cycle: Pick<ReviewCycleRecord, 'events'>): Promise<void> {
-    for (const entry of cycle.events) await this.verifiedBytes(entry);
+    for (const entry of cycle.events) await this.read(entry as ReviewEventEntry & { readonly kind: ReviewEventKind });
   }
 
   async read<K extends ReviewEventKind>(entry: ReviewEventEntry & { readonly kind: K }): Promise<StoredEvent<K>> {

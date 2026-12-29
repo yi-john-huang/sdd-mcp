@@ -17,29 +17,71 @@ export type SecretRule = 'secret-pattern' | 'url-credentials' | 'secret-option' 
 
 interface SecretForm {
   readonly rule: SecretRule;
-  /** Groups: the text to keep, the name (empty when the form has no name), and the secret value. */
-  readonly regex: RegExp;
-  /** Text after the value that stays. */
-  readonly suffix?: string;
+  /** Finds the text before a value; the group is the name. Its delimiters are outside the name, so matching is linear. */
+  readonly head: RegExp;
+  /** The end of the value that starts at `start`; the same position means that there is no value. */
+  end(text: string, start: number): number;
+  /** Whether the name is a secret name; `isSecretName` when absent. */
+  readonly secret?: (name: string) => boolean;
 }
 
-const QUOTED = '"[^"\\n]{1,500}"|\'[^\'\\n]{1,500}\'';
+/** The first position from `start` at which `pattern` matches, or the end of the text. */
+function indexFrom(text: string, pattern: RegExp, start: number): number {
+  const search = new RegExp(pattern.source, 'g');
+  search.lastIndex = start;
+  return search.exec(text)?.index ?? text.length;
+}
 
-// Every expression uses bounded classes, so matching is linear.
+/** A quote ends a value only before white space or punctuation; in `p'ass` it belongs to the value. */
+const CLOSING_QUOTE = '["\'`](?=$|[\\s,:)\\]}]|[.;!?](?:\\s|$))';
+const valueEnd = (delimiters: string): SecretForm['end'] => {
+  const stop = new RegExp(`[\\s${delimiters}]|${CLOSING_QUOTE}`);
+  return (text, start) => {
+    const quote = text[start];
+    if (quote !== '"' && quote !== "'") return indexFrom(text, stop, start);
+    const close = indexFrom(text, new RegExp(`[${quote}\\n]`), start + 1);
+    // An opening quote with no partner is a character of the value.
+    if (text[close] !== quote) return indexFrom(text, stop, start + 1);
+    return close === start + 1 ? start : indexFrom(text, stop, close + 1);
+  };
+};
+
+/** The user information of a URL ends at the last `@` before the path. */
+function userInformationEnd(text: string, start: number): number {
+  return start + Math.max(text.slice(start, indexFrom(text, /[\s/?#]/, start)).lastIndexOf('@'), 0);
+}
+
+/** After `--token `, the next word is the value, unless it has the form of another option: `--x` or `-x`. */
+const isOption = (text: string, start: number): boolean => /^-(?:-|.(?:\s|$)|$)/.test(text.slice(start, start + 3));
+const plainEnd = valueEnd('');
+
 const FORMS: readonly SecretForm[] = [
-  { rule: 'url-credentials', regex: /(\b[a-z][a-z0-9+.-]{0,30}:\/\/)()([^\s/?#"'`<>]{1,1000})@/gi, suffix: '@' },
-  { rule: 'secret-query', regex: /([?&]([\w.-]{1,80})=)([^\s&#"'`<>]{1,1000})/g },
-  { rule: 'secret-option', regex: new RegExp(`((?:^|(?<=[\\s"'\`(]))(--?[A-Za-z][\\w.-]{0,80})(?:=|\\s{1,3}(?!-)))(${QUOTED}|[^\\s"'\`]{1,1000})`, 'g') },
-  { rule: 'secret-assignment', regex: new RegExp(`((?:^|(?<=[\\s"'\`(;]))([A-Za-z_][\\w.-]{0,80})=(?!=))(${QUOTED}|[^\\s"'\`;]{1,1000})`, 'g') },
+  { rule: 'url-credentials', head: /:\/\/()/g, end: userInformationEnd, secret: () => true },
+  { rule: 'secret-query', head: /[?&]([\w.-]+)=/g, end: valueEnd('&#') },
+  { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)=/g, end: plainEnd },
+  { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)(?:[ \t]+|\s{1,3})/g, end: (text, start) => (isOption(text, start) ? start : plainEnd(text, start)) },
+  { rule: 'secret-assignment', head: /(?<![^\s"'`(;=,{])([A-Za-z_][\w.-]*)=(?!=)/g, end: valueEnd(';') },
+  // `redactSecrets` reads at most 500 characters of such a value, so this form removes the rest.
+  { rule: 'secret-pattern', head: /((?:api[_-]?key|secret|token|passw(?:or)?d)[\w.-]{0,40})["']?\s{0,3}[:=]\s{0,3}/gi, end: valueEnd(',;'), secret: () => true },
 ];
 
 /** Replaces the values of one form and calls `onMatch` for each of them. */
-function applyForm(form: SecretForm, text: string, onMatch: () => void): string {
-  return text.replace(form.regex, (match: string, keep: string, name: string, value: string) => {
-    if ((name !== '' && !isSecretName(name)) || value === REDACTED) return match;
+function applyForm({ head, end, secret = isSecretName }: SecretForm, text: string, onMatch: () => void): string {
+  const search = new RegExp(head.source, head.flags);
+  let result = '';
+  let copied = 0;
+  for (let match = search.exec(text); match; match = search.exec(text)) {
+    const start = search.lastIndex;
+    // Without a value, the search goes on directly after the name: a value can hold another form.
+    if (!secret(match[1] as string)) continue;
+    const stop = end(text, start);
+    if (stop === start || text.slice(start, stop) === REDACTED) continue;
     onMatch();
-    return `${keep}${REDACTED}${form.suffix ?? ''}`;
-  });
+    result += text.slice(copied, start) + REDACTED;
+    copied = stop;
+    search.lastIndex = stop;
+  }
+  return result + text.slice(copied);
 }
 
 /** Replaces each known secret form in text that the runtime stores for a review or a gate. */
@@ -70,7 +112,7 @@ export function findArgvCredential(argv: readonly string[]): ArgvCredential | un
   for (const [position, element] of argv.entries()) {
     const next = argv[position + 1];
     // `--token x`: the name and the value are two elements.
-    if (/^--?[A-Za-z][\w.-]*$/.test(element) && next !== undefined && !next.startsWith('-') && isSecretName(element)) {
+    if (/^--?[A-Za-z][\w.-]*$/.test(element) && next && !isOption(next, 0) && isSecretName(element)) {
       return { position: position + 1, rule: 'secret-option' };
     }
     const rule = formIn(element);

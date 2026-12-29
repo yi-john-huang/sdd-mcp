@@ -26,10 +26,13 @@ export const NO_IDENTITY = 'identity unavailable';
 export const changeIdentityOf = ({ content }: CodeSubject): string => (content === 'unavailable' ? NO_IDENTITY : content);
 
 export async function codeSubject(source: ChangeSource, fileSystem: FileSystemPort, feature: GatedFeature): Promise<CodeSubject> {
-  const view = await gateView(feature, fileSystem, await lookAtTree(source));
-  const { subject } = observeView(feature.gates, view);
+  return subjectOf(source, feature.gates, await gateView(feature, fileSystem, await lookAtTree(source)));
+}
+
+export function subjectOf(source: ChangeSource, gates: ReviewGates, view: GateView): CodeSubject {
+  const { subject } = observeView(gates, view);
   // Without a tree, only a pass that is older than the confirmation shows that the confirmed content passed.
-  const needsPass = view.tree.status === 'unavailable' && openConditions(feature.gates, view, subject).some(({ gate }) => gate === 'regression');
+  const needsPass = view.tree.status === 'unavailable' && openConditions(gates, view, subject).some(({ gate }) => gate === 'regression');
   return {
     source, view, subject, content: view.tree.status === 'bound' ? view.tree.sha256 : 'unavailable',
     ...(needsPass ? { confirmProblem: 'the change has no identity, so the regression gate must pass before the confirmation' } : {}),

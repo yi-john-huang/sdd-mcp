@@ -262,7 +262,8 @@ describe('fix evidence', () => {
     const x = await completed();
     await x.escalate([IMPORTANT]);
     expect(await x.round('decide', { decisions: [{ finding: 'F1', decision: 'must-fix' }] })).toMatchObject({ state: 'human-decided', requiredFixes: 1 });
-    expect(await x.round('respond', { responses: [fixed('F1')] })).toMatchObject({ code: 'ReviewResponseMissing' });
+    await check(x, 'F1');
+    expect(await x.round('respond', { responses: [fixed('F1')] })).toMatchObject({ code: 'ReviewResponseMissing', details: { rule: 'fixed needs changed content' } });
     write('src/order.ts', 'with a guard');
     await check(x, 'F1');
     expect(await x.round('respond', { responses: [fixed('F1')] })).toMatchObject({ state: 'human-decided', round: 1, requiredFixes: 0 });
