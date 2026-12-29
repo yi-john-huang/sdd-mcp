@@ -618,6 +618,24 @@ describe('GlobalSetupCLI argument and native location resolution', () => {
     expect(fs.readFileSync(skill, 'utf8')).toBe('# User-owned customization');
   });
 
+  it('upgrades Codex after Codex saved its own table inside the managed block', async () => {
+    const config = path.join(home, '.codex/config.toml');
+    const end = '# <<< sdd-mcp managed runtime\n';
+    const hooks = '\n[hooks.state]\n';
+    expect((await versionedCli('4.0.0').run({ target: 'codex' }))[0].failed).toEqual([]);
+    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace(end, `${hooks}${end}`));
+
+    const upgraded = (await versionedCli(PACKAGE_VERSION).run({ target: 'codex' }))[0];
+
+    expect(upgraded.conflicts).toEqual([]);
+    expect(upgraded.failed).toEqual([]);
+    const next = fs.readFileSync(config, 'utf8');
+    expect(next).toContain(`sdd-mcp-server@${PACKAGE_VERSION}`);
+    expect(next.endsWith(`${end}${hooks}`)).toBe(true);
+    expect(fs.readFileSync(path.join(home, '.agents/skills/sdd-requirements/SKILL.md'), 'utf8'))
+      .toContain(`Version ${PACKAGE_VERSION}`);
+  });
+
   it('serializes two versions across runtime and Skills commit points', async () => {
     const old = versionedCli('4.0.0');
     const current = versionedCli(PACKAGE_VERSION);
