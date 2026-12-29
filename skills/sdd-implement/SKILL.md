@@ -7,6 +7,7 @@ disable-model-invocation: true
 # SDD Implementation
 
 Work inline in the current turn. MCP calls are internal: never ask the user to call a backend tool, and never show backend JSON.
+When a result has a `guide`, read and follow its section.
 
 ## Execution Mode
 

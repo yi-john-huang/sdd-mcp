@@ -393,4 +393,83 @@ describe('model-role-config', () => {
       expect(loadModelConfig(agy).warnings.some(w => /agy/.test(w))).toBe(true);
     });
   });
+
+  describe('same-model warnings', () => {
+    const same = (host: string, author: string, reviewer = 'reviewer') => `${host}: ${author} and ${reviewer} use the same model, so the review is not independent. Set another model for one of them.`;
+    const warnings = (yaml: string): readonly string[] => loadModelConfig(writeYaml(yaml)).warnings;
+    const consensus = (key: 't3Code' | 'orca', model: string) => `approvalConsensus:\n  ${key}:\n    - { name: first, ${key === 'orca' ? 'agent: claude' : 'driverKind: claudeAgent'}, model: ${model} }\n    - { name: second, ${key === 'orca' ? 'agent: codex' : 'driverKind: codex'}, model: other-model }\n`;
+
+    it.each([
+      ['planner', 'claudeCode', 'Claude Code', '{ model: claude-same }'], ['architect', 'claudeCode', 'Claude Code', 'claude-same'], ['implementer', 'claudeCode', 'Claude Code', '{ model: claude-same, effort: low }'],
+      ['planner', 'codex', 'Codex', 'openai/gpt-same:high'], ['architect', 'codex', 'Codex', 'openai/gpt-same:low'], ['implementer', 'codex', 'Codex', 'other/GPT-Same:max'],
+      ['planner', 'omp', 'OMP', 'openai/gpt-same:high'], ['architect', 'omp', 'OMP', 'openai/gpt-same:low'], ['implementer', 'omp', 'OMP', 'other/GPT-Same:max'],
+    ])('should warn when %s and the reviewer have one model on %s', (role, key, host, value) => {
+      const reviewer = key === 'claudeCode' ? 'claude-same' : 'openai/gpt-same:xhigh';
+      expect(warnings(`modelRoles:\n  ${role}: { ${key}: ${value} }\n  reviewer: { ${key}: '${reviewer}' }\n`)).toEqual([same(host, role)]);
+    });
+
+    it.each([['t3Code', 'T3 Code'], ['orca', 'Orca']] as const)('should compare the %s routes with each consensus reviewer and with the reviewer route', (key, host) => {
+      const route = (model: string) => (key === 'orca' ? `{ agent: x, model: ${model} }` : `{ driverKind: x, model: ${model} }`);
+      const roles = (models: Record<string, string>) => `modelRoles:\n${Object.entries(models).map(([role, model]) => `  ${role}: { ${key}: ${route(model)} }\n`).join('')}`;
+      expect(warnings(roles({ planner: 'same-model', architect: 'vendor/Same-Model', implementer: 'same-model' }) + consensus(key, 'same-model'))).toEqual([same(host, 'planner', 'the consensus reviewer first'), same(host, 'architect', 'the consensus reviewer first')]);
+      expect(warnings(roles({ implementer: 'same-model', reviewer: 'same-model' }))).toEqual([same(host, 'implementer')]);
+      expect(warnings(roles({ planner: 'same-model', architect: 'same-model', reviewer: 'same-model' }))).toEqual([]);
+    });
+
+    it('should give no warning for two defaults, and one when the file sets one model of a pair to the default of the other', () => {
+      expect(warnings('orchestrator: auto\n')).toEqual([]);
+      expect(warnings('modelRoles:\n  security-auditor: openai/gpt-x:high\n  reviewer: { claudeCode: { effort: low } }\n')).toEqual([]);
+      const { model } = ROLE_MODEL_ROUTES.reviewer.codex;
+      expect(warnings(`modelRoles:\n  planner: { codex: 'openai/${model}:high' }\n`)).toEqual([same('Codex', 'planner')]);
+    });
+
+    it('should not compare an Orca route that names no model', () => {
+      expect(warnings('modelRoles:\n  implementer: { orca: { agent: claude } }\n  reviewer: { orca: { agent: claude } }\n')).toEqual([]);
+    });
+  });
+
+  describe('codeReview.escalation', () => {
+    const load = (yaml: string) => loadModelConfig(writeYaml(yaml));
+    const failure = (yaml: string): string => {
+      try { load(yaml); return ''; } catch (error) { expect(error).toBeInstanceOf(CliUsageError); return (error as Error).message; }
+    };
+
+    it('should accept a file with only this section, for one or both orchestrators', () => {
+      const t3Code = { name: 'sol-9', driverKind: 'grok', model: 'grok-5-sol', options: { effort: 'high' } };
+      const orca = { name: 'sol-9', agent: 'grok', model: 'grok-5-sol', effort: 'high' };
+      for (const escalation of [{ t3Code }, { orca }, { t3Code, orca }]) {
+        const { orchestratorConfig, warnings: found } = load(`codeReview: ${JSON.stringify({ escalation })}\n`);
+        expect(orchestratorConfig).toEqual({ orchestrator: 'auto', codeReview: { escalation } });
+        expect(found).toEqual([]);
+      }
+    });
+
+    it.each<[string, unknown, string]>([
+      ['an unknown key', { t3Code: { name: 'a', driverKind: 'x', model: 'm', prompt: 's3cret' } }, 'codeReview.escalation.t3Code: unrecognized key "<key>"'],
+      ['no provider', { t3Code: { name: 'a', model: 'm' } }, 'codeReview.escalation.t3Code: MISSING_PROVIDER'],
+      ['a credential option', { t3Code: { name: 'a', driverKind: 'x', model: 'm', options: { apiKey: 's3cret' } } }, 'codeReview.escalation.t3Code.options.<key>: CREDENTIAL_KEY'],
+      ['a reserved name', { orca: { name: 'jev', agent: 'x' } }, 'codeReview.escalation.orca.name: RESERVED_NAME'],
+      ['a list', { orca: [{ name: 'a', agent: 'x' }] }, 'codeReview.escalation.orca: invalid_type'],
+      ['no entry', {}, 'codeReview.escalation: EMPTY_CONFIG'],
+    ])('should reject %s with the sanitized message', (_name, escalation, message) => {
+      const found = failure(`codeReview: ${JSON.stringify({ escalation })}\n`);
+      expect(found).toBe(`Invalid model roles file: ${message}`);
+      expect(found).not.toContain('s3cret');
+    });
+
+    it('should fail at load when a note of the code review gate is above its limit', () => {
+      const { routes, orchestratorConfig } = load("modelRoles:\n  reviewer: { orca: { agent: codex, model: gpt-x } }\ncodeReview: { escalation: { t3Code: { name: a, driverKind: x, model: m } } }\n");
+      const place = (config: typeof orchestratorConfig, roles = routes): string => {
+        try { assertOrchestratorNoteBytes(roles, config, { role: 60, consensus: 60 }); return ''; } catch (error) { return (error as Error).message; }
+      };
+      expect(place(orchestratorConfig, ROLE_MODEL_ROUTES as ModelRoutes)).toMatch(/codeReview\.escalation\.t3Code exceeds 60 bytes/);
+      const long = { ...routes, reviewer: { ...routes.reviewer, orca: { ...routes.reviewer.orca!, model: 'm'.repeat(1_300) } } };
+      expect(() => assertOrchestratorNoteBytes(long, { orchestrator: 'orca' })).toThrow(/modelRoles\.reviewer\.orca/);
+    });
+
+    it('should reject a section with no escalation or another key', () => {
+      expect(failure('codeReview: {}\n')).toBe('Invalid model roles file: codeReview.escalation: invalid_type');
+      expect(failure('codeReview: { rounds: 9 }\n')).toContain('unrecognized key');
+    });
+  });
 });

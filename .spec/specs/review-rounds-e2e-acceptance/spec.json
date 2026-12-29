@@ -5,7 +5,7 @@
   "language": "en",
   "phase": "implementation",
   "created_at": "2026-12-28T15:16:38.441Z",
-  "updated_at": "2026-12-29T04:47:28.438Z",
+  "updated_at": "2026-12-29T04:55:02.847Z",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -54,7 +54,7 @@
     }
   },
   "implementation": {
-    "revision": 133,
+    "revision": 145,
     "tasks_revision": 3,
     "legacy_imported": false,
     "tasks": {
@@ -7733,8 +7733,104 @@
         "dependencies": [
           "1.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/model-role-config.test.ts",
+            "exit_code": 1,
+            "summary": "nfig under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/cli/model-role-config.test.ts\n  ● model-role-config › same-model warnings › should warn when planner and the reviewer have one model on claudeCode\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Claude Code: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when architect and the reviewer have one model on claudeCode\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Claude Code: architect and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when implementer and the reviewer have one model on claudeCode\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Claude Code: implementer and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when planner and the reviewer have one model on codex\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Codex: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when architect and the reviewer have one model on codex\n\n    expect(received).toEqual(expected) // deep eq",
+            "observed_at": "2026-12-29T04:48:49.579Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/model-role-config.test.ts"
+            ],
+            "output_sha256": "6a0fad5b33b8c37912ecd6171d836c1243418f03a856cd3eb7f9414208bb043a",
+            "duration_ms": 1421,
+            "output_excerpt": "nfig under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/cli/model-role-config.test.ts\n  ● model-role-config › same-model warnings › should warn when planner and the reviewer have one model on claudeCode\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Claude Code: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when architect and the reviewer have one model on claudeCode\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Claude Code: architect and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when implementer and the reviewer have one model on claudeCode\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Claude Code: implementer and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when planner and the reviewer have one model on codex\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Codex: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when architect and the reviewer have one model on codex\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Codex: architect and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when implementer and the reviewer have one model on codex\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Codex: implementer and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when planner and the reviewer have one model on omp\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"OMP: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when architect and the reviewer have one model on omp\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"OMP: architect and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should warn when implementer and the reviewer have one model on omp\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"OMP: implementer and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should compare the t3Code routes with each consensus reviewer and with the reviewer route\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 4\n    + Received  + 1\n\n    - Array [\n    -   \"T3 Code: planner and the consensus reviewer first use the same model, so the review is not independent. Set another model for one of them.\",\n    -   \"T3 Code: architect and the consensus reviewer first use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should compare the orca routes with each consensus reviewer and with the reviewer route\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 4\n    + Received  + 1\n\n    - Array [\n    -   \"Orca: planner and the consensus reviewer first use the same model, so the review is not independent. Set another model for one of them.\",\n    -   \"Orca: architect and the consensus reviewer first use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › same-model warnings › should give no warning for two defaults, and one when the file sets one model of a pair to the default of the other\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Codex: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\",\n    - ]\n    + Array []\n\n  ● model-role-config › codeReview.escalation › should accept a file with only this section, for one or both orchestrators\n\n    CliUsageError: Invalid model roles file: unrecognized key \"<key>\"; EMPTY_CONFIG\n\n  ● model-role-config › codeReview.escalation › should reject an unknown key with the sanitized message\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"Invalid model roles file: codeReview.escalation.t3Code: unrecognized key \\\"<key>\\\"\"\n    Received: \"Invalid model roles file: unrecognized key \\\"<key>\\\"; EMPTY_CONFIG\"\n\n  ● model-role-config › codeReview.escalation › should reject no provider with the sanitized message\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"Invalid model roles file: codeReview.escalation.t3Code: MISSING_PROVIDER\"\n    Received: \"Invalid model roles file: unrecognized key \\\"<key>\\\"; EMPTY_CONFIG\"\n\n  ● model-role-config › codeReview.escalation › should reject a credential option with the sanitized message\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"Invalid model roles file: codeReview.escalation.t3Code.options.<key>: CREDENTIAL_KEY\"\n    Received: \"Invalid model roles file: unrecognized key \\\"<key>\\\"; EMPTY_CONFIG\"\n\n  ● model-role-config › codeReview.escalation › should reject a reserved name with the sanitized message\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"Invalid model roles file: codeReview.escalation.orca.name: RESERVED_NAME\"\n    Received: \"Invalid model roles file: unrecognized key \\\"<key>\\\"; EMPTY_CONFIG\"\n\n  ● model-role-config › codeReview.escalation › should reject a list with the sanitized message\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"Invalid model roles file: codeReview.escalation.orca: invalid_type\"\n    Received: \"Invalid model roles file: unrecognized key \\\"<key>\\\"; EMPTY_CONFIG\"\n\n  ● model-role-config › codeReview.escalation › should reject no entry with the sanitized message\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"Invalid model roles file: codeReview.escalation: EMPTY_CONFIG\"\n    Received: \"Invalid model roles file: unrecognized key \\\"<key>\\\"; EMPTY_CONFIG\"\n\n  ● model-role-config › codeReview.escalation › should reject a section with no escalation or another key\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"Invalid model roles file: codeReview.escalation: invalid_type\"\n    Received: \"Invalid model roles file: unrecognized key \\\"<key>\\\"; EMPTY_CONFIG\"\n\nTest Suites: 1 failed, 1 total\nTests:       20 failed, 12 passed, 32 total\nSnapshots:   0 total\nTime:        1.13 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/model-role-config.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "08cfa6a88c76e9e9dce8d6e24d327606cbe83e4708e0f56741dbe79fe1a2104b",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/model-role-config.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/model-role-config.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       32 passed, 32 total\nSnapshots:   0 total\nTime:        1.135 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/model-role-config.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:49:19.846Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/model-role-config.test.ts"
+            ],
+            "output_sha256": "27313fe09c628c9b673d97016b24bc26dabbf540409f684b396b609d24cd414b",
+            "duration_ms": 1379,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/model-role-config.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       32 passed, 32 total\nSnapshots:   0 total\nTime:        1.135 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/model-role-config.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "a83a31d4fac845c221980f64fd20a4a3d3e8059fe58cb132e270d23722a920af",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/model-role-config.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/model-role-config.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       32 passed, 32 total\nSnapshots:   0 total\nTime:        0.642 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/model-role-config.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:49:27.495Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/model-role-config.test.ts"
+            ],
+            "output_sha256": "7e4a1c4382f9c5495a294ee55733aa3004fd2931b1efc5a4ebd63d2df23ba4c9",
+            "duration_ms": 878,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/model-role-config.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       32 passed, 32 total\nSnapshots:   0 total\nTime:        0.642 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/model-role-config.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "a83a31d4fac845c221980f64fd20a4a3d3e8059fe58cb132e270d23722a920af",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/model-role-config.test.ts",
+                  "token": "51b7f2eb5e2b17e2d33a490e3ad486d873bdea0d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-compat.e2e.test.ts",
+                  "token": "343d21a037839c21ce4e019c37a173f369fedf1b"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-guidance.e2e.test.ts",
+                  "token": "4730a55f86853a723da7d52dc4764521c157f34f"
+                },
+                {
+                  "path": "src/cli/model-role-config.ts",
+                  "token": "1c03789ae9b56edb38fcad72f731ef4233fc8ccc"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/cli/model-role-config.ts",
           "src/cli/setup-global.ts",
@@ -7743,7 +7839,20 @@
           "src/__tests__/unit/cli/review-compat.e2e.test.ts",
           "src/__tests__/unit/cli/fixtures/compat-7.1.0.json"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/cli/model-role-config.ts",
+          "src/__tests__/unit/cli/model-role-config.test.ts",
+          "src/__tests__/unit/cli/review-guidance.e2e.test.ts",
+          "src/__tests__/unit/cli/review-compat.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "7d463a6d92ad164680d5bb3021ac7aedc70d1d94df198f4b68fff4c6a126feb6",
+          "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+          "prefix": "",
+          "dirty": [],
+          "dirty_truncated": false
+        }
       },
       "8.2": {
         "title": "Shared reference file, Skill pointer lines, and the reviewer agent",
@@ -7753,8 +7862,142 @@
           "7.3",
           "7.4"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/review-guidance-text.test.ts",
+            "exit_code": 1,
+            "summary": "ed substring: \"the count of open findings; each minor finding with your response; each escalation; each human decision;\"\n    Received string:    \"\"\n\n  ● the shared review reference › should state the rule for report: fallbacks\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"and each fallback.\"\n    Received string:    \"\"\n\n  ● the shared review reference › should have the section that the guide revise names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Revise a draft\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide round names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Spec review round\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide dispatch names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Dispatch\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide respond names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Author responses\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide choice names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Unavailable reviewer\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide approval names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Approval question\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide decision names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Human decision\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide tasks names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Acceptance regression map\"\n",
+            "observed_at": "2026-12-29T04:51:20.658Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/review-guidance-text.test.ts"
+            ],
+            "output_sha256": "9b1bb0ef5829816c82ed4a480d8ba56b139beac7bb4b9f64957804849e634cd0",
+            "duration_ms": 808,
+            "output_excerpt": "ed substring: \"the count of open findings; each minor finding with your response; each escalation; each human decision;\"\n    Received string:    \"\"\n\n  ● the shared review reference › should state the rule for report: fallbacks\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"and each fallback.\"\n    Received string:    \"\"\n\n  ● the shared review reference › should have the section that the guide revise names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Revise a draft\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide round names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Spec review round\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide dispatch names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Dispatch\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide respond names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Author responses\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide choice names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Unavailable reviewer\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide approval names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Approval question\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide decision names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Human decision\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide tasks names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Acceptance regression map\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide command names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Regression command\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide regression names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Regression gate\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide code-round names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Code review gate\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide code-decision names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Code review decision\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide fix names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Fix evidence\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide advice names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Third-model advice\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide finish names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Completion\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have the section that the guide implement names\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Implementation\"\n    Received array: [\"\"]\n\n  ● the shared review reference › should have one section for each heading, and no text for an unknown guide\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 16\n    Received:   0\n\n  ● the shared review reference › should name only sections that exist\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 5\n    Received:   0\n\n  ● the shared review reference › should name every action of both tools\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"`open`\"\n    Received string:    \"\"\n\n  ● the Skills and the reviewer agent › should point sdd-requirements to the guide in one short line\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 1\n    Received length: 0\n    Received array:  []\n\n  ● the Skills and the reviewer agent › should point sdd-design to the guide in one short line\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 1\n    Received length: 0\n    Received array:  []\n\n  ● the Skills and the reviewer agent › should point sdd-tasks to the guide in one short line\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 1\n    Received length: 0\n    Received array:  []\n\n  ● the Skills and the reviewer agent › should point sdd-implement to the guide in one short line\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 1\n    Received length: 0\n    Received array:  []\n\n  ● the Skills and the reviewer agent › should send the user of sdd-review to sdd-implement for the gate\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"When status names `code-review` as the next action, tell the user to continue with `sdd-implement`.\"\n    Received array: [\"---\", \"name: sdd-review\", \"description: Review a focused change for correctness, regressions, security, and maintainability.\", \"disable-model-invocation: true\", \"---\", \"\", \"# Code Review\", \"\", \"## Required Review\", \"\", …]\n\n  ● the Skills and the reviewer agent › should give the format of the acceptance regression map in the tasks reference\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected value: \"## Acceptance Regression Map\"\n    Received array: [\"# Task Planning Reference\", \"\", \"Read only for formatting and decomposition help.\", \"\", \"## Task Template\", \"\", \"```markdown\", \"### 1.1 Observable outcome\", \"**Covers:** FR-1, NFR-1, D-1\", \"**Dependencies:** none\", …]\n\n  ● the Skills and the reviewer agent › should tell the reviewer agent how to answer a review round\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"## Review Rounds\"\n    Received string:    \"---\n    name: reviewer\n    description: Correctness and maintainability reviewer for a focused change\n    role: reviewer\n    expertise: Correctness, data flow, compatibility, performance, security\n    ---·\n    # Reviewer Agent·\n    Review the handed-off diff or artifact. Prioritize reproducible defects over style preferences.·\n    ## Assignment·\n    - Establish contracts and trace data ownership, mutation, state transitions, errors, concurrency, and resource lifecycle.\n    - Check boundaries, precedence, compatibility, performance cliffs, authorization, validation, injection, secret handling, and sensitive logging where relevant.\n    - Validate tests as behavioral evidence; reject incidental assertions, nondeterminism, swallowed errors, and missing plausible failure cases.\n    - Report only findings with a concrete trigger, observable impact, location, and source-level remedy. Order critical, important, then minor.\n    - Do not edit unless explicitly assigned. Do not claim checks that were not run.·\n    This is a depth-one read-only assignment. Do not spawn or delegate. Return missing context as a blocker rather than guessing.·\n    ## Result Contract·\n    Return at most 2,048 estimated tokens with exactly these sections:·\n    1. **Decisions** — merge judgment and severity-ranked findings.\n    2. **Affected artifacts** — cited paths/lines; no copied diff.\n    3. **Verification evidence** — code paths and commands actually checked.\n    4. **Unresolved blockers** — assumptions or residual risk; `None` when empty.\n    \"\n\nTest Suites: 1 failed, 1 total\nTests:       79 failed, 79 total\nSnapshots:   0 total\nTime:        0.577 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/review-guidance-text.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "202d76c5447066c3f590efdc68025c7cbdf0155c795d83cf86b697645d7cf3ed",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/review-guidance-text.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/review-guidance-text.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       79 passed, 79 total\nSnapshots:   0 total\nTime:        0.573 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/review-guidance-text.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:51:27.690Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/review-guidance-text.test.ts"
+            ],
+            "output_sha256": "a026f5ca72b5967867d3a19246782282481575ff84d0520eac790878a5177e54",
+            "duration_ms": 815,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/review-guidance-text.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       79 passed, 79 total\nSnapshots:   0 total\nTime:        0.573 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/review-guidance-text.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "29a4ac0ad7630ee688cfe6578fe42b2fdcd6ede30db2af0e6b0e5477cc8eac75",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/review-guidance-text.test.ts src/__tests__/unit/cli/canonical-assets.test.ts src/__tests__/unit/cli/skill-evals.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/canonical-assets.test.ts\nPASS src/__tests__/unit/cli/review-guidance-text.test.ts\nPASS src/__tests__/unit/cli/skill-evals.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       103 passed, 103 total\nSnapshots:   0 total\nTime:        0.617 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/review-guidance-text.test.ts|src\\/__tests__\\/unit\\/cli\\/canonical-assets.test.ts|src\\/__tests__\\/unit\\/cli\\/skill-evals.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:51:43.014Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/review-guidance-text.test.ts",
+              "src/__tests__/unit/cli/canonical-assets.test.ts",
+              "src/__tests__/unit/cli/skill-evals.test.ts"
+            ],
+            "output_sha256": "b458f7254357eb70f71ef69026ade7f455de387ed72b2653a50c71413ee07257",
+            "duration_ms": 940,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/canonical-assets.test.ts\nPASS src/__tests__/unit/cli/review-guidance-text.test.ts\nPASS src/__tests__/unit/cli/skill-evals.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       103 passed, 103 total\nSnapshots:   0 total\nTime:        0.617 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/review-guidance-text.test.ts|src\\/__tests__\\/unit\\/cli\\/canonical-assets.test.ts|src\\/__tests__\\/unit\\/cli\\/skill-evals.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "29a4ac0ad7630ee688cfe6578fe42b2fdcd6ede30db2af0e6b0e5477cc8eac75",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "agents/reviewer.md",
+                  "token": "36d24df328af87183faf26d961bf6b1adb32c32e"
+                },
+                {
+                  "path": "skills/sdd-design/SKILL.md",
+                  "token": "08ab3db9a0f0370f3e234d8b3f82f0a4c53e7f91"
+                },
+                {
+                  "path": "skills/sdd-implement/SKILL.md",
+                  "token": "24c6813875d45c48025ab8b7e92978fa77c7f379"
+                },
+                {
+                  "path": "skills/sdd-model-setup/references/review-rounds.md",
+                  "token": "c56c5f5c48e08f54779066dd8f26f438a8d098f1"
+                },
+                {
+                  "path": "skills/sdd-requirements/SKILL.md",
+                  "token": "c32ab3f0afbf01afb21a50315096e8478ae5c94e"
+                },
+                {
+                  "path": "skills/sdd-review/SKILL.md",
+                  "token": "ae6ff5c71cdd13f1c13a0c1a320c7f42a205caf1"
+                },
+                {
+                  "path": "skills/sdd-tasks/REFERENCE.md",
+                  "token": "79a914269247ca31974a6e89012bca37168eca57"
+                },
+                {
+                  "path": "skills/sdd-tasks/SKILL.md",
+                  "token": "8b70d28cedf033a0991cda84f18b602e78149d03"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/model-role-config.test.ts",
+                  "token": "51b7f2eb5e2b17e2d33a490e3ad486d873bdea0d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-compat.e2e.test.ts",
+                  "token": "343d21a037839c21ce4e019c37a173f369fedf1b"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-guidance-text.test.ts",
+                  "token": "232f6fb1e7f77840408e11cd08b8f35b106f235d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-guidance.e2e.test.ts",
+                  "token": "4730a55f86853a723da7d52dc4764521c157f34f"
+                },
+                {
+                  "path": "src/cli/model-role-config.ts",
+                  "token": "1c03789ae9b56edb38fcad72f731ef4233fc8ccc"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "skills/sdd-model-setup/references/review-rounds.md",
           "skills/sdd-requirements/SKILL.md",
@@ -7768,7 +8011,42 @@
           "src/__tests__/unit/cli/review-guidance-text.test.ts",
           "src/__tests__/unit/cli/canonical-assets.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "skills/sdd-model-setup/references/review-rounds.md",
+          "skills/sdd-requirements/SKILL.md",
+          "skills/sdd-design/SKILL.md",
+          "skills/sdd-tasks/SKILL.md",
+          "skills/sdd-implement/SKILL.md",
+          "skills/sdd-review/SKILL.md",
+          "skills/sdd-tasks/REFERENCE.md",
+          "agents/reviewer.md",
+          "src/__tests__/unit/cli/review-guidance-text.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "a83a31d4fac845c221980f64fd20a4a3d3e8059fe58cb132e270d23722a920af",
+          "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/cli/model-role-config.test.ts",
+              "token": "51b7f2eb5e2b17e2d33a490e3ad486d873bdea0d"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-compat.e2e.test.ts",
+              "token": "343d21a037839c21ce4e019c37a173f369fedf1b"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-guidance.e2e.test.ts",
+              "token": "4730a55f86853a723da7d52dc4764521c157f34f"
+            },
+            {
+              "path": "src/cli/model-role-config.ts",
+              "token": "1c03789ae9b56edb38fcad72f731ef4233fc8ccc"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "8.3": {
         "title": "Rendered notes and lines for each host",
@@ -7777,8 +8055,164 @@
           "8.1",
           "8.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/orchestrator-notes.test.ts src/__tests__/unit/cli/target-skill-renderer.test.ts",
+            "exit_code": 1,
+            "summary": "ing-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/cli/orchestrator-notes.test.ts\n  ● orchestrator-notes › the notes of the code review gate › gives sdd-implement the reviewer route with its dispatch value\n\n    expect(received).toMatch(expected)\n\n    Matcher error: received value must be a string\n\n    Received has value: undefined\n\n  ● orchestrator-notes › the notes of the code review gate › shows inline as a question, because an inline review satisfies no gate\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"dispatch=inline (ask once/session)\"\n    Received string:    \"\"\n\n  ● orchestrator-notes › the notes of the code review gate › adds the escalation note only when the config names an adviser\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   \"Code review gate (T3 Code active; else ignore)\",\n    -   \"Code review gate (Orca active; T3 wins; else ignore)\",\n    -   \"Escalation adviser (T3 Code active; else ignore)\",\n    -   \"Escalation adviser (Orca active; T3 wins; else ignore)\",\n    - ]\n    + Array []\n\n  ● orchestrator-notes › the notes of the code review gate › keeps the fixed text of the code review note shorter than the fixed text of a role note\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 100\n    Received:   0\n\n  ● orchestrator-notes › the notes of the code review gate › keeps each note at or below 1,280 bytes for values of maximum length\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 200\n    Received:   0\n\nFAIL src/__tests__/unit/cli/target-skill-renderer.test.ts\n  ● model-invocable output-clarity-ladder rendering › renders the 11 manual workflo",
+            "observed_at": "2026-12-29T04:52:58.958Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/orchestrator-notes.test.ts",
+              "src/__tests__/unit/cli/target-skill-renderer.test.ts"
+            ],
+            "output_sha256": "5c28587a6a3dd7bfb0ba2aa9f9ab794b87bf038495741f816ad3de94761bf305",
+            "duration_ms": 1462,
+            "output_excerpt": "ing-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/cli/orchestrator-notes.test.ts\n  ● orchestrator-notes › the notes of the code review gate › gives sdd-implement the reviewer route with its dispatch value\n\n    expect(received).toMatch(expected)\n\n    Matcher error: received value must be a string\n\n    Received has value: undefined\n\n  ● orchestrator-notes › the notes of the code review gate › shows inline as a question, because an inline review satisfies no gate\n\n    expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"dispatch=inline (ask once/session)\"\n    Received string:    \"\"\n\n  ● orchestrator-notes › the notes of the code review gate › adds the escalation note only when the config names an adviser\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   \"Code review gate (T3 Code active; else ignore)\",\n    -   \"Code review gate (Orca active; T3 wins; else ignore)\",\n    -   \"Escalation adviser (T3 Code active; else ignore)\",\n    -   \"Escalation adviser (Orca active; T3 wins; else ignore)\",\n    - ]\n    + Array []\n\n  ● orchestrator-notes › the notes of the code review gate › keeps the fixed text of the code review note shorter than the fixed text of a role note\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 100\n    Received:   0\n\n  ● orchestrator-notes › the notes of the code review gate › keeps each note at or below 1,280 bytes for values of maximum length\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 200\n    Received:   0\n\nFAIL src/__tests__/unit/cli/target-skill-renderer.test.ts\n  ● model-invocable output-clarity-ladder rendering › renders the 11 manual workflow skills byte-identically to the recorded baseline (preserving all 40 existing hashes)\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 6\n\n    @@ -6,23 +6,23 @@\n        \"sdd-correct:claude-code\": \"9dcc7921261a0b9900648360c426a8a936d745c272ed9ed1902c6cc105d21298\",\n        \"sdd-correct:codex\": \"9dcc7921261a0b9900648360c426a8a936d745c272ed9ed1902c6cc105d21298\",\n        \"sdd-correct:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n        \"sdd-correct:omp\": \"9dcc7921261a0b9900648360c426a8a936d745c272ed9ed1902c6cc105d21298\",\n        \"sdd-design:claude-code\": \"07c9dcef16f728189f0f365cdc742c675709c8cd9ca0034148434b86c507f8fd\",\n    -   \"sdd-design:codex\": \"6336f6762077ef177f92452f88e06dcab8e576486afc04b05f4d5829e4fce189\",\n    +   \"sdd-design:codex\": \"55d6d4835386c248f67f1345e89a6a4a0e0f8061b62e2c9c85b70992fee15c9f\",\n        \"sdd-design:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n        \"sdd-design:omp\": \"5a90276812a0bc7c8f7868157cd94db04dc448caffd212c7bb7b0dded844e7b3\",\n    -   \"sdd-implement:claude-code\": \"9f9e7a3ff72355534d50a535ff323caa50a258391140ed2c53e03de7df0db541\",\n    -   \"sdd-implement:codex\": \"f578b570a13913374504979d37ec7e101b909d46e75744bf41bd0267bf1ed94a\",\n    +   \"sdd-implement:claude-code\": \"1cf9f83ff1b00cff384703da7ca2ec3b9e05bc72a8d7f052ae8fda8bbc357aef\",\n    +   \"sdd-implement:codex\": \"339763431896741afc251e51060581ac3e762dd3e6f8429a6ee3cdf59ea9c412\",\n        \"sdd-implement:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n    -   \"sdd-implement:omp\": \"4e252158ebdbd3290369933950f3dbbbedded5b4e844ed6263ca7c7773f383e1\",\n    +   \"sdd-implement:omp\": \"339763431896741afc251e51060581ac3e762dd3e6f8429a6ee3cdf59ea9c412\",\n        \"sdd-model-setup:claude-code\": \"48e16eb2689a64198e278e34026388678457450045531a86960c4bdcd347b766\",\n        \"sdd-model-setup:codex\": \"48e16eb2689a64198e278e34026388678457450045531a86960c4bdcd347b766\",\n        \"sdd-model-setup:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n        \"sdd-model-setup:omp\": \"48e16eb2689a64198e278e34026388678457450045531a86960c4bdcd347b766\",\n        \"sdd-requirements:claude-code\": \"35c31c9dc14fac7c32336bc8b53567fadaef75cef879df662b2e79d5e42526b2\",\n    -   \"sdd-requirements:codex\": \"03c958c432336f9e814f741464686867090a075db84838f6e674f1f8413ae5cc\",\n    +   \"sdd-requirements:codex\": \"4556cfce6d3d2d4b07d73f4919fa09129a84d5bb762470e03457bd359b102d14\",\n        \"sdd-requirements:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n        \"sdd-requirements:omp\": \"f73d3e7b1cd5977df70a120e6a6a95a024ad3f9a61dee227ca03f185a098b987\",\n        \"sdd-review:claude-code\": \"cee8f0cda56a4d0d614dd0b97365632fa406b9cb2ea3e0d6b57accb104241c3d\",\n        \"sdd-review:codex\": \"02fec477e31e140954e9fa0ffa7a731867b1b5f7b91c345ceb14c5b214543f1c\",\n        \"sdd-review:codex-policy\": \"6f45e3e65c9430d5b730ba108087231b714af8cb5efeab3cd0c545f12c5a8a94\",\n    @@ -34,11 +34,11 @@\n        \"sdd-steering:claude-code\": \"fd868ad6726afc3059cbb3904852392bda60a51a548d444daed4f439d1970e3e\",\n        \"sdd-steering:codex\": \"ca9fbf6e0e4edf811823dd5d31d9e4e542a1931c1d51ad40db43212df58728b5\",\n        \"sdd-steering:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n        \"sdd-steering:omp\": \"c29bccf7f0a34f4dbdbbb6e1bd30eda6064cf67de08bf71a60165f42b79a3aae\",\n        \"sdd-tasks:claude-code\": \"c6e883b8465fbdd761af822acb44fdab635cab46d5f25ee6ee4f392904836716\",\n    -   \"sdd-tasks:codex\": \"9a8f55bfdf5f5488a5c470ea1737f4743ae69281883d6f24bfe510f79254fbab\",\n    +   \"sdd-tasks:codex\": \"2704f5e5268060a8d00e05dd8ca0d8006971cf3b2a95319697c73af1bfb2e411\",\n        \"sdd-tasks:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n        \"sdd-tasks:omp\": \"88a49607beee1864de551fc4d05f934ca2716472cb05f1ee5ba2f34f57b6b814\",\n        \"simple-task:claude-code\": \"08ac28e8bd1a66bbc52d21e4c2e35bd285643385a6ddc8e61b342088f8410baf\",\n        \"simple-task:codex\": \"f557aa97234372b3708c29866fa68d9c4ff823b4dc3e4a8cfd1d5ddd40026948\",\n        \"simple-task:codex-policy\": \"62bb31b870ae92888cf48584bb3ceaa0c5a56a91eea2038598b67d8c4e75fc45\",\n\n  ● the reviewer line for gated features › appears on claude-code only when the reviewer has another model than the Skill\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Reviewer agent for a gated feature: `reviewer` runs on claude-opus-5-5.\",\n    - ]\n    + Array []\n\n  ● the reviewer line for gated features › appears on omp only when the reviewer has another model than the Skill\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Reviewer agent for a gated feature: `reviewer` runs on openai-codex/gpt-6-sol.\",\n    - ]\n    + Array []\n\n  ● the reviewer line for gated features › always appears on codex, with the rule for an inherited model\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Reviewer agent for a gated feature: on Codex, `reviewer` runs on gpt-6-sol. On a host where the reviewer agent inherits the session model and no orchestrator route is active, the review goes to the human.\",\n    - ]\n    + Array []\n\n  ● the reviewer line for gated features › always appears on antigravity, with the rule for an inherited model\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   \"Reviewer agent for a gated feature: on Codex, `reviewer` runs on gpt-6-sol. On a host where the reviewer agent inherits the session model and no orchestrator route is active, the review goes to the human.\",\n    - ]\n    + Array []\n\nTest Suites: 2 failed, 2 total\nTests:       10 failed, 29 passed, 39 total\nSnapshots:   0 total\nTime:        1.228 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/orchestrator-notes.test.ts|src\\/__tests__\\/unit\\/cli\\/target-skill-renderer.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "32c579ef96505f19468e1b056f70e48b5a69ecc81b23a7eba7b652661179ca4a",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/orchestrator-notes.test.ts src/__tests__/unit/cli/target-skill-renderer.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/target-skill-renderer.test.ts\nPASS src/__tests__/unit/cli/orchestrator-notes.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       39 passed, 39 total\nSnapshots:   0 total\nTime:        1.609 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/orchestrator-notes.test.ts|src\\/__tests__\\/unit\\/cli\\/target-skill-renderer.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:53:47.966Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/orchestrator-notes.test.ts",
+              "src/__tests__/unit/cli/target-skill-renderer.test.ts"
+            ],
+            "output_sha256": "d725bb5086fb9686dc0b269193b2e3a485ca78ad15509885d08fb0f2c881f0c0",
+            "duration_ms": 2063,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/target-skill-renderer.test.ts\nPASS src/__tests__/unit/cli/orchestrator-notes.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       39 passed, 39 total\nSnapshots:   0 total\nTime:        1.609 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/orchestrator-notes.test.ts|src\\/__tests__\\/unit\\/cli\\/target-skill-renderer.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "07e952ab78a352d857bb747b00b60081dfb6aee30fdc54e3fcb7a28a8f1cd333",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/cli/orchestrator-notes.test.ts src/__tests__/unit/cli/target-skill-renderer.test.ts src/__tests__/unit/cli/model-role-config.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/orchestrator-notes.test.ts\nPASS src/__tests__/unit/cli/target-skill-renderer.test.ts\nPASS src/__tests__/unit/cli/model-role-config.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       72 passed, 72 total\nSnapshots:   0 total\nTime:        2.352 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/orchestrator-notes.test.ts|src\\/__tests__\\/unit\\/cli\\/target-skill-renderer.test.ts|src\\/__tests__\\/unit\\/cli\\/model-role-config.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:55:02.847Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/cli/orchestrator-notes.test.ts",
+              "src/__tests__/unit/cli/target-skill-renderer.test.ts",
+              "src/__tests__/unit/cli/model-role-config.test.ts"
+            ],
+            "output_sha256": "399f8bd6f9fe788cc5f244648d67869f48f807f0ddd7591ba36878ebbbc7251b",
+            "duration_ms": 2686,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/orchestrator-notes.test.ts\nPASS src/__tests__/unit/cli/target-skill-renderer.test.ts\nPASS src/__tests__/unit/cli/model-role-config.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       72 passed, 72 total\nSnapshots:   0 total\nTime:        2.352 s\nRan all test suites matching /src\\/__tests__\\/unit\\/cli\\/orchestrator-notes.test.ts|src\\/__tests__\\/unit\\/cli\\/target-skill-renderer.test.ts|src\\/__tests__\\/unit\\/cli\\/model-role-config.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "c9e9380488f7a0aac855236750cbed4f758e42c955ed187c130365594dc3ca82",
+              "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "agents/reviewer.md",
+                  "token": "36d24df328af87183faf26d961bf6b1adb32c32e"
+                },
+                {
+                  "path": "skills/sdd-design/SKILL.md",
+                  "token": "08ab3db9a0f0370f3e234d8b3f82f0a4c53e7f91"
+                },
+                {
+                  "path": "skills/sdd-implement/SKILL.md",
+                  "token": "24c6813875d45c48025ab8b7e92978fa77c7f379"
+                },
+                {
+                  "path": "skills/sdd-model-setup/references/review-rounds.md",
+                  "token": "c56c5f5c48e08f54779066dd8f26f438a8d098f1"
+                },
+                {
+                  "path": "skills/sdd-requirements/SKILL.md",
+                  "token": "c32ab3f0afbf01afb21a50315096e8478ae5c94e"
+                },
+                {
+                  "path": "skills/sdd-review/SKILL.md",
+                  "token": "cd64cf364d6f43b4786840f19ffc05a7a33c2d88"
+                },
+                {
+                  "path": "skills/sdd-tasks/REFERENCE.md",
+                  "token": "79a914269247ca31974a6e89012bca37168eca57"
+                },
+                {
+                  "path": "skills/sdd-tasks/SKILL.md",
+                  "token": "8b70d28cedf033a0991cda84f18b602e78149d03"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/fixtures/workflow-skill-render-baseline.json",
+                  "token": "3d6e501a5c0939a541713a7e6c269dfc2a2b9464"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/model-role-config.test.ts",
+                  "token": "361756241b97e97df97699290cf5195c67d4bf32"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/orchestrator-notes.test.ts",
+                  "token": "73bf51a35194b3d040acbe01e76106bd430af745"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-compat.e2e.test.ts",
+                  "token": "343d21a037839c21ce4e019c37a173f369fedf1b"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-guidance-text.test.ts",
+                  "token": "232f6fb1e7f77840408e11cd08b8f35b106f235d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-guidance.e2e.test.ts",
+                  "token": "7f8bd88a1f7a6a661a6e06ca4b47242e005311f0"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/target-skill-renderer.test.ts",
+                  "token": "83c03ed9afdf0377559f1dd9bc248de8ddd539b1"
+                },
+                {
+                  "path": "src/cli/model-role-config.ts",
+                  "token": "bce7bb4d696828c4469f6be3f723e2007c8464be"
+                },
+                {
+                  "path": "src/cli/tool-support/orchestrator-notes.ts",
+                  "token": "922c6413134aa1f99056089c221267785fa20e71"
+                },
+                {
+                  "path": "src/cli/tool-support/target-installer.ts",
+                  "token": "9263dbad97d075e3163201ed894d3cf868ab2aa8"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/cli/tool-support/orchestrator-notes.ts",
           "src/cli/tool-support/target-installer.ts",
@@ -7789,7 +8223,78 @@
           "src/cli/model-role-config.ts",
           "src/__tests__/unit/cli/model-role-config.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/cli/tool-support/orchestrator-notes.ts",
+          "src/cli/tool-support/target-installer.ts",
+          "src/cli/model-role-config.ts",
+          "src/__tests__/unit/cli/orchestrator-notes.test.ts",
+          "src/__tests__/unit/cli/target-skill-renderer.test.ts",
+          "src/__tests__/unit/cli/model-role-config.test.ts",
+          "src/__tests__/unit/cli/fixtures/workflow-skill-render-baseline.json",
+          "src/__tests__/unit/cli/review-guidance.e2e.test.ts",
+          "skills/sdd-review/SKILL.md"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "29a4ac0ad7630ee688cfe6578fe42b2fdcd6ede30db2af0e6b0e5477cc8eac75",
+          "head": "45b43cb078fd26d37e234b203d6767927bd65e9b",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "agents/reviewer.md",
+              "token": "36d24df328af87183faf26d961bf6b1adb32c32e"
+            },
+            {
+              "path": "skills/sdd-design/SKILL.md",
+              "token": "08ab3db9a0f0370f3e234d8b3f82f0a4c53e7f91"
+            },
+            {
+              "path": "skills/sdd-implement/SKILL.md",
+              "token": "24c6813875d45c48025ab8b7e92978fa77c7f379"
+            },
+            {
+              "path": "skills/sdd-model-setup/references/review-rounds.md",
+              "token": "c56c5f5c48e08f54779066dd8f26f438a8d098f1"
+            },
+            {
+              "path": "skills/sdd-requirements/SKILL.md",
+              "token": "c32ab3f0afbf01afb21a50315096e8478ae5c94e"
+            },
+            {
+              "path": "skills/sdd-review/SKILL.md",
+              "token": "ae6ff5c71cdd13f1c13a0c1a320c7f42a205caf1"
+            },
+            {
+              "path": "skills/sdd-tasks/REFERENCE.md",
+              "token": "79a914269247ca31974a6e89012bca37168eca57"
+            },
+            {
+              "path": "skills/sdd-tasks/SKILL.md",
+              "token": "8b70d28cedf033a0991cda84f18b602e78149d03"
+            },
+            {
+              "path": "src/__tests__/unit/cli/model-role-config.test.ts",
+              "token": "51b7f2eb5e2b17e2d33a490e3ad486d873bdea0d"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-compat.e2e.test.ts",
+              "token": "343d21a037839c21ce4e019c37a173f369fedf1b"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-guidance-text.test.ts",
+              "token": "232f6fb1e7f77840408e11cd08b8f35b106f235d"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-guidance.e2e.test.ts",
+              "token": "4730a55f86853a723da7d52dc4764521c157f34f"
+            },
+            {
+              "path": "src/cli/model-role-config.ts",
+              "token": "1c03789ae9b56edb38fcad72f731ef4233fc8ccc"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "9.1": {
         "title": "Regression command, CI, and the map test of this repository",

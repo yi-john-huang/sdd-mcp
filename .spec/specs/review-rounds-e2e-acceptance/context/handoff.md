@@ -1,4 +1,4 @@
-<!-- sdd-context schema=2 phase=implementation source=dae7b2bb60fe2cd6197328859a31a91221fffb0329001d81ade1e21e20491388 payload=0b03a9fd5664fc5848ec7446318c187fdbd47aca52c8f3cdba2c350f21538c83 -->
+<!-- sdd-context schema=2 phase=implementation source=9657dece211d64f1339ab5699b67d4214320679dcaaaf4c54db79ff542de74d5 payload=e58a12da7378fab59ee322754bc303a6fd19e023dc7e0abedef3ab4036bdd733 -->
 # SDD Context: review-rounds-e2e-acceptance
 
 ## Workflow State
@@ -10,8 +10,8 @@
 - Test-case review: reviewed
 
 ## Implementation Progress
-- Revision: 133
-- Completed: 34/40
+- Revision: 145
+- Completed: 37/40
 - Active: 0
 - Blocked: 0
 - 1.1: completed (verified)
@@ -36,7 +36,7 @@
 - 4.4: completed (verified)
 
 ## Next Action
-Select a ready task: 8.1, 8.2.
+Start task 9.1.
 
 ## Source References
 - requirements.md
@@ -44,7 +44,7 @@ Select a ready task: 8.1, 8.2.
 - tasks.md
 
 ## Payload Estimate
-- Payload estimated tokens: 02042
+- Payload estimated tokens: 02043
 
 ## Selected Context
 - # Requirements: Bounded review rounds and e2e acceptance regression tests
@@ -111,3 +111,5 @@ Select a ready task: 8.1, 8.2.
 - A host waits at most about 660 s for one tool result (the Codex registration value). The 600 s limit of the regression command follows from this.
 - Codex and Antigravity read the same Skill files, so their rendered Skill files stay byte-identical.
 - ### Success Measures
+- ## Summary
+- {

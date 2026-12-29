@@ -31,6 +31,14 @@ interface CompatFixture {
 const compat = JSON.parse(readFileSync(path.join(__dirname, 'fixtures', 'compat-7.1.0.json'), 'utf8')) as CompatFixture;
 const LEGACY_VERSIONS = [1, 2, 3, 4] as const;
 
+const sameModel = (host: string, author: string, reviewer = 'reviewer'): string => `Notice: ${host}: ${author} and ${reviewer} use the same model, so the review is not independent. Set another model for one of them.\n`;
+/** The same-model warnings that this version prints after the stored 7.1.0 output, for each example with an equal pair. */
+const SAME_MODEL_WARNINGS: Readonly<Record<string, string>> = {
+  'official-harness': ['Codex', 'OMP'].flatMap((host) => ['planner', 'architect'].map((author) => sameModel(host, author))).join(''),
+  't3-code-consensus-on': sameModel('T3 Code', 'architect', 'the consensus reviewer fable-5-2'),
+  'consensus-off': sameModel('Claude Code', 'planner') + sameModel('T3 Code', 'planner', 'the consensus reviewer fable-5-2'),
+};
+
 const isTimeKey = (key: string): boolean => /(?:_at|At)$/.test(key);
 
 /** Replaces each time field, so that only the workflow facts are compared. */
@@ -130,7 +138,7 @@ describe('compatibility with version 7.1.0', () => {
     const file = path.join(projectRoot, 'roles.yaml');
     writeFileSync(file, example.yaml);
     const checked = runCli(runtime.entrypoint, ['setup-global', '--check-model-roles', '--model-roles', file], { cwd: projectRoot, home });
-    expect({ ...checked, stdout: checked.stdout.replaceAll(projectRoot, '<cwd>') }).toEqual({ status: 0, stdout: example.stdout, stderr: '' });
+    expect({ ...checked, stdout: checked.stdout.replaceAll(projectRoot, '<cwd>') }).toEqual({ status: 0, stdout: example.stdout + (SAME_MODEL_WARNINGS[name] ?? ''), stderr: '' });
   });
 
   it('E2E-44: loads a project config that sets each documented key with no warning', async () => {
