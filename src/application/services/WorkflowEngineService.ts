@@ -25,7 +25,7 @@ import { InvalidFeatureNameError, SpecPathResolver, validateFeatureName } from '
 import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowValidationService.js';
 import { GovernanceError } from './WorkflowErrors.js';
 import {
-  COMPLETED_BY_OLDER_RUNTIME, gateBlockers, gateNextAction, gateProgress, gatesStatus, reviewNextAction, savedTree, statusGuide, storedGateProgress,
+  COMPLETED_BY_OLDER_RUNTIME, gateBlockers, gateNextAction, gateProgress, gatesStatus, reviewNextAction, savedTree, statusGuide, submissionGuide, storedGateProgress,
   type GateNextAction, type GateProgress, type GatesStatus, type ReviewNextAction,
 } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
@@ -441,14 +441,14 @@ export class WorkflowEngineService {
         featureName: request.featureName, phase: request.phase, revision: record.revision + 1,
         artifact: { path: path.relative(request.projectRoot, artifactPath), sha256: artifactSha256 },
         validation, approvalRequired: validation.status === 'passed',
-        ...(spec.review_gates ? await this.gatedSubmissionFields(request, validation.status, upstream.requirements ?? '') : {}),
+        ...(spec.review_gates ? await this.gatedSubmissionFields(request, submissionGuide(request.phase, validation.status, spec.review_gates, nextSpec.approvals), upstream.requirements ?? '') : {}),
       };
     });
   }
 
   /** What a submission of a gated feature adds: the next step, and for tasks the cases that the human reviews and the CI report. */
-  private async gatedSubmissionFields({ projectRoot, phase, content }: SubmitPhaseArtifactRequest, status: 'passed' | 'failed', requirements: string): Promise<Pick<PhaseSubmissionResult, 'guide' | 'acceptance' | 'ciReport'>> {
-    const next = { guide: guide(status === 'passed' ? 'round' : 'revise') };
+  private async gatedSubmissionFields({ projectRoot, phase, content }: SubmitPhaseArtifactRequest, nextGuide: string, requirements: string): Promise<Pick<PhaseSubmissionResult, 'guide' | 'acceptance' | 'ciReport'>> {
+    const next = { guide: nextGuide };
     if (phase !== 'tasks') return next;
     const root = path.resolve(projectRoot);
     const { regressionCommand } = await this.evidenceSettings(root);

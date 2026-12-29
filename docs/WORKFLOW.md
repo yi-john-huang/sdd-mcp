@@ -139,7 +139,7 @@ After the last task, the server runs the command. The regression gate passes whe
 
 ### Code review gate
 
-The code review gate reviews the complete change since the implementation started. A `critical` or `important` finding blocks, and a `minor` finding never blocks. A fix of a behavioral finding needs a failing and a passing run of the same test, and the server runs both.
+The code review gate reviews the complete change since the implementation started. A `critical` or `important` finding blocks, and a `minor` finding never blocks. A fix of a behavioral finding needs a failing and a passing run of the same test, and the server runs both. The passing run must be for the current content.
 
 After an escalation, the human decides each finding: `must-fix`, `accept-risk`, or `false-positive`. The human can first ask a third model one time for advice, when `codeReview.escalation` names one. With no git repository, the change has no identity (`ChangeIdentityUnavailable`), so the human reviews and confirms.
 

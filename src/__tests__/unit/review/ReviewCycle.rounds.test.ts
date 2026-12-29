@@ -247,6 +247,8 @@ describe('ReviewCycle: responses', () => {
     cycle.fixes.F1 = { red: run(3, 'id1'), green: run(4, 'id3') };
     expect(openWith(drive, fixed('F1')).details?.rule).toMatch(/other content/);
     cycle.fixes.F1 = { red: run(3, 'id1'), green: run(4, 'id3'), check: run(5, 'id2') };
+    expect(openWith(drive, fixed('F1')).details?.rule).toMatch(/other content/);
+    cycle.fixes.F1 = { red: run(3, 'id1'), green: run(6, 'id2'), check: run(5, 'id3') };
     expect(drive.open([fixed('F1')]).cycle).toMatchObject({ rounds: 2, dispatched: ['a'] });
 
     // After an incomplete round the same rules hold again, and the original content is still not a fix.

@@ -131,7 +131,7 @@ Continue with the task that status names. Write each mapped e2e test in its owne
 
 Settle each open finding and required fix before the next step.
 
-1. For a behavioral finding, write a test that shows the defect. Run it with `fix-red` before the fix, and run the same command with `fix-green` after the fix.
+1. For a behavioral finding, write a test that shows the defect. Run it with `fix-red` before the fix, and run the same command with `fix-green` after the fix. A check never replaces this passing run. After a later change of the project, run `fix-green` again.
 2. For a fix with no behavior change, run a check with `fix-check` and give a `reason` of 1 to 500 characters.
 3. Name the finding IDs in `findings`; one run can prove more than one fix.
 4. To dispute a code finding, give a `reason` and put a project path or the `record` of a stored run in `cites`.

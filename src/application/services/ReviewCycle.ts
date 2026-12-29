@@ -150,7 +150,8 @@ function evidenceProblem(id: string, cycle: ReviewCycleRecord, context: CycleCon
   const pair = red && green && green.order > red.order && green.argv_sha256 === red.argv_sha256;
   if (finding.behavioral && !pair) return red ? 'the passing test run is missing' : 'the failing and the passing test run are missing';
   if (!pair && !check) return 'the check run is missing';
-  const latest = [pair ? green : undefined, check].filter((run): run is FixRun => run !== undefined).sort((a, b) => b.order - a.order)[0] as FixRun;
+  // A check proves no behavior, so only the passing test run counts for the content of a behavioral finding.
+  const latest = [pair ? green : undefined, finding.behavioral ? undefined : check].filter((run): run is FixRun => run !== undefined).sort((a, b) => b.order - a.order)[0] as FixRun;
   if (context.content === UNAVAILABLE) return undefined;
   return latest.identity === context.content ? undefined : 'the latest test run is for other content';
 }
