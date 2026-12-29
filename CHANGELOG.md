@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Codex setup after a Codex config change:** Codex can write its own tables, for example from `codex mcp add`, before the end marker of the SDD block in `config.toml`. `setup-global` then stopped with a `modified-entry` conflict and did not update the Codex Skills and agents. It now moves those tables after the block, unchanged, and continues. It still refuses a changed SDD entry.
+
 ## [7.2.0] - 2026-12-29
 
 Target release: `7.2.0`.

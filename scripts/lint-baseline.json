@@ -17,7 +17,7 @@
   "src/application/services/SteeringDocumentService.ts|no-case-declarations": 2,
   "src/application/services/WorkflowEngineService.ts|complexity": 9,
   "src/application/services/WorkflowValidationService.ts|complexity": 1,
-  "src/cli/tool-support/mcp-registration.ts|complexity": 2,
+  "src/cli/tool-support/mcp-registration.ts|complexity": 1,
   "src/cli/utils/preserving-writer.ts|complexity": 1,
   "src/shared/BaseManager.ts|max-depth": 3,
   "src/skills/SkillManager.ts|max-depth": 3,
