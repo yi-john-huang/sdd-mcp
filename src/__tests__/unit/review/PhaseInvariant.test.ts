@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { regressionCommandSha256, resolveEvidenceSettings } from '../../../application/services/EvidenceSettings';
 import { GateService } from '../../../application/services/GateService';
 import type { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
@@ -81,7 +82,9 @@ describe('the phase of a feature after the last task', () => {
     await start(gated);
     const { before, after } = await finishTasks();
     const value = tasksComplete ? after : before;
-    await store({ ...value, phase, ...(record ? { review_gates: { ...value.review_gates, completed: COMPLETED } } : {}) });
+    // The observation is saved already, so that a read has nothing to write.
+    const gates = { ...value.review_gates, observed: { identity: 'unavailable', command_sha256: regressionCommandSha256(resolveEvidenceSettings({}, undefined)), epoch: 1 } };
+    await store({ ...value, phase, ...(gated ? { review_gates: { ...gates, ...(record ? { completed: COMPLETED } : {}) } } : {}) });
     const bytes = await specBytes(projectRoot, FEATURE);
     if (expected === 'violation') await expect(status()).rejects.toMatchObject({ code: 'StateInvariantViolation' });
     else expect(await status()).toMatchObject({ phase: expected, currentPhase: expected, blockers });

@@ -151,14 +151,18 @@ export interface TreeComparison {
 
 const UNAVAILABLE_CHANGES: ChangedPaths = { status: 'unavailable' };
 
+function differingPaths(before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>): string[] {
+  const paths = new Set<string>();
+  for (const [file, token] of after) if (before.get(file) !== token) paths.add(file);
+  for (const file of before.keys()) if (!after.has(file)) paths.add(file);
+  return [...paths].sort();
+}
+
 async function diffFrom(git: GitPort, current: Observation, from: TreeBinding | undefined): Promise<ChangedPaths> {
   if (from?.status !== 'bound' || from.dirtyTruncated || !from.dirty || current.location.prefix !== from.prefix) return UNAVAILABLE_CHANGES;
   if (current.tree.sha256 === from.sha256) return { status: 'ok', paths: [] };
   const before = overlay(await baseMap(git, current.location, from.head), from.dirty);
-  const paths = new Set<string>();
-  for (const [file, token] of current.map) if (before.get(file) !== token) paths.add(file);
-  for (const file of before.keys()) if (!current.map.has(file)) paths.add(file);
-  return { status: 'ok', paths: [...paths].sort() };
+  return { status: 'ok', paths: differingPaths(before, current.map) };
 }
 
 /**
@@ -181,6 +185,24 @@ export async function compareTree(git: GitPort | undefined, projectRoot: string,
   } catch {
     return { tree, changed: UNAVAILABLE_CHANGES };
   }
+}
+
+/** One complete look at the tree. Its content list stays in memory, so the limits of the stored form do not apply to it. */
+export interface TreeSnapshot { readonly tree: TreeBinding; readonly contents?: ReadonlyMap<string, string> }
+
+export async function snapshotTree(git: GitPort | undefined, projectRoot: string, deadlineMs = DEFAULT_TREE_DEADLINE_MS, { strict = false }: ObserveOptions = {}): Promise<TreeSnapshot> {
+  if (!git) return { tree: { status: 'unavailable', reason: 'git-unavailable' } };
+  try {
+    const { tree, map } = await withDeadline(observe(git, projectRoot, strict), deadlineMs);
+    return { tree: strict ? storableTree(tree) : tree, contents: map };
+  } catch (error) {
+    return { tree: { status: 'unavailable', reason: error instanceof Unavailable ? error.reason : 'git-failed' } };
+  }
+}
+
+/** Every path whose content differs between two looks, sorted; empty when one of them has no tree. */
+export function snapshotDifference({ contents: before }: TreeSnapshot, { contents: after }: TreeSnapshot): string[] {
+  return before && after ? differingPaths(before, after) : [];
 }
 
 /** Never rejects: any git failure or the deadline yields `unavailable` with a reason. */

@@ -113,6 +113,8 @@ interface WorkflowSpec {
   verifyCommand?: readonly string[];
   /** The feature has the gated marker. */
   gated: boolean;
+  /** A gated feature that has no completion record. */
+  gatesOpen: boolean;
   /** Present for a gated feature with an approved design. */
   gateDetails?: GateDetails;
 }
@@ -365,6 +367,7 @@ export class ContextCompactionService {
         || options.reviewTestCases === true,
       reviewCompleted: test.reviewed === true,
       gated: record.review_gates !== undefined,
+      gatesOpen: record.review_gates !== undefined && this.optionalRecord(record.review_gates).completed === undefined,
       implementation: Object.keys(implementationTasks).length > 0
         ? {
             revision: typeof implementationRecord.revision === 'number' ? implementationRecord.revision : 0,
@@ -627,11 +630,15 @@ export class ContextCompactionService {
       if (ready.length === 1) return `Start task ${ready[0][0]}.`;
       if (ready.length > 1) return `Select a ready task: ${this.taskCandidateSummary(ready, false)}.`;
       return tasks.every(([, task]) => task.status === 'completed')
-        ? 'Implementation is complete.'
+        ? this.completedAction(spec)
         : 'No dependency-ready task is available; inspect persisted task blockers.';
     }
     if (spec.reviewRequired && !spec.reviewCompleted) return 'Review test cases before approving tasks.';
     return 'Start governed implementation.';
+  }
+
+  private completedAction({ gatesOpen }: WorkflowSpec): string {
+    return gatesOpen ? 'Every task is complete. Settle the gate that sdd-status names.' : 'Implementation is complete.';
   }
 
   private taskCandidateSummary(

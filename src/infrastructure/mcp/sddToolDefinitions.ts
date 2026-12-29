@@ -195,11 +195,13 @@ const STRICT_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = [
     }, ['type', 'action']),
   },
   {
-    name: 'sdd-gate', description: 'Check or set the regression command of the project. set-command needs a clear yes from the human and expectedGateRevision.',
+    name: 'sdd-gate', description: 'Check, set, or run the regression command of the project, or finish a feature whose gates are valid. set-command needs a clear yes from the human. Every action except check-command needs expectedGateRevision. resume needs a human answer.',
     inputSchema: featureSchema({
-      action: { type: 'string', enum: ['check-command', 'set-command'] },
+      action: { type: 'string', enum: ['check-command', 'set-command', 'regression', 'finish'] },
       expectedGateRevision: revision,
       command: run.properties.argv,
+      evidence,
+      resume: { type: 'boolean' },
     }, ['action']),
   },
   {

@@ -7,7 +7,9 @@ import { TYPES } from '../../infrastructure/di/types.js';
 import {
   ExecutionEvidence, PhaseRecord, Project, TaskStatus, WorkflowPhase, type EvidenceClassification, type EvidenceSource, type TreeBinding,
 } from '../../domain/types.js';
-import type { EvidenceRunner, ObservedEvidence } from './EvidenceRunner.js';
+import type { EvidenceRunner, EvidenceRunOutcome, EvidenceRunRequest, ObservedEvidence } from './EvidenceRunner.js';
+import { lookAtTree, type ChangeSource } from './ChangeIdentity.js';
+import { applyGateChange, gateGuide, gateView, mappedTestFiles, observeView, type GateView } from './GateCompletion.js';
 import { ciReport, type CiReport } from './CiReport.js';
 import { resolveEvidenceSettings, type EvidenceMode, type EvidenceSettings } from './EvidenceSettings.js';
 import { readProjectConfig } from './ProjectConfig.js';
@@ -22,7 +24,10 @@ import {
 import { InvalidFeatureNameError, SpecPathResolver, validateFeatureName } from './SpecPathResolver.js';
 import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowValidationService.js';
 import { GovernanceError } from './WorkflowErrors.js';
-import { COMPLETED_BY_OLDER_RUNTIME, gatesStatus, reviewNextAction, statusGuide, type GatesStatus, type ReviewNextAction } from './GateStatus.js';
+import {
+  COMPLETED_BY_OLDER_RUNTIME, gateBlockers, gateNextAction, gateProgress, gatesStatus, reviewNextAction, savedTree, statusGuide, storedGateProgress,
+  type GateNextAction, type GateProgress, type GatesStatus, type ReviewNextAction,
+} from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
 import { acceptanceSummary, parseAcceptanceMap, type AcceptanceSummary } from './AcceptanceMap.js';
 import { activeReviewers, applyCycleEvent, openFindings, requiredFixes, settle, type CycleContext } from './ReviewCycle.js';
@@ -84,6 +89,7 @@ export type NextAction =
   | { kind: 'submit-phase' | 'revise-phase' | 'request-approval'; phase: ApprovablePhase }
   | { kind: 'review-test-cases'; phase: 'tasks' }
   | ReviewNextAction
+  | GateNextAction
   | { kind: 'start-implementation' }
   | { kind: 'continue-task'; taskNumber: string; taskState: TaskStatus }
   | { kind: 'select-task'; candidates: Array<{ taskNumber: string; taskState: TaskStatus }> }
@@ -135,6 +141,9 @@ export interface PhaseSubmissionResult {
   /** For a tasks revision of a gated feature only: whether a CI configuration contains the regression command. */
   readonly ciReport?: CiReport;
 }
+/** A feature inside its lock. */
+interface LockedSpec { readonly projectRoot: string; readonly featureRoot: string; readonly spec: WorkflowSpecV5; commitSpec(next: WorkflowSpecV5): Promise<void> }
+
 /** The locked view of a gated feature that the review and gate tools work on. */
 export interface GatedFeature {
   readonly projectRoot: string;
@@ -142,6 +151,8 @@ export interface GatedFeature {
   readonly featureName: string;
   readonly gates: ReviewGates;
   readonly approvals: Readonly<Record<ApprovablePhase, PhaseRecord>>;
+  /** The task records: their revision, and whether every task is complete. Absent before the implementation starts. */
+  readonly implementation?: { readonly revision: number; readonly complete: boolean };
   /** The text of a phase artifact; an artifact that differs from its record gives `ArtifactDrift`. */
   readArtifact(phase: ApprovablePhase): Promise<string>;
   /** The settings of the project config file and the environment, as they are now. */
@@ -218,7 +229,7 @@ export interface RecordTaskProgressRequest extends FeatureRequest {
 /** What the server observed when it ran the evidence command; echoed in results and error details. */
 export interface ObservedEvidenceResult {
   readonly exitCode?: number; readonly outputSha256?: string; readonly outputExcerpt: string; readonly durationMs: number;
-  readonly truncated?: boolean; readonly redactions?: number; readonly classification?: EvidenceClassification; readonly spawnFailed?: string;
+  readonly truncated?: boolean; readonly redactions?: number; readonly classification?: EvidenceClassification; readonly spawnFailed?: string; readonly timedOut?: true;
 }
 export interface RecordTaskProgressResult {
   featureName: string; taskNumber: string; taskState: TaskStatus; revision: number; nextAction: NextAction; handoff: HandoffPublication;
@@ -447,23 +458,39 @@ export class WorkflowEngineService {
   /** Gives a review or gate tool the locked state of a gated feature. Every other feature gets `GateNotApplicable` and no write. */
   async withGatedFeature<T>(request: FeatureRequest, action: (feature: GatedFeature) => Promise<T>): Promise<T> {
     return this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ projectRoot, featureRoot, spec, commitSpec }) => {
-      const gates = requireReviewGates(spec);
+      requireReviewGates(spec);
       await this.assertNoApprovedArtifactDrift(featureRoot, spec);
-      return action({
-        projectRoot, featureRoot, featureName: request.featureName, gates, approvals: spec.approvals,
-        readArtifact: async (phase) => {
-          const content = await this.requireArtifact(featureRoot, phase);
-          if (sha256(content) !== spec.approvals[phase].artifactSha256) throw new GovernanceError('ArtifactDrift', `${phase}.md differs from the submitted artifact. Inspect the changed artifact, then revise it in its phase Skill.`);
-          return content;
-        },
-        evidenceSettings: () => this.evidenceSettings(projectRoot),
-        commitGates: async (next) => {
-          spec.review_gates = next;
-          spec.updated_at = new Date().toISOString();
-          await commitSpec(spec);
-        },
-      });
+      return action(this.gatedFeature({ projectRoot, featureRoot, spec, commitSpec }));
     });
+  }
+
+  private gatedFeature({ projectRoot, featureRoot, spec, commitSpec }: LockedSpec): GatedFeature {
+    return {
+      projectRoot, featureRoot, featureName: spec.feature_name, gates: requireReviewGates(spec), approvals: spec.approvals,
+      ...(spec.implementation ? { implementation: { revision: spec.implementation.revision, complete: this.allComplete(spec.implementation) } } : {}),
+      readArtifact: async (phase) => {
+        const content = await this.requireArtifact(featureRoot, phase);
+        if (sha256(content) !== spec.approvals[phase].artifactSha256) throw new GovernanceError('ArtifactDrift', `${phase}.md differs from the submitted artifact. Inspect the changed artifact, then revise it in its phase Skill.`);
+        return content;
+      },
+      evidenceSettings: () => this.evidenceSettings(projectRoot),
+      commitGates: async (next) => {
+        spec.review_gates = next;
+        if (spec.implementation) spec.phase = this.implementationPhase(spec, spec.implementation);
+        spec.updated_at = new Date().toISOString();
+        await commitSpec(spec);
+      },
+    };
+  }
+
+  /** The next step after a task record. After the last task of a gated feature it is a gate and not the completion. */
+  private async stepAfterTask(locked: LockedSpec): Promise<{ readonly nextAction: NextAction; readonly guide?: string }> {
+    const nextAction = this.resolveNextAction(locked.spec);
+    const gates = locked.spec.review_gates;
+    if (!gates) return { nextAction };
+    if (nextAction.kind !== 'complete' || gates.completed) return { nextAction, guide: statusGuide(nextAction, gates, locked.spec.approvals) };
+    const view = await gateView(this.gatedFeature(locked), this.requireAtomicFileSystem(), savedTree(gates));
+    return { nextAction: gateNextAction(gates, view), guide: gateGuide(gates, view) };
   }
 
   /** Tasks with an e2e case need the command that proves the acceptance criteria before the implementation starts. */
@@ -635,9 +662,10 @@ export class WorkflowEngineService {
     revision: number; tasks: { completed: number; total: number; active: number; blocked: number }; nextAction: NextAction; handoff: HandoffPublication;
     /** For a gated feature: why the code review will be a human review. */
     warnings?: readonly string[];
+    guide?: string;
   }> {
     const start = await this.observeFeatureStart(request);
-    return this.withLockedFeature(request.projectRoot, request.featureName, true, async ({ featureRoot, spec, commitSpec }) => {
+    return this.withLockedFeature(request.projectRoot, request.featureName, true, async ({ projectRoot, featureRoot, spec, commitSpec }) => {
       await this.assertNoApprovedArtifactDrift(featureRoot, spec);
       const tasksRecord = spec.approvals.tasks;
       if (!tasksRecord.approved) throw new GovernanceError('PhaseNotApproved', 'Tasks are not approved. Approve the tasks phase before starting implementation.');
@@ -679,7 +707,7 @@ export class WorkflowEngineService {
       }
       const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
       const counts = this.implementationCounts(spec.implementation!);
-      return { featureName: request.featureName, phase: spec.phase as WorkflowPhase.IMPLEMENTATION | WorkflowPhase.IMPLEMENTATION_COMPLETED, ready: true, revision: spec.implementation!.revision, tasks: counts, nextAction: this.resolveNextAction(spec), handoff, ...featureStartWarning(spec.review_gates) };
+      return { featureName: request.featureName, phase: spec.phase as WorkflowPhase.IMPLEMENTATION | WorkflowPhase.IMPLEMENTATION_COMPLETED, ready: true, revision: spec.implementation!.revision, tasks: counts, ...await this.stepAfterTask({ projectRoot, featureRoot, spec, commitSpec }), handoff, ...featureStartWarning(spec.review_gates) };
     });
   }
 
@@ -819,8 +847,7 @@ export class WorkflowEngineService {
       await commitSpec(spec);
       const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
       return {
-        featureName: request.featureName, taskNumber: request.taskNumber, taskState: task.status, revision: implementation.revision, nextAction: this.resolveNextAction(spec), handoff,
-        ...(spec.review_gates ? { guide: guide(this.allComplete(implementation) ? 'regression' : 'implement') } : {}),
+        featureName: request.featureName, taskNumber: request.taskNumber, taskState: task.status, revision: implementation.revision, ...await this.stepAfterTask({ projectRoot, featureRoot, spec, commitSpec }), handoff,
         evidenceMode: settings.mode,
         ...(observed ? { observed } : {}),
         ...(settings.warnings.length > 0 ? { warnings: settings.warnings } : {}),
@@ -871,10 +898,20 @@ export class WorkflowEngineService {
     return prior === 'red-observed' && red?.source === 'engine' && red.redClassification !== 'assertion';
   }
 
+  /** Runs one evidence command and gives every outcome, also a timeout. The caller holds the evidence-run lock. */
+  async runCommand(argv: readonly string[], projectRoot: string, settings: EvidenceSettings, redact?: EvidenceRunRequest['redact']): Promise<EvidenceRunOutcome> {
+    if (!this.evidenceRunner) throw new GovernanceError('EvidenceRunnerUnavailable', 'No evidence runner is wired into the workflow engine, so the server cannot run the command.');
+    return this.evidenceRunner.run({ argv, projectRoot, settings, serverEnv: this.environment, ...(redact ? { redact } : {}) });
+  }
+
+  /** The git access of the gates for one project. */
+  changeSource(projectRoot: string): ChangeSource {
+    return { git: this.git, projectRoot: path.resolve(projectRoot), deadlineMs: this.treeDeadlineMs };
+  }
+
   /** Runs the command with no lock but the evidence-run lock held; a timeout or spawn failure writes nothing. */
   private async runEvidence(argv: readonly string[], projectRoot: string, settings: EvidenceSettings): Promise<ObservedEvidence> {
-    if (!this.evidenceRunner) throw new GovernanceError('EvidenceRunnerUnavailable', 'No evidence runner is wired into the workflow engine, so the server cannot run the command.');
-    const outcome = await this.evidenceRunner.run({ argv, projectRoot, settings, serverEnv: this.environment });
+    const outcome = await this.runCommand(argv, projectRoot, settings);
     if (outcome.kind === 'timed-out') {
       throw new GovernanceError('EvidenceRunTimedOut', `The evidence command did not finish within ${settings.timeoutMs} ms.`, {
         observed: { outputExcerpt: outcome.outputExcerpt, durationMs: outcome.durationMs, truncated: outcome.truncated },
@@ -933,29 +970,62 @@ export class WorkflowEngineService {
 
   /** Drift needs git work outside the feature lock, so the list view skips it to keep its cost flat. */
   private async featureStatus(request: FeatureRequest, withDrift: boolean): Promise<DurableFeatureStatus> {
+    const tree = withDrift ? await this.observeForGates(request) : undefined;
     const { status, anchor } = await this.withLockedFeature(
       request.projectRoot,
       request.featureName,
       false,
-      async ({ projectRoot, featureRoot, spec, currentSpecBytes }) => ({
-        status: withOlderCompletion(await this.withGateStatus(await this.buildStatus(projectRoot, request.featureName, featureRoot, spec), { projectRoot, featureRoot }, spec, withDrift), currentSpecBytes()),
-        anchor: withDrift ? this.latestVerification(spec) : undefined,
-      }),
+      async ({ projectRoot, featureRoot, spec, commitSpec, currentSpecBytes }) => {
+        const storedBytes = currentSpecBytes();
+        const base = await this.buildStatus(projectRoot, request.featureName, featureRoot, spec);
+        return {
+          status: withOlderCompletion(await this.withGateStatus(base, { projectRoot, featureRoot, spec, commitSpec }, { single: withDrift, tree }), storedBytes),
+          anchor: withDrift ? this.latestVerification(spec) : undefined,
+        };
+      },
     );
     return anchor ? { ...status, ...(await this.verificationDrift(path.resolve(request.projectRoot), anchor)) } : status;
   }
 
+  /** Looks at the tree outside the feature lock, only when the status of this feature needs it for its gates. */
+  private async observeForGates(request: FeatureRequest): Promise<TreeBinding | undefined> {
+    const needed = await this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ spec }) =>
+      spec.review_gates !== undefined && !spec.review_gates.completed && spec.implementation !== undefined && this.allComplete(spec.implementation));
+    return needed ? lookAtTree(this.changeSource(request.projectRoot)) : undefined;
+  }
+
   /**
-   * Adds the review cycles of a gated feature. The status of one feature also checks the stored review records;
-   * the list view shows the stored state only. Every other feature keeps its status unchanged.
+   * Adds the review cycles and the gates of a gated feature. The status of one feature also checks the stored review
+   * records, and it saves an observed change. The list view shows the stored state only. Every other feature keeps
+   * its status unchanged.
    */
-  private async withGateStatus(status: DurableFeatureStatus, { projectRoot, featureRoot }: { projectRoot: string; featureRoot: string }, spec: WorkflowSpecV5, checkRecords: boolean): Promise<DurableFeatureStatus> {
-    const gates = spec.review_gates;
-    if (!gates) return status;
-    const nextAction = reviewNextAction(status.nextAction, gates, spec.approvals);
-    const conflicts = checkRecords ? await this.reviewRecordConflicts(featureRoot, gates) : [];
+  private async withGateStatus(status: DurableFeatureStatus, locked: LockedSpec, { single, tree }: { single: boolean; tree: TreeBinding | undefined }): Promise<DurableFeatureStatus> {
+    const { projectRoot, featureRoot, spec } = locked;
+    const stored = spec.review_gates;
+    if (!stored) return status;
+    const conflicts = single ? await this.reviewRecordConflicts(featureRoot, stored) : [];
     const { regressionCommand } = await this.evidenceSettings(projectRoot);
-    return { ...status, nextAction, blockers: [...status.blockers, ...conflicts], gates: gatesStatus(gates, spec.approvals, regressionCommand), guide: statusGuide(nextAction, gates, spec.approvals) };
+    const shared = (gates: ReviewGates, progress: GateProgress): Pick<DurableFeatureStatus, 'blockers' | 'gates'> =>
+      ({ blockers: [...status.blockers, ...conflicts, ...gateBlockers(gates)], gates: { ...gatesStatus(gates, spec.approvals, regressionCommand), ...progress } });
+
+    if (status.nextAction.kind === 'complete' && !stored.completed) {
+      const { gates, view } = await this.currentGates(this.gatedFeature(locked), tree);
+      return { ...status, ...shared(gates, gateProgress(gates, view)), nextAction: gateNextAction(gates, view), guide: gateGuide(gates, view) };
+    }
+    const nextAction = reviewNextAction(status.nextAction, stored, spec.approvals);
+    const tasks = spec.approvals.tasks.approved ? await this.readOptional(path.join(featureRoot, 'tasks.md')) : null;
+    const hasCases = tasks === null || mappedTestFiles(tasks).length > 0;
+    return { ...status, ...shared(stored, storedGateProgress(stored, hasCases)), nextAction, guide: statusGuide(nextAction, stored, spec.approvals) };
+  }
+
+  /** The gates for the content of `tree`. A new observation is saved in one write, together with its effect on a consensus. */
+  private async currentGates(feature: GatedFeature, tree: TreeBinding | undefined): Promise<{ gates: ReviewGates; view: GateView }> {
+    const { gates } = feature;
+    const view = await gateView(feature, this.requireAtomicFileSystem(), tree ?? savedTree(gates));
+    if (!tree || !observeView(gates, view).changed) return { gates, view };
+    const next = applyGateChange(gates, view, () => undefined, { observationOnly: true });
+    await feature.commitGates(next);
+    return { gates: next, view };
   }
 
   /** One line for each review type whose current records are missing or changed. The runtime repairs nothing. */
@@ -1094,7 +1164,8 @@ export class WorkflowEngineService {
   }
 
   /** Serializes task actions on one feature, including the evidence command, without holding the feature lock. */
-  private async withEvidenceRunLock<T>(projectRoot: string, featureName: string, action: () => Promise<T>): Promise<T> {
+  /** Also held by a gate command, so one feature never runs two evidence commands at once. */
+  async withEvidenceRunLock<T>(projectRoot: string, featureName: string, action: () => Promise<T>): Promise<T> {
     if (!this.fileSystem) throw new GovernanceError('StateInvariantViolation', 'FileSystemPort is required');
     const resolver = new SpecPathResolver(this.fileSystem);
     const resolved = await resolver.resolve(projectRoot, featureName);

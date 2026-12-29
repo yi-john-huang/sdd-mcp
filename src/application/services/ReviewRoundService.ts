@@ -184,10 +184,7 @@ export class ReviewRoundService {
 
   /** Reads the current subject and checks the stored records of the current cycle, before any change. */
   private async prepare(request: ReviewRoundRequest, feature: GatedFeature): Promise<Call> {
-    if (request.action !== 'summary') {
-      if (request.expectedGateRevision === undefined) throw invalid('expectedGateRevision is required. Use the gate revision of the last result or of status.');
-      assertGateRevision(feature.gates, request.expectedGateRevision);
-    }
+    if (request.action !== 'summary') assertGateRevision(feature.gates, request.expectedGateRevision);
     const phase = request.type as ApprovablePhase;
     const content = request.action === 'open' ? await this.reviewableArtifact(phase, feature) : '';
     const record = feature.approvals[phase];

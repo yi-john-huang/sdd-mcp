@@ -4,10 +4,13 @@ import { inject, injectable } from 'inversify';
 import type { FileSystemPort } from '../../domain/ports.js';
 import { TYPES } from '../../infrastructure/di/types.js';
 import { withFilesystemLock } from '../../utils/withFilesystemLock.js';
+import { lookAtTree } from './ChangeIdentity.js';
 import { regressionCommandProblem } from './EvidenceSettings.js';
+import { applyGateChange, assertGatePhase, gateGuide, gateView, observeView, openConditions } from './GateCompletion.js';
 import { statusGuide } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
-import { assertGateRevision, mutateGates } from './ReviewGateState.js';
+import { RegressionGate, type CallerEvidence, type RegressionResult } from './RegressionGate.js';
+import { assertGateRevision, mutateGates, type ReviewGates } from './ReviewGateState.js';
 import { SpecPathResolver } from './SpecPathResolver.js';
 import { WorkflowEngineService, type GatedFeature } from './WorkflowEngineService.js';
 import { GovernanceError } from './WorkflowErrors.js';
@@ -29,9 +32,13 @@ export interface GateRequest {
   readonly expectedGateRevision?: number;
   /** `check-command` and `set-command`: the candidate argv. */
   readonly command?: readonly string[];
+  /** `regression` in self-reported mode: a run that the caller made. */
+  readonly evidence?: CallerEvidence;
+  /** `regression`: runs again after 3 failed runs in sequence; the human decides this. */
+  readonly resume?: boolean;
 }
 
-export interface GateResult {
+export interface GateResult extends Partial<RegressionResult> {
   readonly featureName: string;
   readonly action: string;
   readonly gateRevision: number;
@@ -92,9 +99,33 @@ export class GateService {
       'check-command': (call, feature) => this.checkCommand(call, feature),
       'set-command': (call, feature) => this.setCommand(call, feature),
     };
+    if (request.action === 'regression') return this.regression(request);
+    if (request.action === 'finish') return this.finish(request);
     const action = Object.hasOwn(actions, request.action) ? actions[request.action] : undefined;
-    if (!action) throw invalid(`The action ${request.action} is not known. Use one of ${Object.keys(actions).join(', ')}.`);
+    if (!action) throw invalid(`The action ${request.action} is not known. Use one of ${[...Object.keys(actions), 'regression', 'finish'].join(', ')}.`);
     return this.engine.withGatedFeature(request, (feature) => action(request, feature));
+  }
+
+  private async regression(request: GateRequest): Promise<GateResult> {
+    const result = await new RegressionGate(this.engine, this.fileSystem).run(request);
+    return { featureName: request.featureName, action: request.action, ...result };
+  }
+
+  /** Completes a feature whose gates became valid with no action, for example because git or a test file returned. */
+  private async finish(request: GateRequest): Promise<GateResult> {
+    const tree = await lookAtTree(this.engine.changeSource(request.projectRoot));
+    return this.engine.withGatedFeature(request, async (feature) => {
+      assertGateRevision(feature.gates, request.expectedGateRevision);
+      assertGatePhase(feature);
+      const view = await gateView(feature, this.fileSystem, tree);
+      const next = applyGateChange(feature.gates, view, () => undefined);
+      if (!next.completed) {
+        const conditions = openConditions(next, view, observeView(feature.gates, view).subject);
+        throw new GovernanceError('GateNotSatisfied', `The feature cannot complete: ${conditions.map(({ reason }) => reason).join('; ')}. Inspect status, then complete the gate that it names.`, { conditions });
+      }
+      await feature.commitGates(next);
+      return { featureName: feature.featureName, action: request.action, completed: true, gateRevision: next.revision, guide: gateGuide(next, view) };
+    });
   }
 
   /** Every check of `set-command`, with no write. */
@@ -105,12 +136,11 @@ export class GateService {
   }
 
   private async setCommand(request: GateRequest, feature: GatedFeature): Promise<GateResult> {
-    if (request.expectedGateRevision === undefined) throw invalid('expectedGateRevision is required. Use the gate revision of the last result or of status.');
     assertGateRevision(feature.gates, request.expectedGateRevision);
     const command = await this.acceptedCommand(request, feature);
     const changed = await this.writeCommand(feature.projectRoot, command);
-    const gateRevision = changed ? await this.dropPass(feature) : feature.gates.revision;
-    return { featureName: feature.featureName, action: request.action, command, changed, gateRevision, guide: this.nextGuide(feature) };
+    const gates = changed ? await this.afterCommandChange(feature) : feature.gates;
+    return { featureName: feature.featureName, action: request.action, command, changed, gateRevision: gates.revision, guide: this.nextGuide(feature) };
   }
 
   private async acceptedCommand({ command }: GateRequest, feature: GatedFeature): Promise<readonly string[]> {
@@ -121,12 +151,19 @@ export class GateService {
     return command;
   }
 
-  /** A pass of the old command proves nothing. The gate results of a complete feature are final. */
-  private async dropPass(feature: GatedFeature): Promise<number> {
-    if (!feature.gates.regression?.pass || feature.gates.completed) return feature.gates.revision;
-    const next = mutateGates(feature.gates, (draft) => { delete draft.regression?.pass; });
+  /**
+   * A pass of the old command proves nothing, and after the last task the changed command is a new observation.
+   * The gate results of a complete feature are final.
+   */
+  private async afterCommandChange(feature: GatedFeature): Promise<ReviewGates> {
+    const { gates, implementation } = feature;
+    const dropPass = (draft: ReviewGates): void => { delete draft.regression?.pass; };
+    if (gates.completed || !(implementation?.complete || gates.regression?.pass)) return gates;
+    const next = implementation?.complete
+      ? applyGateChange(gates, await gateView(feature, this.fileSystem, await lookAtTree(this.engine.changeSource(feature.projectRoot))), dropPass)
+      : mutateGates(gates, dropPass);
     await feature.commitGates(next);
-    return next.revision;
+    return next;
   }
 
   private nextGuide({ approvals, gates }: GatedFeature): string {

@@ -169,7 +169,8 @@ export function requireReviewGates(spec: { readonly review_gates?: ReviewGates }
  * Accepts a caller that knows the latest action. An observation that status saved in between raises the revision
  * and not `last_action`, so it does not make a running call fail; a repeated call does fail.
  */
-export function assertGateRevision(gates: ReviewGates, expected: number): void {
+export function assertGateRevision(gates: ReviewGates, expected: number | undefined): void {
+  if (expected === undefined) throw new GovernanceError('InvalidParams', 'expectedGateRevision is required. Use the gate revision of the last result or of status.');
   if (!Number.isInteger(expected) || expected < gates.last_action || expected > gates.revision) {
     throw new GovernanceError('RevisionConflict', `Gate revision ${expected} is stale; the current one is ${gates.revision}. Reload status and submit again.`, { gateRevision: gates.revision });
   }

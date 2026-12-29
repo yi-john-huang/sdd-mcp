@@ -45,9 +45,12 @@ export function observationOf(saved: SavedObservation | undefined, tree: TreeBin
   return { tree, subject: `${current}#${epoch}`, observed: { identity, command_sha256: commandSha256, epoch }, changed };
 }
 
+/** The tree of a gated feature as it is now. */
+export const lookAtTree = ({ git, projectRoot, deadlineMs }: ChangeSource): Promise<TreeBinding> => observeTree(git, projectRoot, deadlineMs, { strict: true });
+
 /** Looks at the tree and the command now. It writes nothing. */
-export async function observeChange({ git, projectRoot, deadlineMs }: ChangeSource, gates: ReviewGates, settings: EvidenceSettings): Promise<ChangeObservation> {
-  const tree = await observeTree(git, projectRoot, deadlineMs, { strict: true });
+export async function observeChange(source: ChangeSource, gates: ReviewGates, settings: EvidenceSettings): Promise<ChangeObservation> {
+  const tree = await lookAtTree(source);
   return observationOf(gates.observed, tree, regressionCommandSha256(settings));
 }
 

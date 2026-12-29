@@ -5,7 +5,7 @@
   "language": "en",
   "phase": "implementation",
   "created_at": "2026-12-28T15:16:38.441Z",
-  "updated_at": "2026-12-29T04:12:01.064Z",
+  "updated_at": "2026-12-29T04:34:41.530Z",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -54,7 +54,7 @@
     }
   },
   "implementation": {
-    "revision": 105,
+    "revision": 117,
     "tasks_revision": 3,
     "legacy_imported": false,
     "tasks": {
@@ -6344,8 +6344,139 @@
           "5.4",
           "5.5"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateService.regression.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/GateService.regression.test.ts\n  ● GateService: regression › should store a pass with its evidence and the observation, and report the CI configuration\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 9\n    + Received  + 0\n\n      Object {\n        \"action\": \"regression\",\n    -   \"ciReport\": Object {\n    -     \"path\": \"Jenkinsfile\",\n    -     \"status\": \"found\",\n    -   },\n        \"guide\": StringContaining \"Code review gate\",\n    -   \"observed\": Object {\n    -     \"durationMs\": 7,\n    -     \"exitCode\": 0,\n    -   },\n    -   \"regression\": \"passed\",\n      }\n\n  ● GateService: regression › should keep an excerpt of at most 8 KB\n\n    TypeError: Cannot read properties of undefined (reading 'pass')\n\n  ● GateService: regression › should use the regression time limit, not the task time limit\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should store the failure count and no pass for a non-zero exit code\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should store the failure count and no pass for a command that cannot start\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should fail before the run when a mapped test file is missing\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateSer",
+            "observed_at": "2026-12-29T04:25:37.875Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateService.regression.test.ts"
+            ],
+            "output_sha256": "37d9fc4176a52fd83444f27cee5f2300a60c483a86b87ab04b7b3edd0e1b025b",
+            "duration_ms": 3421,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/GateService.regression.test.ts\n  ● GateService: regression › should store a pass with its evidence and the observation, and report the CI configuration\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 9\n    + Received  + 0\n\n      Object {\n        \"action\": \"regression\",\n    -   \"ciReport\": Object {\n    -     \"path\": \"Jenkinsfile\",\n    -     \"status\": \"found\",\n    -   },\n        \"guide\": StringContaining \"Code review gate\",\n    -   \"observed\": Object {\n    -     \"durationMs\": 7,\n    -     \"exitCode\": 0,\n    -   },\n    -   \"regression\": \"passed\",\n      }\n\n  ● GateService: regression › should keep an excerpt of at most 8 KB\n\n    TypeError: Cannot read properties of undefined (reading 'pass')\n\n  ● GateService: regression › should use the regression time limit, not the task time limit\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should store the failure count and no pass for a non-zero exit code\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should store the failure count and no pass for a command that cannot start\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should fail before the run when a mapped test file is missing\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should fail when the command deletes an ignored test file\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should name the one path that the command changed while 201 files are uncommitted\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should accept a command that commits or restores the same content\n\n    expect(received).resolves.toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 3\n\n      Object {\n    -   \"regression\": \"passed\",\n    +   \"action\": \"regression\",\n    +   \"featureName\": \"one\",\n    +   \"guide\": \"Read \\\"Code review gate\\\" in ../sdd-model-setup/references/review-rounds.md. Open a round of the type code.\",\n      }\n\n  ● GateService: regression › should fail when the configured command changes during the run\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should stop after 3 failed runs in sequence until a call carries resume\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should accept caller evidence only in self-reported mode, with its source\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should store nothing when no command is configured, a task is open, or the map has no e2e case\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should check the gate revision before the run and again before the write\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: regression › should run one evidence command at a time for one feature\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 1\n    + Received  + 1\n\n      Array [\n        \"fulfilled\",\n    -   \"rejected\",\n    +   \"fulfilled\",\n      ]\n\n  ● GateService: regression › should give the pass no identity when git answers never\n\n    expect(received).resolves.toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 3\n\n      Object {\n    -   \"regression\": \"passed\",\n    +   \"action\": \"regression\",\n    +   \"featureName\": \"one\",\n    +   \"guide\": \"Read \\\"Code review gate\\\" in ../sdd-model-setup/references/review-rounds.md. Open a round of the type code.\",\n      }\n\n  ● GateService: regression › should give the pass no identity when git answers only before the run\n\n    expect(received).resolves.toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 3\n\n      Object {\n    -   \"regression\": \"passed\",\n    +   \"action\": \"regression\",\n    +   \"featureName\": \"one\",\n    +   \"guide\": \"Read \\\"Code review gate\\\" in ../sdd-model-setup/references/review-rounds.md. Open a round of the type code.\",\n      }\n\n  ● GateService: regression › should give the pass no identity when git answers only after the run\n\n    expect(received).resolves.toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 3\n\n      Object {\n    -   \"regression\": \"passed\",\n    +   \"action\": \"regression\",\n    +   \"featureName\": \"one\",\n    +   \"guide\": \"Read \\\"Code review gate\\\" in ../sdd-model-setup/references/review-rounds.md. Open a round of the type code.\",\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       18 failed, 18 total\nSnapshots:   0 total\nTime:        3.073 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.regression.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "72af300acf9ddc61a4868dd12fe696f96274de9f8cc2a2b4b62a0548b1bbfa27",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateService.regression.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.regression.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       18 passed, 18 total\nSnapshots:   0 total\nTime:        4.632 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.regression.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:26:38.463Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateService.regression.test.ts"
+            ],
+            "output_sha256": "f520a07f48fd265634730b1e5303cb869b2aba51282d171794e09521c8018abc",
+            "duration_ms": 5075,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.regression.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       18 passed, 18 total\nSnapshots:   0 total\nTime:        4.632 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.regression.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "92e90e78d689262c43feb9649e88574d96a80c4bc462433e06623d62114abc84",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateService.regression.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.regression.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       18 passed, 18 total\nSnapshots:   0 total\nTime:        4.577 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.regression.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:27:23.357Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateService.regression.test.ts"
+            ],
+            "output_sha256": "151eed51115d2eb882735a77c10ad18bc86f836a5a9c8fc1cc8826b44ef37368",
+            "duration_ms": 5031,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.regression.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       18 passed, 18 total\nSnapshots:   0 total\nTime:        4.577 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.regression.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "92e90e78d689262c43feb9649e88574d96a80c4bc462433e06623d62114abc84",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "6b023107f0db321e2d6a5368069b9dc8d30c3711"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.regression.test.ts",
+                  "token": "66c9a4da6a98ee5f74cb2a90f8077b8af9d236ca"
+                },
+                {
+                  "path": "src/__tests__/unit/review/gated-project.ts",
+                  "token": "38db41f635cbc69401dfe28d3b64372d81fe5460"
+                },
+                {
+                  "path": "src/application/services/EvidenceRunner.ts",
+                  "token": "bf265518de331963364422fbafe39b3a592701cf"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "a9cd576189ddc979f6bbcff19bfd23fc11f950e2"
+                },
+                {
+                  "path": "src/application/services/GateStatus.ts",
+                  "token": "c52172738f6fbfd81855f2372b6bd086c4b90e95"
+                },
+                {
+                  "path": "src/application/services/RegressionGate.ts",
+                  "token": "fa85ac4fc6ecb97842bccbf33cfed450ca040224"
+                },
+                {
+                  "path": "src/application/services/ReviewGateState.ts",
+                  "token": "0f82d4594b1c30336f76207c3da43a334743c569"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "bbb3dd6ec4729e6082f6da32e82b0121299a90a8"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "1e08c345c55a3f7b23bedfbed40c79bd8817d5b5"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "74ff38a715038a2af698bf78d444450818a4612e"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "99afa63b3ec388922f78330ae1d738012ee6a94c"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/GateService.ts",
           "src/infrastructure/mcp/sddToolDefinitions.ts",
@@ -6354,7 +6485,28 @@
           "src/__tests__/unit/cli/review-gates.e2e.test.ts",
           "src/application/services/GateStatus.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateService.ts",
+          "src/application/services/RegressionGate.ts",
+          "src/application/services/GateStatus.ts",
+          "src/application/services/ReviewGateState.ts",
+          "src/application/services/ReviewRoundService.ts",
+          "src/application/services/EvidenceRunner.ts",
+          "src/application/services/WorkingTreeFingerprint.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/__tests__/unit/review/gated-project.ts",
+          "src/__tests__/unit/review/GateService.regression.test.ts",
+          "src/__tests__/unit/cli/review-gates.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "52bdfed9d1a51107b2d93c5e74cfd6d3d69e61044d577cd04c0e147f75a3dc72",
+          "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+          "prefix": "",
+          "dirty": [],
+          "dirty_truncated": false
+        }
       },
       "6.2": {
         "title": "Completion rule, `finish`, and the observation of `set-command`",
@@ -6363,8 +6515,151 @@
           "2.4",
           "6.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/Completion.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/Completion.test.ts\n  ● the completion of a gated feature › with a git repository › should complete with finish when both gates are valid for the same content\n\n    GovernanceError: The action finish is not known. Use one of check-command, set-command, regression.\n\n  ● the completion of a gated feature › with a git repository › should complete in the same write as the regression pass when the human confirmed before\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 0\n\n      Object {\n    -   \"completed\": true,\n        \"regression\": \"passed\",\n      }\n\n  ● the completion of a gated feature › with a git repository › should name each open condition and store nothing\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"GateNotSatisfied\"\n    Received: \"InvalidParams\"\n\n  ● the completion of a gated feature › with a git repository › should wait for a deleted test file that git ignores, and complete after it is restored\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 11\n    + Received  +  2\n\n      Object {\n    -   \"code\": \"GateNotSatisfied\",\n    -   \"details\": Object {\n    -     \"conditions\": Array [\n    -       Object {\n    -         \"gate\": \"regression\",\n    -         \"missing\": Array [\n    -           \"src/order.e2e.test.ts\",\n    -         ],\n    -       },\n    -     ],\n    -   },\n    +   \"code\": \"InvalidParams\",\n    +   \"details\": undefined,\n      }\n\n  ● the completion of a gated feature › with a git repository › should complete a feature with zero e2e cases after git returns\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 8\n    + Received  + 2\n\n      Object {\n    -   \"code\": ",
+            "observed_at": "2026-12-29T04:29:21.838Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/Completion.test.ts"
+            ],
+            "output_sha256": "e38e8866e60dbf7ffd163974261de50f6ccec5227751887bffbd72b528ac4fd9",
+            "duration_ms": 5588,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/Completion.test.ts\n  ● the completion of a gated feature › with a git repository › should complete with finish when both gates are valid for the same content\n\n    GovernanceError: The action finish is not known. Use one of check-command, set-command, regression.\n\n  ● the completion of a gated feature › with a git repository › should complete in the same write as the regression pass when the human confirmed before\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 0\n\n      Object {\n    -   \"completed\": true,\n        \"regression\": \"passed\",\n      }\n\n  ● the completion of a gated feature › with a git repository › should name each open condition and store nothing\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"GateNotSatisfied\"\n    Received: \"InvalidParams\"\n\n  ● the completion of a gated feature › with a git repository › should wait for a deleted test file that git ignores, and complete after it is restored\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 11\n    + Received  +  2\n\n      Object {\n    -   \"code\": \"GateNotSatisfied\",\n    -   \"details\": Object {\n    -     \"conditions\": Array [\n    -       Object {\n    -         \"gate\": \"regression\",\n    -         \"missing\": Array [\n    -           \"src/order.e2e.test.ts\",\n    -         ],\n    -       },\n    -     ],\n    -   },\n    +   \"code\": \"InvalidParams\",\n    +   \"details\": undefined,\n      }\n\n  ● the completion of a gated feature › with a git repository › should complete a feature with zero e2e cases after git returns\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 8\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"GateNotSatisfied\",\n    -   \"details\": Object {\n    -     \"conditions\": Array [\n    -       Object {\n    -         \"gate\": \"code-review\",\n    -       },\n    -     ],\n    -   },\n    +   \"code\": \"InvalidParams\",\n    +   \"details\": undefined,\n      }\n\n  ● the completion of a gated feature › with a git repository › should keep the completion final after a consensus in round 5 and a later edit\n\n    GovernanceError: The action finish is not known. Use one of check-command, set-command, regression.\n\n  ● the completion of a gated feature › with a git repository › should check the gate revision and the tasks before finish\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"TaskDependencyIncomplete\",\n    +   \"code\": \"InvalidParams\",\n      }\n\n  ● the completion of a gated feature › with a git repository › should end a consensus in the write of a passed run (exit 0) after an edit: in-review\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"in-review\",\n    +   \"state\": \"consensus\",\n      }\n\n  ● the completion of a gated feature › with a git repository › should end a consensus in the write of a failed run (exit 1) after an edit: in-review\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"in-review\",\n    +   \"state\": \"consensus\",\n      }\n\n  ● the completion of a gated feature › with a git repository › should end a consensus in the write of a passed run (exit 0) after an edit: escalated\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"escalated\",\n    +   \"state\": \"consensus\",\n      }\n\n  ● the completion of a gated feature › with a git repository › should end a consensus in the write of a failed run (exit 1) after an edit: escalated\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"escalated\",\n    +   \"state\": \"consensus\",\n      }\n\n  ● the completion of a gated feature › should end a consensus in the write of set-command with another argv only (git: true)\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n    @@ -1,8 +1,8 @@\n      Object {\n        \"observed\": Object {\n    -     \"epoch\": 2,\n    +     \"epoch\": 1,\n        },\n        \"regression\": Object {\n          \"failed_runs\": 0,\n        },\n        \"revision\": 3,\n\n  ● the completion of a gated feature › should end a consensus in the write of set-command with another argv only (git: false)\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n    @@ -1,8 +1,8 @@\n      Object {\n        \"observed\": Object {\n    -     \"epoch\": 2,\n    +     \"epoch\": 1,\n        },\n        \"regression\": Object {\n          \"failed_runs\": 0,\n        },\n        \"revision\": 3,\n\n  ● the completion of a gated feature › should complete with no git repository through a pass and a later confirmation\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 8\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"GateNotSatisfied\",\n    -   \"details\": Object {\n    -     \"conditions\": Array [\n    -       Object {\n    -         \"gate\": \"code-review\",\n    -       },\n    -     ],\n    -   },\n    +   \"code\": \"InvalidParams\",\n    +   \"details\": undefined,\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       14 failed, 14 total\nSnapshots:   0 total\nTime:        5.109 s, estimated 7 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/Completion.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "b2dd48ed848c90328c27e64857a29b085654e7be31017d7036ecc150097e7b79",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/Completion.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/Completion.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        2.526 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/Completion.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:30:16.123Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/Completion.test.ts"
+            ],
+            "output_sha256": "c40c7ebf3fd8fa48627936ce44fd927ce77211804251d87b5215b82cfdee8d11",
+            "duration_ms": 2868,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/Completion.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        2.526 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/Completion.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "970df97897c06c8194b1d847770eba7e78ce20e2eac7a1da272b84fa59615e77",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/Completion.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/Completion.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        2.426 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/Completion.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:30:51.547Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/Completion.test.ts"
+            ],
+            "output_sha256": "b18083145ab2ae3962cda9e41d10854e99dda791cecfd00014518599d475782c",
+            "duration_ms": 2761,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/Completion.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        2.426 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/Completion.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "970df97897c06c8194b1d847770eba7e78ce20e2eac7a1da272b84fa59615e77",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "6b023107f0db321e2d6a5368069b9dc8d30c3711"
+                },
+                {
+                  "path": "src/__tests__/unit/review/Completion.test.ts",
+                  "token": "66b489521e13635aff3f58926a4c4cecacf7d275"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.regression.test.ts",
+                  "token": "66c9a4da6a98ee5f74cb2a90f8077b8af9d236ca"
+                },
+                {
+                  "path": "src/__tests__/unit/review/gated-project.ts",
+                  "token": "38db41f635cbc69401dfe28d3b64372d81fe5460"
+                },
+                {
+                  "path": "src/application/services/ChangeIdentity.ts",
+                  "token": "05c9f9e4ea1ff7e6593a98e9916ccb9984ddef3e"
+                },
+                {
+                  "path": "src/application/services/EvidenceRunner.ts",
+                  "token": "bf265518de331963364422fbafe39b3a592701cf"
+                },
+                {
+                  "path": "src/application/services/GateCompletion.ts",
+                  "token": "86f02dcf0d8f7cb88bcfd32810ff7c2a6b9d0796"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "318067d75c0da3f3addb44a33d1dd5bb15534796"
+                },
+                {
+                  "path": "src/application/services/GateStatus.ts",
+                  "token": "c52172738f6fbfd81855f2372b6bd086c4b90e95"
+                },
+                {
+                  "path": "src/application/services/RegressionGate.ts",
+                  "token": "580d10804b5ec5c9d5c3eaff406e7dcc6d3d72ba"
+                },
+                {
+                  "path": "src/application/services/ReviewGateState.ts",
+                  "token": "0f82d4594b1c30336f76207c3da43a334743c569"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "bbb3dd6ec4729e6082f6da32e82b0121299a90a8"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "b21b61259d8eb145772a04b99b0316c1836b258b"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "74ff38a715038a2af698bf78d444450818a4612e"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "e1672cc1215ea447a2d1c9b3d09fa45f6648c9a7"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/GateService.ts",
           "src/application/services/WorkflowEngineService.ts",
@@ -6373,7 +6668,72 @@
           "src/__tests__/unit/review/Completion.test.ts",
           "src/__tests__/unit/workflow/WorkflowEngineService.evidence.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateService.ts",
+          "src/application/services/GateCompletion.ts",
+          "src/application/services/RegressionGate.ts",
+          "src/application/services/ChangeIdentity.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/__tests__/unit/review/Completion.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "92e90e78d689262c43feb9649e88574d96a80c4bc462433e06623d62114abc84",
+          "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+              "token": "6b023107f0db321e2d6a5368069b9dc8d30c3711"
+            },
+            {
+              "path": "src/__tests__/unit/review/GateService.regression.test.ts",
+              "token": "66c9a4da6a98ee5f74cb2a90f8077b8af9d236ca"
+            },
+            {
+              "path": "src/__tests__/unit/review/gated-project.ts",
+              "token": "38db41f635cbc69401dfe28d3b64372d81fe5460"
+            },
+            {
+              "path": "src/application/services/EvidenceRunner.ts",
+              "token": "bf265518de331963364422fbafe39b3a592701cf"
+            },
+            {
+              "path": "src/application/services/GateService.ts",
+              "token": "a9cd576189ddc979f6bbcff19bfd23fc11f950e2"
+            },
+            {
+              "path": "src/application/services/GateStatus.ts",
+              "token": "c52172738f6fbfd81855f2372b6bd086c4b90e95"
+            },
+            {
+              "path": "src/application/services/RegressionGate.ts",
+              "token": "fa85ac4fc6ecb97842bccbf33cfed450ca040224"
+            },
+            {
+              "path": "src/application/services/ReviewGateState.ts",
+              "token": "0f82d4594b1c30336f76207c3da43a334743c569"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "bbb3dd6ec4729e6082f6da32e82b0121299a90a8"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "1e08c345c55a3f7b23bedfbed40c79bd8817d5b5"
+            },
+            {
+              "path": "src/application/services/WorkingTreeFingerprint.ts",
+              "token": "74ff38a715038a2af698bf78d444450818a4612e"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "99afa63b3ec388922f78330ae1d738012ee6a94c"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "6.3": {
         "title": "Status of the gates and the saved observation",
@@ -6382,15 +6742,246 @@
           "3.5",
           "6.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateStatus.gates.test.ts",
+            "exit_code": 1,
+            "summary": "me write\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  3\n    + Received  + 32\n\n      Object {\n        \"gates\": Object {\n    -     \"code\": Object {\n    -       \"state\": \"consensus\",\n    +     \"design\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"gateRevision\": 2,\n    +     \"regressionCommand\": Array [\n    +       \"npm\",\n    +       \"run\",\n    +       \"test:e2e\",\n    +     ],\n    +     \"requirements\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"tasks\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n          },\n    -     \"regression\": \"passed\",\n        },\n      }\n\n  ● the status of a gated feature after the last task › should keep the state and write nothing during a git failure, and give the reason\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  6\n    + Received  + 33\n\n      Object {\n        \"gates\": Object {\n    -     \"code\": Object {\n    -       \"gate\": \"stale\",\n    -       \"state\": \"consensus\",\n    +     \"design\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"gateRevision\": 2,\n    +     \"regressionCommand\": Array [\n    +       \"npm\",\n    +       \"run\",\n    +       \"test:e2e\",\n    +     ],\n    +     \"requirements\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n ",
+            "observed_at": "2026-12-29T04:33:14.745Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateStatus.gates.test.ts"
+            ],
+            "output_sha256": "eb0a14d37f8b5ad2bb84eac753e5957bf8c66703e33e8129aa96113f95159529",
+            "duration_ms": 2259,
+            "output_excerpt": "me write\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  3\n    + Received  + 32\n\n      Object {\n        \"gates\": Object {\n    -     \"code\": Object {\n    -       \"state\": \"consensus\",\n    +     \"design\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"gateRevision\": 2,\n    +     \"regressionCommand\": Array [\n    +       \"npm\",\n    +       \"run\",\n    +       \"test:e2e\",\n    +     ],\n    +     \"requirements\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"tasks\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n          },\n    -     \"regression\": \"passed\",\n        },\n      }\n\n  ● the status of a gated feature after the last task › should keep the state and write nothing during a git failure, and give the reason\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  6\n    + Received  + 33\n\n      Object {\n        \"gates\": Object {\n    -     \"code\": Object {\n    -       \"gate\": \"stale\",\n    -       \"state\": \"consensus\",\n    +     \"design\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"gateRevision\": 2,\n    +     \"regressionCommand\": Array [\n    +       \"npm\",\n    +       \"run\",\n    +       \"test:e2e\",\n    +     ],\n    +     \"requirements\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"tasks\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n          },\n    -     \"identityUnavailable\": \"not-a-git-repo\",\n    -     \"regression\": \"stale\",\n        },\n        \"nextAction\": Object {\n    -     \"kind\": \"regression-gate\",\n    +     \"kind\": \"complete\",\n        },\n      }\n\n  ● the status of a gated feature after the last task › should show valid records without a tree as satisfied\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  5\n    + Received  + 33\n\n      Object {\n        \"gates\": Object {\n    -     \"code\": Object {\n    -       \"gate\": \"satisfied\",\n    +     \"design\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n          },\n    -     \"identityUnavailable\": \"git-unavailable\",\n    -     \"regression\": \"passed\",\n    +     \"gateRevision\": 3,\n    +     \"regressionCommand\": Array [\n    +       \"npm\",\n    +       \"run\",\n    +       \"test:e2e\",\n    +     ],\n    +     \"requirements\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"tasks\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n          },\n    +   },\n        \"nextAction\": Object {\n    -     \"kind\": \"finish-gates\",\n    +     \"kind\": \"complete\",\n        },\n      }\n\n  ● the status of a gated feature after the last task › should show the stored state in the list, with no tree observation and no write\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  3\n    + Received  + 34\n\n      Object {\n        \"gates\": Object {\n    -     \"regression\": \"passed\",\n    +     \"design\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"gateRevision\": 2,\n    +     \"regressionCommand\": Array [\n    +       \"npm\",\n    +       \"run\",\n    +       \"test:e2e\",\n    +     ],\n    +     \"requirements\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n    +     \"tasks\": Object {\n    +       \"cycle\": 1,\n    +       \"limit\": 5,\n    +       \"openFindings\": 0,\n    +       \"requiredFixes\": 0,\n    +       \"round\": 0,\n    +       \"roundOpen\": false,\n    +       \"state\": \"not-started\",\n    +     },\n        },\n        \"nextAction\": Object {\n    -     \"kind\": \"code-review\",\n    -     \"round\": 1,\n    +     \"kind\": \"complete\",\n        },\n      }\n\n  ● the status of a gated feature after the last task › should return the error of a failed write and no gate state\n\n    expect(received).rejects.toThrow()\n\n    Received promise resolved instead of rejected\n    Resolved to value: {\"blockers\": [], \"checkpoint\": {\"required\": false, \"reviewed\": false, \"reviewedArtifactSha256\": undefined, \"reviewedRevision\": undefined}, \"currentPhase\": \"implementation\", \"evidenceMode\": \"verified\", \"featureName\": \"one\", \"gates\": {\"design\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}, \"gateRevision\": 1, \"regressionCommand\": [\"npm\", \"run\", \"test:e2e\"], \"requirements\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}, \"tasks\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}}, \"guide\": \"Read \\\"Completion\\\" in ../sdd-model-setup/references/review-rounds.md. Settle each gate that status names, then finish.\", \"implementation\": {\"active\": 0, \"blocked\": 0, \"completed\": 1, \"revision\": 4, \"tasks\": {\"1.1\": {\"binding\": \"bound\", \"evidence\": {\"green\": \"caller\", \"red\": \"caller\", \"verification\": \"caller\"}, \"status\": \"completed\"}}, \"total\": 1}, \"nextAction\": {\"kind\": \"complete\"}, \"phase\": \"implementation\", \"phases\": {\"design\": {\"approved\": true, \"artifactSha256\": \"0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711\", \"generated\": true, \"observedArtifactSha256\": undefined, \"revision\": 1, \"validation\": {\"blockers\": [], \"checkedAt\": \"2026-12-29T04:33:14.404Z\", \"status\": \"passed\"}}, \"requirements\": {\"approved\": true, \"artifactSha256\": \"131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905\", \"generated\": true, \"observedArtifactSha256\": undefined, \"revision\": 1, \"validation\": {\"blockers\": [], \"checkedAt\": \"2026-12-29T04:33:14.398Z\", \"status\": \"passed\"}}, \"tasks\": {\"approved\": true, \"artifactSha256\": \"8684188333a774298f81cf9246a9a02b38147f467643ed39241827680f6c38f4\", \"generated\": true, \"observedArtifactSha256\": undefined, \"revision\": 1, \"validation\": {\"blockers\": [], \"checkedAt\": \"2026-12-29T04:33:14.409Z\", \"status\": \"passed\"}}}}\n\n  ● the status of a gated feature after the last task › should name a gate, and not the completion, after the last task record and in the handoff\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n        \"guide\": StringContaining \"Regression gate\",\n        \"nextAction\": Object {\n    -     \"kind\": \"regression-gate\",\n    +     \"kind\": \"complete\",\n        },\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       22 failed, 59 passed, 81 total\nSnapshots:   0 total\nTime:        1.879 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.gates.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "b2b007c3dc3288707fd7a594650b16671686b3a230570788c87a8f28016dc658",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateStatus.gates.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.gates.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       81 passed, 81 total\nSnapshots:   0 total\nTime:        2.526 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.gates.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:34:08.301Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateStatus.gates.test.ts"
+            ],
+            "output_sha256": "f49484605fc2a2213915e5d3e84b0f8d1f5a099ccedacd6c113b0936f2684c6b",
+            "duration_ms": 2907,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.gates.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       81 passed, 81 total\nSnapshots:   0 total\nTime:        2.526 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.gates.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "fbcac360fe0671a30dcd3a32385e37088fbcbb366439329ca071065b86a71414",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateStatus.gates.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.gates.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       81 passed, 81 total\nSnapshots:   0 total\nTime:        2.586 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.gates.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:34:41.530Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateStatus.gates.test.ts"
+            ],
+            "output_sha256": "d2a81603d09854d53b1d530880229eebcf1fd1ff249006d51e6283925768ad11",
+            "duration_ms": 2981,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.gates.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       81 passed, 81 total\nSnapshots:   0 total\nTime:        2.586 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.gates.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "fbcac360fe0671a30dcd3a32385e37088fbcbb366439329ca071065b86a71414",
+              "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "ce855c25e7c958b70f1f26e914b010245982d61e"
+                },
+                {
+                  "path": "src/__tests__/unit/review/Completion.test.ts",
+                  "token": "66b489521e13635aff3f58926a4c4cecacf7d275"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.regression.test.ts",
+                  "token": "66c9a4da6a98ee5f74cb2a90f8077b8af9d236ca"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateStatus.gates.test.ts",
+                  "token": "37d0a61d5bd22ffb73bb9955c3feabba5d306aa3"
+                },
+                {
+                  "path": "src/__tests__/unit/review/PhaseInvariant.test.ts",
+                  "token": "58752eb178b4006589db1667ba348c6cfcd24f70"
+                },
+                {
+                  "path": "src/__tests__/unit/review/gated-project.ts",
+                  "token": "38db41f635cbc69401dfe28d3b64372d81fe5460"
+                },
+                {
+                  "path": "src/application/services/ChangeIdentity.ts",
+                  "token": "05c9f9e4ea1ff7e6593a98e9916ccb9984ddef3e"
+                },
+                {
+                  "path": "src/application/services/ContextCompactionService.ts",
+                  "token": "a50f5472b4b6b0ee629eab20842e04add3aa14e2"
+                },
+                {
+                  "path": "src/application/services/EvidenceRunner.ts",
+                  "token": "bf265518de331963364422fbafe39b3a592701cf"
+                },
+                {
+                  "path": "src/application/services/GateCompletion.ts",
+                  "token": "86f02dcf0d8f7cb88bcfd32810ff7c2a6b9d0796"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "318067d75c0da3f3addb44a33d1dd5bb15534796"
+                },
+                {
+                  "path": "src/application/services/GateStatus.ts",
+                  "token": "c3e0d54aa63a4b916e106cfd26247ea191733569"
+                },
+                {
+                  "path": "src/application/services/RegressionGate.ts",
+                  "token": "580d10804b5ec5c9d5c3eaff406e7dcc6d3d72ba"
+                },
+                {
+                  "path": "src/application/services/ReviewGateState.ts",
+                  "token": "0f82d4594b1c30336f76207c3da43a334743c569"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "bbb3dd6ec4729e6082f6da32e82b0121299a90a8"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "83ed0a5fc2104ada21e1405da8e3efdc9a721389"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "74ff38a715038a2af698bf78d444450818a4612e"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "e1672cc1215ea447a2d1c9b3d09fa45f6648c9a7"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/GateStatus.ts",
           "src/application/services/WorkflowEngineService.ts",
           "src/__tests__/unit/review/GateStatus.gates.test.ts",
           "src/__tests__/unit/cli/review-gates.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateStatus.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/application/services/ContextCompactionService.ts",
+          "src/__tests__/unit/review/GateStatus.gates.test.ts",
+          "src/__tests__/unit/review/PhaseInvariant.test.ts",
+          "src/__tests__/unit/cli/review-gates.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "970df97897c06c8194b1d847770eba7e78ce20e2eac7a1da272b84fa59615e77",
+          "head": "bcd2ad373e6a5048c2172fccdaa9af38b8c7517e",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+              "token": "6b023107f0db321e2d6a5368069b9dc8d30c3711"
+            },
+            {
+              "path": "src/__tests__/unit/review/Completion.test.ts",
+              "token": "66b489521e13635aff3f58926a4c4cecacf7d275"
+            },
+            {
+              "path": "src/__tests__/unit/review/GateService.regression.test.ts",
+              "token": "66c9a4da6a98ee5f74cb2a90f8077b8af9d236ca"
+            },
+            {
+              "path": "src/__tests__/unit/review/gated-project.ts",
+              "token": "38db41f635cbc69401dfe28d3b64372d81fe5460"
+            },
+            {
+              "path": "src/application/services/ChangeIdentity.ts",
+              "token": "05c9f9e4ea1ff7e6593a98e9916ccb9984ddef3e"
+            },
+            {
+              "path": "src/application/services/EvidenceRunner.ts",
+              "token": "bf265518de331963364422fbafe39b3a592701cf"
+            },
+            {
+              "path": "src/application/services/GateCompletion.ts",
+              "token": "86f02dcf0d8f7cb88bcfd32810ff7c2a6b9d0796"
+            },
+            {
+              "path": "src/application/services/GateService.ts",
+              "token": "318067d75c0da3f3addb44a33d1dd5bb15534796"
+            },
+            {
+              "path": "src/application/services/GateStatus.ts",
+              "token": "c52172738f6fbfd81855f2372b6bd086c4b90e95"
+            },
+            {
+              "path": "src/application/services/RegressionGate.ts",
+              "token": "580d10804b5ec5c9d5c3eaff406e7dcc6d3d72ba"
+            },
+            {
+              "path": "src/application/services/ReviewGateState.ts",
+              "token": "0f82d4594b1c30336f76207c3da43a334743c569"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "bbb3dd6ec4729e6082f6da32e82b0121299a90a8"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "b21b61259d8eb145772a04b99b0316c1836b258b"
+            },
+            {
+              "path": "src/application/services/WorkingTreeFingerprint.ts",
+              "token": "74ff38a715038a2af698bf78d444450818a4612e"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "e1672cc1215ea447a2d1c9b3d09fa45f6648c9a7"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "7.1": {
         "title": "Code review rounds",
