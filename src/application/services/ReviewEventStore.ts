@@ -3,7 +3,7 @@ import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import type { FileSystemPort } from '../../domain/ports.js';
-import { redactGateText } from './GateSecretRules.js';
+import { redactGateText, redactIdentifier } from './GateSecretRules.js';
 import { REVIEWER_NAME_PATTERN, type ReviewCycleRecord, type ReviewEventEntry, type ReviewEventKind, type ReviewType } from './ReviewGateState.js';
 import { SpecPathEscapeError, SpecPathResolver } from './SpecPathResolver.js';
 import { GovernanceError } from './WorkflowErrors.js';
@@ -133,12 +133,14 @@ const REFERENCE_KEYS: ReadonlySet<string> = new Set(['paths', 'changed', 'sectio
 /** Text that the runtime cuts by itself. The cut comes after the redaction, so it shows no part of a secret. */
 const CUT_KEYS: Readonly<Record<string, number>> = { detail: 300, output_excerpt: 8_192 };
 
+const IDENTIFIER_KEYS: ReadonlySet<string> = new Set(['model', 'normalized', 'provider']);
+
 function redactPayload(value: unknown): { value: unknown; count: number } {
   let count = 0;
   const walk = (node: unknown, key?: string): unknown => {
     if (key !== undefined && REFERENCE_KEYS.has(key)) return node;
     if (typeof node === 'string') {
-      const result = redactGateText(node);
+      const result = IDENTIFIER_KEYS.has(key ?? '') ? redactIdentifier(node) : redactGateText(node);
       count += result.count;
       return result.text.slice(0, CUT_KEYS[key ?? '']);
     }

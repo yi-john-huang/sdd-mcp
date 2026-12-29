@@ -7,6 +7,7 @@ import { regressionCommandSha256, resolveEvidenceSettings } from '../../../appli
 import { initialReviewGates, type ReviewGates } from '../../../application/services/ReviewGateState';
 import type { GitPort, GitResult } from '../../../domain/ports';
 import type { TreeBinding } from '../../../domain/types';
+import { observeTree } from '../../../application/services/WorkingTreeFingerprint';
 import { NodeGitAdapter } from '../../../infrastructure/adapters/NodeGitAdapter';
 
 const [A, B] = ['a'.repeat(64), 'b'.repeat(64)];
@@ -97,6 +98,30 @@ describe('the change identity of a repository', () => {
     expect(second.changed).toBe(differs);
     expect(second.observed.epoch).toBe(differs ? 2 : 1);
     expect(second.subject === first.subject).toBe(!differs);
+  });
+
+  it.each([' space', ':colon', ':(top)', 'a[b]*', 'tail '])('should see each edit in a project folder with the name %j', async (folder) => {
+    write(`${folder}/src/b.ts`, 'one');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'folder');
+    const inside = (gates: ReviewGates) => observeChange({ git: adapter, projectRoot: path.join(repo, folder), deadlineMs: 10_000 }, gates, settings);
+    const first = await inside(initialReviewGates());
+    write('src/a.ts', 'outside the project');
+    expect(await inside({ ...initialReviewGates(), observed: first.observed })).toMatchObject({ changed: false });
+    write(`${folder}/src/b.ts`, 'two');
+    const second = await inside({ ...initialReviewGates(), observed: first.observed });
+    expect(second.changed).toBe(true);
+    git('commit', '-qam', 'two');
+    expect(await inside({ ...initialReviewGates(), observed: second.observed })).toMatchObject({ changed: false });
+  });
+
+  const latin = (folder: string): Buffer => Buffer.concat([Buffer.from(`${folder}/`), Buffer.from([0xe9]), Buffer.from('order.ts')]);
+  (process.platform === 'linux' ? it : it.skip).each([false, true])('should have no identity with a file name that is not UTF-8 (committed: %s)', async (committed) => {
+    writeFileSync(latin(repo), 'one');
+    if (committed) { git('add', '-A'); git('commit', '-q', '-m', 'latin'); }
+    expect((await look()).tree).toEqual({ status: 'unavailable', reason: 'git-failed' });
+    // A feature that is not gated keeps the earlier result.
+    expect(await observeTree(adapter, repo)).toMatchObject({ status: 'bound' });
   });
 
   it('should not change when the same content is committed', async () => {

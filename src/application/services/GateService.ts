@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { inject, injectable } from 'inversify';
@@ -81,7 +82,7 @@ function parseConfig(raw: string | undefined): ConfigContent {
 function nextConfig({ raw, config, evidence }: ConfigContent, command: readonly string[]): string | undefined {
   if (JSON.stringify(evidence.regressionCommand) === JSON.stringify(command)) return undefined;
   const changes = isChangeCount(evidence.regressionCommandChanges) ? evidence.regressionCommandChanges : 0;
-  const next = { ...config, evidence: { ...evidence, regressionCommand: command, regressionCommandChanges: changes + 1 } };
+  const next = { ...config, evidence: { ...evidence, regressionCommand: command, regressionCommandChanges: changes + 1, regressionCommandChangeId: randomUUID() } };
   const indent = raw === undefined ? '  ' : /^\s*\{\r?\n([ \t]+)"/.exec(raw)?.[1];
   const content = `${JSON.stringify(next, null, indent)}\n`;
   if (Buffer.byteLength(content) > MAX_CONFIG_BYTES) {

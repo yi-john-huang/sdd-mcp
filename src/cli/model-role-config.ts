@@ -282,7 +282,10 @@ const configSchema = z.object({
 function rejectTokens(value: unknown, ctx: z.RefinementCtx, path: (string | number)[] = []): void {
   if (typeof value === 'string' && redactTokens(value).count > 0) addReason(ctx, 'CREDENTIAL_VALUE', path);
   if (Array.isArray(value)) value.forEach((entry, index) => rejectTokens(entry, ctx, [...path, index]));
-  else if (typeof value === 'object' && value !== null) for (const [key, entry] of Object.entries(value)) rejectTokens(entry, ctx, [...path, key]);
+  else if (typeof value === 'object' && value !== null) for (const [key, entry] of Object.entries(value)) {
+    rejectTokens(key, ctx, [...path, key]);
+    rejectTokens(entry, ctx, [...path, key]);
+  }
 }
 
 function formatDiagnosticKey(segment: string | number): string {

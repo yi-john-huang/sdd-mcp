@@ -449,8 +449,9 @@ describe('model-role-config', () => {
       ['modelRoles.reviewer.t3Code.model', { modelRoles: { reviewer: { t3Code: { driverKind: 'codex', model: 'TOKEN' } } } }],
       ['modelRoles.reviewer.codex', { modelRoles: { reviewer: { codex: 'some/TOKEN:high' } } }],
       ['approvalConsensus.orca.0.model', { approvalConsensus: { orca: [{ name: 'a', agent: 'x', model: 'TOKEN' }] } }],
+      ['modelRoles.reviewer.t3Code.options.<key>', { modelRoles: { reviewer: { t3Code: { driverKind: 'codex', model: 'm', options: { TOKEN: true } } } } }],
     ])('should reject a known token in %s and not show it', (field, config) => {
-      const token = `ghp_${'Zx'.repeat(18)}`;
+      const token = field.endsWith('<key>') ? 'AKIA1234567890ABCDEF' : `ghp_${'Zx'.repeat(18)}`;
       expect(failure(JSON.stringify(config).replace('TOKEN', token))).toBe(`Invalid model roles file: ${field}: CREDENTIAL_VALUE`);
     });
 

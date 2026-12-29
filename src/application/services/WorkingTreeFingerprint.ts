@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { GitPort } from '../../domain/ports.js';
 import type { TreeBinding, TreeDirtyEntry, TreeUnavailableReason } from '../../domain/types.js';
-import { dirtyEntries } from './JevChangeManifest.js';
+import { dirtyEntries, isUtf8 } from './JevChangeManifest.js';
 import { MAX_STORED_DIRTY_ENTRIES, storableTree } from './TreeBindingCodec.js';
 
 /**
@@ -29,6 +29,10 @@ class Unavailable extends Error {
 }
 
 const trimmed = (stdout: Buffer): string => stdout.toString('utf8').trim();
+/** One path as git prints it: only the line end is not a part of it. */
+const pathLine = (stdout: Buffer): string => stdout.toString('utf8').replace(/\r?\n$/, '');
+/** A folder name can have the form of a pathspec, such as `:(top)`. */
+const literal = (prefix: string): string => `:(literal)${prefix}`;
 const excluded = (file: string): boolean => EXCLUDED.some((prefix) => file.startsWith(prefix));
 const byPath = (a: { path: string }, b: { path: string }): number => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
@@ -43,9 +47,10 @@ interface Location {
   readonly prefix: string;
 }
 
-async function locate(git: GitPort, projectRoot: string): Promise<Location> {
-  const top = trimmed(await required(git, ['rev-parse', '--show-toplevel'], projectRoot, 'not-a-git-repo'));
-  const prefix = trimmed(await required(git, ['rev-parse', '--show-prefix'], projectRoot, 'not-a-git-repo'));
+async function locate(git: GitPort, projectRoot: string, strict: boolean): Promise<Location> {
+  const read = strict ? pathLine : trimmed;
+  const top = read(await required(git, ['rev-parse', '--show-toplevel'], projectRoot, 'not-a-git-repo'));
+  const prefix = read(await required(git, ['rev-parse', '--show-prefix'], projectRoot, 'not-a-git-repo'));
   return { top, prefix };
 }
 
@@ -64,11 +69,12 @@ async function assertUnbornBranch(git: GitPort, top: string): Promise<void> {
 }
 
 /** Project-relative path to blob or gitlink id at `commit`; empty for an unborn branch. */
-async function baseMap(git: GitPort, { top, prefix }: Location, commit: string | null): Promise<Map<string, string>> {
+async function baseMap(git: GitPort, { top, prefix }: Location, commit: string | null, strict: boolean): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (!commit) return map;
-  const args = ['ls-tree', '-r', '-z', '--full-tree', commit, ...(prefix ? ['--', prefix] : [])];
+  const args = ['ls-tree', '-r', '-z', '--full-tree', commit, ...(prefix ? ['--', strict ? literal(prefix) : prefix] : [])];
   const listing = await required(git, args, top, 'git-failed');
+  if (strict && !isUtf8(listing)) throw new Unavailable('git-failed');
   for (const record of listing.toString('utf8').split('\0')) {
     const match = /^(\d+) \w+ ([0-9a-f]+)\t(.*)$/s.exec(record);
     if (!match) continue;
@@ -78,8 +84,8 @@ async function baseMap(git: GitPort, { top, prefix }: Location, commit: string |
   return map;
 }
 
-async function liveDirty(git: GitPort, { top, prefix }: Location): Promise<TreeDirtyEntry[]> {
-  const result = await dirtyEntries(git, top, prefix || undefined);
+async function liveDirty(git: GitPort, { top, prefix }: Location, strict: boolean): Promise<TreeDirtyEntry[]> {
+  const result = await dirtyEntries(git, top, strict && prefix ? literal(prefix) : prefix || undefined, { strict });
   if (result.status === 'too-many') throw new Unavailable('too-many-changes');
   if (result.status === 'failed') throw new Unavailable('git-failed');
   return result.entries
@@ -123,10 +129,10 @@ interface Observation {
 }
 
 async function observe(git: GitPort, projectRoot: string, strict: boolean): Promise<Observation> {
-  const location = await locate(git, projectRoot);
+  const location = await locate(git, projectRoot, strict);
   const head = await headCommit(git, location.top, strict);
-  const dirty = await liveDirty(git, location);
-  const map = overlay(await baseMap(git, location, head), dirty);
+  const dirty = await liveDirty(git, location, strict);
+  const map = overlay(await baseMap(git, location, head, strict), dirty);
   const truncated = dirty.length > MAX_STORED_DIRTY_ENTRIES;
   const tree: BoundTree = {
     status: 'bound',
@@ -140,7 +146,10 @@ async function observe(git: GitPort, projectRoot: string, strict: boolean): Prom
 }
 
 export interface ObserveOptions {
-  /** For a gated feature: a failed `HEAD` lookup is not a branch with no commit, and the tree always fits the stored format. */
+  /**
+   * For a gated feature: a failed `HEAD` lookup is not a branch with no commit, a folder name is never a pattern, a
+   * file name that is not UTF-8 makes the tree unavailable, and the tree always fits the stored format.
+   */
   readonly strict?: boolean;
 }
 
@@ -158,10 +167,10 @@ function differingPaths(before: ReadonlyMap<string, string>, after: ReadonlyMap<
   return [...paths].sort();
 }
 
-async function diffFrom(git: GitPort, current: Observation, from: TreeBinding | undefined): Promise<ChangedPaths> {
+async function diffFrom(git: GitPort, current: Observation, from: TreeBinding | undefined, strict: boolean): Promise<ChangedPaths> {
   if (from?.status !== 'bound' || from.dirtyTruncated || !from.dirty || current.location.prefix !== from.prefix) return UNAVAILABLE_CHANGES;
   if (current.tree.sha256 === from.sha256) return { status: 'ok', paths: [] };
-  const before = overlay(await baseMap(git, current.location, from.head), from.dirty);
+  const before = overlay(await baseMap(git, current.location, from.head, strict), from.dirty);
   return { status: 'ok', paths: differingPaths(before, current.map) };
 }
 
@@ -181,7 +190,7 @@ export async function compareTree(git: GitPort | undefined, projectRoot: string,
   const tree = strict ? storableTree(current.tree) : current.tree;
   if (tree.status === 'unavailable') return { tree, changed: UNAVAILABLE_CHANGES };
   try {
-    return { tree, changed: await withDeadline(diffFrom(git, current, from), deadlineMs) };
+    return { tree, changed: await withDeadline(diffFrom(git, current, from, strict), deadlineMs) };
   } catch {
     return { tree, changed: UNAVAILABLE_CHANGES };
   }

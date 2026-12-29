@@ -42,6 +42,12 @@ describe('ReviewRoundService: a secret in a call', () => {
     expect(await project.bytes()).toBe(before);
   });
 
+  it('should accept a model identifier with a word such as `token`, and keep it in each record', async () => {
+    const model = 'acme/tokenizer:latest';
+    expect(await open({ reviewers: [{ ...astra, model }] })).toMatchObject({ handoffs: [{ model }] });
+    expect((await events()).at(-1)).toMatchObject({ redactions: 0, data: { reviewers: [{ model }] } });
+  });
+
   it('should give the stored text back, and not the text of the call', async () => {
     await open();
     const result = await round('record', { verdicts: [{ reviewer: 'astra', unavailable: 'Failed --token example5678 at the start' }] });

@@ -202,6 +202,10 @@ describe('resolveEvidenceSettings', () => {
 
     it('should read the change count as an integer of 0 or more', () => {
       expect(evidence({ regressionCommandChanges: 7 })).toMatchObject({ regressionCommandChanges: 7, warnings: [] });
+      const id = '3f0c1a52-8a4e-4a60-9f0e-0d1f5f0c7b11';
+      expect(evidence({ regressionCommandChangeId: id })).toMatchObject({ regressionCommandChangeId: id, warnings: [] });
+      expect(regressionCommandSha256(evidence({ regressionCommandChangeId: id }))).not.toBe(regressionCommandSha256(evidence({})));
+      expect(evidence({ regressionCommandChangeId: 's3cret' }).warnings).toEqual(['evidence.regressionCommandChangeId is not valid; ignoring it']);
       for (const value of [-1, 1.5, '3', null]) expect(evidence({ regressionCommandChanges: value })).toMatchObject({ regressionCommandChanges: 0, warnings: [expect.stringContaining('evidence.regressionCommandChanges')] });
     });
 

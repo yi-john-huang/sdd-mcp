@@ -5,7 +5,7 @@ import type { FileSystemPort } from '../../domain/ports.js';
 import { TYPES } from '../../infrastructure/di/types.js';
 import { changedSinceRound, changeIdentityOf, codeRoundStart, codeSubject, NO_IDENTITY, pathLabels, subjectOf, type CodeSubject } from './CodeReviewSubject.js';
 import { assertGatePhase, commitGateStep, gateGuide } from './GateCompletion.js';
-import { redactGateText } from './GateSecretRules.js';
+import { redactGateText, redactIdentifier } from './GateSecretRules.js';
 import { cycleGuide } from './GuideCatalog.js';
 import {
   activeReviewers, applyCycleEvent, assertCanOpen, newCycle, openFindings, ownedOpenFindings, requiredFixes, ROUND_LIMIT, settle,
@@ -166,7 +166,7 @@ function assertNoCredential(request: ReviewRoundRequest): void {
     for (const [index, item] of (items ?? []).entries()) {
       const { replacement, ...own } = item as Readonly<Record<string, unknown>>;
       const fields = { ...own, ...Object.fromEntries(Object.entries(replacement ?? {}).map(([key, value]) => [`replacement.${key}`, value])) } as Record<string, unknown>;
-      const field = Object.keys(fields).find((key) => IDENTIFIER_FIELD.test(key) && typeof fields[key] === 'string' && redactGateText(fields[key] as string).count > 0);
+      const field = Object.keys(fields).find((key) => IDENTIFIER_FIELD.test(key) && typeof fields[key] === 'string' && redactIdentifier(fields[key] as string).count > 0);
       if (field) throw invalid(`The field ${list}.${index}.${field} contains a credential. Remove it, then send the call again.`);
     }
   }

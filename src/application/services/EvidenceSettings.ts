@@ -18,6 +18,8 @@ export interface EvidenceSettings {
   readonly regressionTimeoutMs: number;
   /** How often `set-command` changed the regression command, so that a change and its undo stay visible. */
   readonly regressionCommandChanges: number;
+  /** A new value for each change, so that an older copy of the config file cannot repeat a state. */
+  readonly regressionCommandChangeId?: string;
   /** Invalid configuration values, one line each, for the caller to report once. */
   readonly warnings: readonly string[];
 }
@@ -149,12 +151,22 @@ function resolveInteger(value: unknown, key: string, fallback: number, isValid: 
   return fallback;
 }
 
+const CHANGE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+function resolveChangeId(value: unknown, out: Resolution): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'string' && CHANGE_ID.test(value)) return value;
+  out.warnings.push('evidence.regressionCommandChangeId is not valid; ignoring it');
+  return undefined;
+}
+
 export function resolveEvidenceSettings(env: Env, projectConfig: ProjectConfig | undefined): EvidenceSettings {
   const section = evidenceSection(projectConfig);
   const out: Resolution = { warnings: [] };
   const allowedCommands = resolveNameList(section.allowedCommands, 'evidence.allowedCommands', BARE_PROGRAM_NAME, DEFAULT_ALLOWED_COMMANDS, out);
   const verifyCommand = resolveVerifyCommand(section.verifyCommand, allowedCommands, out);
   const regressionCommand = resolveRegressionCommand(section.regressionCommand, allowedCommands, out);
+  const changeId = resolveChangeId(section.regressionCommandChangeId, out);
   const settings = {
     mode: resolveMode(env, section, out),
     timeoutMs: resolveTimeout(env, section, out),
@@ -164,6 +176,7 @@ export function resolveEvidenceSettings(env: Env, projectConfig: ProjectConfig |
     ...(regressionCommand ? { regressionCommand } : {}),
     regressionTimeoutMs: clampTimeout(resolveInteger(section.regressionTimeoutMs, 'evidence.regressionTimeoutMs', DEFAULT_REGRESSION_TIMEOUT_MS, () => true, out)),
     regressionCommandChanges: resolveInteger(section.regressionCommandChanges, 'evidence.regressionCommandChanges', 0, (count) => count >= 0, out),
+    ...(changeId ? { regressionCommandChangeId: changeId } : {}),
     warnings: Object.freeze([...out.warnings]),
   };
   // Keep only the two scalar fields in logs and serialized results.
@@ -172,7 +185,9 @@ export function resolveEvidenceSettings(env: Env, projectConfig: ProjectConfig |
   return Object.freeze(settings);
 }
 
-/** Identifies the configured command. The change count makes a change and its undo visible to every feature. */
-export function regressionCommandSha256({ regressionCommand, regressionCommandChanges }: Pick<EvidenceSettings, 'regressionCommand' | 'regressionCommandChanges'>): string {
-  return createHash('sha256').update(JSON.stringify([regressionCommand ?? null, regressionCommandChanges])).digest('hex');
+type CommandState = Pick<EvidenceSettings, 'regressionCommand' | 'regressionCommandChanges' | 'regressionCommandChangeId'>;
+
+/** Identifies the configured command. The count and the ID make a change and its undo visible to every feature. */
+export function regressionCommandSha256({ regressionCommand, regressionCommandChanges, regressionCommandChangeId: id }: CommandState): string {
+  return createHash('sha256').update(JSON.stringify([regressionCommand ?? null, regressionCommandChanges, ...(id ? [id] : [])])).digest('hex');
 }

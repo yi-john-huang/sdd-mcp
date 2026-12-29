@@ -104,7 +104,7 @@ describe('GateService: check-command and set-command', () => {
 
   it('should write a new config file that the runtime reads', async () => {
     expect(await call('set-command')).toMatchObject({ command: COMMAND, changed: true, gateRevision: 0 });
-    expect(await config()).toEqual({ evidence: { regressionCommand: COMMAND, regressionCommandChanges: 1 } });
+    expect(await config()).toEqual({ evidence: { regressionCommand: COMMAND, regressionCommandChanges: 1, regressionCommandChangeId: expect.stringMatching(/^[0-9a-f-]{36}$/) } });
     expect(resolveEvidenceSettings({}, await readProjectConfig(projectRoot))).toMatchObject({ regressionCommand: COMMAND, regressionCommandChanges: 1, warnings: [] });
     expect((await readdir(path.join(projectRoot, '.spec'))).sort()).toEqual(['sdd-config.json', 'specs']);
   });
@@ -113,7 +113,7 @@ describe('GateService: check-command and set-command', () => {
     const other = { jev: { enabled: false }, evidence: { verifyCommand: ['npm', 'test'], passEnv: ['BASE_URL'] }, custom: [1, { a: null }] };
     await writeFile(configPath, JSON.stringify(other, null, 4));
     await call('set-command');
-    expect(await config()).toEqual({ ...other, evidence: { ...other.evidence, regressionCommand: COMMAND, regressionCommandChanges: 1 } });
+    expect(await config()).toEqual({ ...other, evidence: { ...other.evidence, regressionCommand: COMMAND, regressionCommandChanges: 1, regressionCommandChangeId: expect.stringMatching(/^[0-9a-f-]{36}$/) } });
     expect(await configBytes()).toContain('\n    "jev"');
   });
 
@@ -127,7 +127,7 @@ describe('GateService: check-command and set-command', () => {
     expect((await stat(configPath)).mtimeMs).toBe(mtimeMs);
     await call('set-command', { command: other });
     await call('set-command');
-    expect((await config()).evidence).toEqual({ regressionCommand: COMMAND, regressionCommandChanges: 3 });
+    expect((await config()).evidence).toEqual({ regressionCommand: COMMAND, regressionCommandChanges: 3, regressionCommandChangeId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
   });
 
   it.each<[string, () => Promise<unknown>]>([

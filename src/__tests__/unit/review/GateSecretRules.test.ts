@@ -35,6 +35,9 @@ const forms: Array<[string, string[], string, number, string]> = [
   ['a URL password with a secret name and a colon', ['https://user:mytoken:ass55@example.invalid/'], 'ass55', 0, 'secret-pattern'],
   ['a value that starts with two dashes and is no option', ['--token', '--+ass55'], 'ass55', 1, 'secret-option'],
   ['a value with a first space after an equals sign', ['--signing-key= ass55'], 'ass55', 0, 'secret-option'],
+  ['a URL with a redacted user name', ['https://[REDACTED]:passw7@example.invalid/api'], 'passw7', 0, 'url-credentials'],
+  ['a value that only starts as an option', ['--token', '-x:p455'], 'p455', 1, 'secret-option'],
+  ['a variable with a first space inside an option', ['--env=GITHUB_PAT= ass55'], 'ass55', 0, 'secret-assignment'],
   ['a long option name', [`--${'x'.repeat(100)}-pat=abc123`], 'abc123', 0, 'secret-option'],
 ];
 
@@ -88,6 +91,7 @@ describe('GateSecretRules', () => {
     ['--token="pa\\"ss sample_key" --verbose', '--token=[REDACTED] --verbose'],
     ['--token "secret",expected=403', '--token [REDACTED],expected=403'],
     ['--token "abc"def next', '--token [REDACTED] next'],
+    ['--token "$PREFIX"-ass55 next', '--token [REDACTED] next'],
     ['--signing-key= --verbose', '--signing-key= --verbose'],
     ['{"token": "abc", "note": "x"}', '{"token": [REDACTED], "note": "x"}'],
     ['{"args":["--deploy-pat=abc123","--verbose"]}', '{"args":["--deploy-pat=[REDACTED]","--verbose"]}'],
@@ -102,6 +106,7 @@ describe('GateSecretRules', () => {
     [`SECRET_KEY=-----BEGIN PRIVATE KEY-----\nabcdefgh12\n-----END PRIVATE KEY-----`, 'abcdefgh12'],
     ['--token -----BEGIN PRIVATE KEY-----\nabcdefgh12', 'abcdefgh12'],
     [`https://user:ghp_${'a1'.repeat(12)}@example.invalid/`, 'a1a1'],
+    ['https://AKIA1234567890ABCDEF:passw7@example.invalid/api', 'passw7'],
   ])('keeps no part of a known token after a secret name, in the text %#', (text, secret) => {
     expect(redactGateText(text).text).not.toContain(secret);
   });

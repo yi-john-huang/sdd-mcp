@@ -42,8 +42,8 @@ const valueEnd = (delimiters: string): SecretForm['end'] => {
     const close = closingQuote(text, start);
     // An opening quote with no partner is a character of the value.
     if (close === undefined) return indexFrom(text, stop, start + 1);
-    // In `"abc"def`, the value goes on after the quote.
-    if (/[\w"'\\]/.test(text[close + 1] ?? '')) return indexFrom(text, stop, close + 1);
+    // In `"abc"def` and `"$A"-def`, the value goes on after the quote.
+    if (!/^(?:$|[\s,;:)\]}&|<>]|[.!?](?:\s|$))/.test(text.slice(close + 1, close + 3))) return indexFrom(text, stop, close + 1);
     return close === start + 1 ? start : close + 1;
   };
 };
@@ -63,7 +63,7 @@ function userInformationEnd(text: string, start: number): number {
 
 /** After `--token `, the next word is the value, unless it has the form of an option: `--`, `--name`, or `-x`. */
 function isOption(text: string, start: number): boolean {
-  const form = /-(?:-(?:[A-Za-z][\w.-]*)?|[A-Za-z0-9])?(?=$|[\s=,"'`)\]};:])/y;
+  const form = /-(?:-(?:[A-Za-z][\w.-]*)?|[A-Za-z0-9])?(?=$|[\s=,"'`)\]};]|:(?:\s|$))/y;
   form.lastIndex = start;
   return form.test(text);
 }
@@ -77,16 +77,17 @@ const FORMS: readonly SecretForm[] = [
   { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)=[ \t]+/g, end: optionEnd },
   { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)(?:[ \t]+|\s{1,3})/g, end: optionEnd },
   { rule: 'secret-assignment', head: /(?<![^\s"'`(;=,{])([A-Za-z_][\w.-]*)=(?!=)/g, end: valueEnd(';') },
+  { rule: 'secret-assignment', head: /(?<![^\s"'`(;=,{])([A-Za-z_][\w.-]*)=[ \t]+(?!=)/g, end: (text, start) => (isOption(text, start) ? start : valueEnd(';')(text, start)) },
   // The names of `redactSecrets`, which reads at most 500 characters of a value.
   { rule: 'secret-pattern', head: /((?:api[_-]?key|secret|token|passw(?:or)?d)[\w.-]{0,40})["']?\s{0,3}[:=]\s{0,3}/gi, end: valueEnd(',;'), secret: () => true },
 ];
 
-/** The value was replaced before, so a second redaction of the same text changes nothing. */
-const isRedacted = (text: string, start: number, stop: number): boolean =>
-  text.startsWith(REDACTED, start) && (start + REDACTED.length === stop || /[,;:)\]}]/.test(text[start + REDACTED.length] as string));
+/** The value was replaced before, so a second redaction of the same text changes nothing. In a URL, the rest can be a password. */
+const isRedacted = (text: string, start: number, stop: number, rule: SecretRule): boolean =>
+  text.startsWith(REDACTED, start) && (start + REDACTED.length === stop || (rule !== 'url-credentials' && /[,;)\]}]/.test(text[start + REDACTED.length] as string)));
 
 /** Replaces the values of one form and calls `onMatch` for each of them. */
-function applyForm({ head, end, secret = isSecretName }: SecretForm, text: string, onMatch: () => void): string {
+function applyForm({ rule, head, end, secret = isSecretName }: SecretForm, text: string, onMatch: () => void): string {
   const search = new RegExp(head.source, head.flags);
   let result = '';
   let copied = 0;
@@ -95,7 +96,7 @@ function applyForm({ head, end, secret = isSecretName }: SecretForm, text: strin
     // Without a value, the search goes on directly after the name: a value can hold another form.
     if (!secret(match[1] as string)) continue;
     const stop = end(text, start);
-    if (stop === start || isRedacted(text, start, stop)) continue;
+    if (stop === start || isRedacted(text, start, stop, rule)) continue;
     onMatch();
     result += text.slice(copied, start) + REDACTED;
     copied = stop;
@@ -111,6 +112,16 @@ export function redactGateText(value: string): RedactionResult {
   for (const form of FORMS) text = applyForm(form, text, () => { count += 1; });
   const rest = redactSecrets(text);
   return { text: rest.text, count: count + rest.count };
+}
+
+/**
+ * The redaction of a model, a provider, or a reviewer name. Such a name has no `name: value` text, so a legal model
+ * such as `acme/tokenizer:latest` stays as it is.
+ */
+export function redactIdentifier(value: string): RedactionResult {
+  let { text, count } = redactTokens(value);
+  for (const form of FORMS) if (form.rule !== 'secret-pattern') text = applyForm(form, text, () => { count += 1; });
+  return { text, count };
 }
 
 export interface ArgvCredential {

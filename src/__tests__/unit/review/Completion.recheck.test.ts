@@ -158,6 +158,22 @@ describe('the check directly before the completion', () => {
     });
   });
 
+  it.each(['one', 'two'])('should end the records of a command when an older config came back and feature %s sets the command again', async (caller) => {
+    await project.engine().initializeFeature({ projectRoot: project.root, featureName: 'two', description: 'x', language: 'en' });
+    const other = ['npm', 'test'];
+    const old = JSON.stringify({ evidence: { regressionCommand: other } });
+    await project.write('.spec/sdd-config.json', old);
+    await gate('set-command', { command: COMMAND });
+    await gate('regression');
+    await open();
+    await project.write('.spec/sdd-config.json', old);
+    await gate('set-command', { command: COMMAND }, caller);
+    // The own call drops the pass, and a new pass must not make the old round valid.
+    if (caller === 'one') await gate('regression');
+    expect(await approve()).not.toHaveProperty('completed');
+    await notComplete();
+  });
+
   it('should observe the tree before and after a fix run', async () => {
     const original = await project.read('src/order.ts');
     await round('decide', { humanReview: true, directed: ['Rename the port.'] });

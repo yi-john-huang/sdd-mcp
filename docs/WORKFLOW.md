@@ -133,7 +133,7 @@ The result of a tasks submission also has a CI report in `ciReport`. It says whe
 |---|---|
 | `evidence.regressionCommand` | The argv that runs the e2e regression tests of the project. The tasks approval needs it when the map has an e2e case (`RegressionCommandMissing`). The tasks Skill proposes a command and writes it only after your clear yes. |
 | `evidence.regressionTimeoutMs` | Time limit in milliseconds. The default is 600000. The limits are 5000 and 600000. |
-| `evidence.regressionCommandChanges` | A counter of the runtime. Do not edit it. |
+| `evidence.regressionCommandChanges`, `evidence.regressionCommandChangeId` | The count and the ID of the last change of the command. The runtime writes them. Do not edit them. |
 
 After the last task, the server runs the command. The regression gate passes when the command exits with 0, every mapped test file exists, and the command changed no file. Otherwise the result is `RegressionGateFailed` with what the server saw. After 3 failed runs in sequence, `RegressionGateBlocked` stops the runs until a human answers. A later change of a file or of the command makes the pass out of date.
 
@@ -152,6 +152,8 @@ The compact context and `context/gates.md` show the complete list of criteria an
 - The runtime checks the binding and the order of records. It does not check the identity of the party that produced a verdict, a model name, or a human answer.
 - The credential check finds known forms only. Pass a secret through `evidence.passEnv` and never in the command.
 - An edit and its undo between two looks at the project are not visible.
+- The runtime sees the content that `git add -A` would store. An ignored file, an uncommitted edit in a submodule, and a file with the git mark `assume-unchanged` or `skip-worktree` are not a part of it.
+- With a file name that is not UTF-8 in the project, the change has no identity, so the human reviews and confirms.
 - For a downgrade to 7.1.0, remove `codeReview` from `model-roles.yaml` and run `setup-global` again. No migration command exists in either direction.
 - A 7.1.0 runtime rejects a gated feature between the last task and its completion. If it records the last task itself, the new runtime shows that the feature was completed without gates and names the open gate.
 
