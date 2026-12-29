@@ -1,28 +1,17 @@
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-
-const repositoryRoot = process.cwd();
+import { callOnce, codeOf, packedRuntime, removeGatedMarker, runCli, RuntimeSession } from './packed-runtime';
 
 describe('packed Skill-governed workflow distribution', () => {
   let sandbox: string;
   let packageRoot: string;
   let entrypoint: string;
 
-  beforeAll(() => {
-    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], { cwd: repositoryRoot, stdio: 'ignore' });
-    sandbox = mkdtempSync(path.join(os.tmpdir(), 'sdd-packed-governed-'));
-    const packed = JSON.parse(execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--json', '--pack-destination', sandbox], { cwd: repositoryRoot, encoding: 'utf8' })) as Array<{ filename: string }>;
-    const consumer = path.join(sandbox, 'consumer');
-    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['init', '-y'], { cwd: sandbox, stdio: 'ignore' });
-    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', path.join(sandbox, packed[0].filename)], { cwd: sandbox, stdio: 'ignore' });
-    packageRoot = path.join(sandbox, 'node_modules', 'sdd-mcp-server');
-    entrypoint = path.join(packageRoot, 'sdd-entry.js');
-    writeFileSync(path.join(sandbox, '.consumer-path'), consumer);
+  beforeAll(async () => {
+    ({ sandbox, packageRoot, entrypoint } = await packedRuntime());
   }, 120_000);
-
-  afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
 
   it.each([
     ['claude-code', 'claude/skills', 'claude/agents/planner.md', 'claude/.claude.json'],
@@ -36,14 +25,7 @@ describe('packed Skill-governed workflow distribution', () => {
     mkdirSync(home);
     mkdirSync(project);
     try {
-      const installed = spawnSync(process.execPath, [entrypoint, 'setup-global', '--target', target], {
-        cwd: project,
-        encoding: 'utf8',
-        env: {
-          ...process.env, FORCE_COLOR: '0', HOME: home, USERPROFILE: home,
-          CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex'), PI_CODING_AGENT_DIR: path.join(home, 'omp'),
-        },
-      });
+      const installed = runCli(entrypoint, ['setup-global', '--target', target], { cwd: project, home });
       expect({ status: installed.status, stderr: installed.stderr }).toEqual({ status: 0, stderr: '' });
       const skill = readFileSync(path.join(home, skillsPath, 'sdd-requirements/SKILL.md'), 'utf8');
       expect(skill).toContain('Internally read status');
@@ -58,38 +40,8 @@ describe('packed Skill-governed workflow distribution', () => {
   });
 
   it('publishes the canonical governed schemas from packed stdio runtime', async () => {
-    const requests = [
-      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'packed-test', version: '1' } } },
-      { jsonrpc: '2.0', method: 'notifications/initialized' },
-      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
-    ];
-    const child = spawn(process.execPath, [entrypoint], {
-      cwd: sandbox,
-      env: { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0', SDD_JEV_ENABLED: '0' },
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    child.stdin.end(`${requests.map((request) => JSON.stringify(request)).join('\n')}\n`);
-    const tools = await new Promise<Array<{ name: string; inputSchema: Record<string, unknown> }>>((resolve, reject) => {
-      let stdout = '';
-      child.stdout.on('data', (chunk) => {
-        stdout += chunk.toString();
-        for (const line of stdout.split('\n').filter(Boolean)) {
-          try {
-            const response = JSON.parse(line);
-            if (response.id === 2 && response.result?.tools) {
-              resolve(response.result.tools);
-              return;
-            }
-          } catch {
-            // Await the next chunk when this JSON-RPC line is incomplete.
-          }
-        }
-      });
-      child.on('error', reject);
-      child.on('exit', (code) => {
-        if (code !== null && code !== 0) reject(new Error(`Packed runtime exited ${code}: ${stdout}`));
-      });
-    }).finally(() => child.kill());
+    const session = new RuntimeSession({ entrypoint, cwd: sandbox });
+    const tools = await session.listTools().finally(() => session.close());
     expect(tools).toHaveLength(11);
     expect(tools.map(({ name }) => name)).not.toContain('sdd-jev-check');
     const submit = tools.find(({ name }) => name === 'sdd-requirements')!;
@@ -128,46 +80,13 @@ describe('packed Skill-governed workflow distribution', () => {
     const spec = (): { implementation: { revision: number; tasks: Record<string, { evidence: Record<string, Record<string, unknown>> }> } } => JSON.parse(readFileSync(specPath(), 'utf8'));
 
     /** One packed server per call; the spec on disk carries state between calls, as it does between agent turns. */
-    async function call(name: string, args: Record<string, unknown>, extraEnv: Record<string, string> = {}): Promise<Record<string, unknown>> {
-      const child = spawn(process.execPath, [entrypoint], {
-        cwd: serverCwd,
-        env: { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0', CLAUDE_PROJECT_DIR: projectRoot, ...extraEnv },
-        stdio: ['pipe', 'pipe', 'pipe'],
-      });
-      const requests = [
-        { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'packed-test', version: '1' } } },
-        { jsonrpc: '2.0', method: 'notifications/initialized' },
-        { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } },
-      ];
-      child.stdin.end(`${requests.map((request) => JSON.stringify(request)).join('\n')}\n`);
-      let stdout = '';
-      try {
-        for await (const chunk of child.stdout) {
-          stdout += chunk.toString();
-          for (const line of stdout.split('\n').filter((candidate) => candidate.trim().length > 0)) {
-            try {
-              const response = JSON.parse(line) as { id?: number; result?: { content?: Array<{ text: string }> }; error?: unknown };
-              if (response.id !== 2) continue;
-              const text = response.result?.content?.[0]?.text;
-              if (text !== undefined) {
-                try { return JSON.parse(text) as Record<string, unknown>; } catch { return { text }; }
-              }
-              return { error: response.error };
-            } catch {
-              // Wait for a complete JSON-RPC line.
-            }
-          }
-        }
-      } finally {
-        child.kill();
-      }
-      throw new Error(`tools/call ${name} produced no response: ${stdout}`);
-    }
-    const codeOf = (result: Record<string, unknown>): string | undefined => JSON.stringify(result).match(/"code":"([A-Za-z]+)"/)?.[1];
+    const call = (name: string, args: Record<string, unknown>, extraEnv: Record<string, string> = {}): Promise<Record<string, unknown>> =>
+      callOnce({ entrypoint, cwd: serverCwd, projectRoot, env: extraEnv }, name, args);
 
     async function approveAll(): Promise<number> {
       const init = await call('sdd-init', { featureName: feature, description, language: 'en' });
       expect(init.status).toBe('initialized');
+      removeGatedMarker(projectRoot, feature);
       for (const [phase, content, extra] of [['requirements', requirements, {}], ['design', design, {}], ['tasks', tasks, { reviewTestCases: false }]] as const) {
         const submitted = await call(`sdd-${phase}`, { featureName: feature, content, expectedRevision: 0, expectedArtifactSha256: null, ...extra });
         expect(submitted.validation).toMatchObject({ status: 'passed' });

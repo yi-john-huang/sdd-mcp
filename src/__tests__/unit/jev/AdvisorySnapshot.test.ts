@@ -8,6 +8,7 @@ import { GovernanceError } from '../../../application/services/WorkflowErrors';
 import * as validation from '../../../application/services/WorkflowValidationService';
 import type { LoggerPort } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
+import { initializeUngated } from '../workflow/evidence-harness';
 
 const requirements = [
   '# Requirements',
@@ -64,7 +65,7 @@ describe('WorkflowEngineService.readAdvisorySnapshot', () => {
     projectRoot = await mkdtemp(path.join(os.tmpdir(), 'jev-snapshot-'));
     const fileSystem = new NodeFileSystemAdapter();
     workflow = new WorkflowEngineService(new ContextCompactionService(fileSystem, logger), logger, fileSystem);
-    await workflow.initializeFeature({ projectRoot, featureName: feature, description: 'Govern checkout', language: 'en' });
+    await initializeUngated(workflow, { projectRoot, featureName: feature });
   });
   afterEach(async () => {
     await rm(projectRoot, { recursive: true, force: true });

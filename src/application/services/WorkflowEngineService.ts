@@ -21,6 +21,7 @@ import {
 import { InvalidFeatureNameError, SpecPathResolver, validateFeatureName } from './SpecPathResolver.js';
 import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowValidationService.js';
 import { GovernanceError } from './WorkflowErrors.js';
+import { initialReviewGates, parseReviewGates, type ReviewGates } from './ReviewGateState.js';
 import { assertTreeBinding, parseTreeBinding, serializeTreeBinding } from './TreeBindingCodec.js';
 import { DEFAULT_TREE_DEADLINE_MS, compareTree } from './WorkingTreeFingerprint.js';
 import { unmatchedArtifacts } from './ObservedArtifactCheck.js';
@@ -187,6 +188,8 @@ interface WorkflowSpecV5 extends Record<string, unknown> {
       planned_artifacts: string[]; observed_artifacts: string[]; start_tree?: TreeBinding;
     }>;
   };
+  /** Present only for a gated feature: one that a runtime with review rounds initialized. */
+  review_gates?: ReviewGates;
 }
 type SpecTask = NonNullable<WorkflowSpecV5['implementation']>['tasks'][string];
 interface JournalBytes { base64: string; sha256: string }
@@ -307,6 +310,7 @@ export class WorkflowEngineService {
         approvals: { requirements: empty(), design: empty(), tasks: empty() },
         workflow_options: { review_test_cases: null },
         checkpoints: { test_cases: { required: false, reviewed: false } },
+        review_gates: initialReviewGates(),
       };
       const specPath = path.join(resolved.featureRoot, 'spec.json');
       try {
@@ -1568,6 +1572,7 @@ export class WorkflowEngineService {
       implementation: raw.implementation === undefined
         ? undefined
         : this.normalizeV5Implementation(raw.implementation),
+      ...('review_gates' in raw ? { review_gates: parseReviewGates(raw.review_gates) } : {}),
     } as WorkflowSpecV5;
     this.assertV5Invariants(spec);
     return spec;

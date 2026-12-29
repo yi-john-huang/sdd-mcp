@@ -1,0 +1,2766 @@
+{
+ "version": "7.1.0",
+ "artifacts": {
+  "requirements": "# Requirements\n### FR-1: Checkout\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:** 1. A persisted order is returned.",
+  "design": "# Design\n## Requirements Traceability\nFR-1\n## Architecture and Data Flow\nRequest to service to store.\n## Components and Interfaces\nCheckout service and order store.\n## Failure Handling\nFailures do not leave partial writes.\n## Verification\nFocused unit checks.\n### D-1: Atomic order creation\n**Covers:** FR-1\n**Decision:** Commit the order atomically.\n**Failure behavior:** Roll back the transaction.\n**Verification:** Exercise successful and failed commits.",
+  "tasks": "# Tasks\n### 1.1 Create order transaction\n**Covers:** FR-1, D-1\n**Dependencies:** none\n**TDD:** required\n**Affected artifacts:** src/order.ts, src/order.test.ts\n**Acceptance criteria:** 1. The transaction is atomic.\n**Verification:** Run the focused order test.",
+  "tasks-done": "# Tasks\n- [x] 1.1 Create order transaction",
+  "requirements-invalid": "# Requirements\n"
+ },
+ "legacy": {
+  "init": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "init",
+    "approvals": {
+     "requirements": {
+      "generated": false,
+      "approved": false
+     },
+     "design": {
+      "generated": false,
+      "approved": false
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false
+     }
+    }
+   },
+   "artifacts": {},
+   "status": {
+    "phase": "init",
+    "currentPhase": "init",
+    "nextAction": {
+     "kind": "submit-phase",
+     "phase": "requirements"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "requirements-generated": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "requirements-generated",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": false
+     },
+     "design": {
+      "generated": false,
+      "approved": false
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements"
+   },
+   "status": {
+    "phase": "requirements",
+    "currentPhase": "requirements",
+    "nextAction": {
+     "kind": "request-approval",
+     "phase": "requirements"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-01-01T00:00:00.000Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "requirements-approved": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "requirements-approved",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": false,
+      "approved": false
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements"
+   },
+   "status": {
+    "phase": "requirements",
+    "currentPhase": "requirements",
+    "nextAction": {
+     "kind": "submit-phase",
+     "phase": "design"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "design-generated": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "design-generated",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": false
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design"
+   },
+   "status": {
+    "phase": "design",
+    "currentPhase": "design",
+    "nextAction": {
+     "kind": "request-approval",
+     "phase": "design"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-01-01T00:00:00.000Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "design-approved": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "design-approved",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": true
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design"
+   },
+   "status": {
+    "phase": "design",
+    "currentPhase": "design",
+    "nextAction": {
+     "kind": "submit-phase",
+     "phase": "tasks"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "tasks-generated": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "tasks-generated",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": true
+     },
+     "tasks": {
+      "generated": true,
+      "approved": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "tasks",
+    "currentPhase": "tasks",
+    "nextAction": {
+     "kind": "revise-phase",
+     "phase": "tasks"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-01-01T00:00:00.000Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "tasks-approved": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "tasks-approved",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": true
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "tasks",
+    "currentPhase": "tasks",
+    "nextAction": {
+     "kind": "start-implementation"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "implementation-ready": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "implementation-ready",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": true
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "implementation",
+    "currentPhase": "implementation",
+    "nextAction": {
+     "kind": "select-task",
+     "candidates": [
+      {
+       "taskNumber": "1.1",
+       "taskState": "pending"
+      }
+     ]
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "implementation": {
+     "revision": 1,
+     "completed": 0,
+     "total": 1,
+     "active": 0,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "pending",
+       "evidence": {},
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "implementation": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "implementation",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": true
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "implementation",
+    "currentPhase": "implementation",
+    "nextAction": {
+     "kind": "select-task",
+     "candidates": [
+      {
+       "taskNumber": "1.1",
+       "taskState": "pending"
+      }
+     ]
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "implementation": {
+     "revision": 1,
+     "completed": 0,
+     "total": 1,
+     "active": 0,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "pending",
+       "evidence": {},
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "completed": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "completed",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": true
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks-done"
+   },
+   "status": {
+    "phase": "implementation-completed",
+    "currentPhase": "implementation-completed",
+    "nextAction": {
+     "kind": "complete"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "a786c6cfd6ae066b255aa24bd272b55af5805477244041d407169b07951f71b8",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "implementation": {
+     "revision": 1,
+     "completed": 1,
+     "total": 1,
+     "active": 0,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "completed",
+       "evidence": {},
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "implementation-completed": {
+   "spec": {
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z",
+    "description": "Legacy checkout",
+    "language": "en",
+    "phase": "implementation-completed",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true
+     },
+     "design": {
+      "generated": true,
+      "approved": true
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks-done"
+   },
+   "status": {
+    "phase": "implementation-completed",
+    "currentPhase": "implementation-completed",
+    "nextAction": {
+     "kind": "complete"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "a786c6cfd6ae066b255aa24bd272b55af5805477244041d407169b07951f71b8",
+      "validation": {
+       "status": "legacy-accepted",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "implementation": {
+     "revision": 1,
+     "completed": 1,
+     "total": 1,
+     "active": 0,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "completed",
+       "evidence": {},
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  }
+ },
+ "v5": {
+  "init": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "init",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.896Z",
+    "approvals": {
+     "requirements": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": null
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": false,
+      "reviewed": false
+     }
+    }
+   },
+   "artifacts": {},
+   "status": {
+    "phase": "init",
+    "currentPhase": "init",
+    "nextAction": {
+     "kind": "submit-phase",
+     "phase": "requirements"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "requirements-invalid": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "requirements",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.901Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifact_sha256": "64be48535d7a5076f42a24296969a1fecec274eb495d6e58f1fc0995eae5bcdb",
+      "validation": {
+       "status": "failed",
+       "checked_at": "2026-12-29T02:02:56.901Z",
+       "blockers": [
+        {
+         "code": "RequirementsMissing",
+         "message": "The requirements have no FR-N requirement section. Add at least one FR-N requirement section."
+        },
+        {
+         "code": "FunctionalRequirementMissing",
+         "message": "The requirements have no FR-N requirement section. Add at least one FR-N requirement section."
+        }
+       ]
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": null
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": false,
+      "reviewed": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements-invalid"
+   },
+   "status": {
+    "phase": "requirements",
+    "currentPhase": "requirements",
+    "nextAction": {
+     "kind": "revise-phase",
+     "phase": "requirements"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifactSha256": "64be48535d7a5076f42a24296969a1fecec274eb495d6e58f1fc0995eae5bcdb",
+      "validation": {
+       "status": "failed",
+       "checkedAt": "2026-12-29T02:02:56.901Z",
+       "blockers": [
+        {
+         "code": "RequirementsMissing",
+         "message": "The requirements have no FR-N requirement section. Add at least one FR-N requirement section."
+        },
+        {
+         "code": "FunctionalRequirementMissing",
+         "message": "The requirements have no FR-N requirement section. Add at least one FR-N requirement section."
+        }
+       ]
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "requirements-generated": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "requirements",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.904Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": false,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": null
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": false,
+      "reviewed": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements"
+   },
+   "status": {
+    "phase": "requirements",
+    "currentPhase": "requirements",
+    "nextAction": {
+     "kind": "request-approval",
+     "phase": "requirements"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": false,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "requirements-approved": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "requirements",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.908Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": null
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": false,
+      "reviewed": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements"
+   },
+   "status": {
+    "phase": "requirements",
+    "currentPhase": "requirements",
+    "nextAction": {
+     "kind": "submit-phase",
+     "phase": "design"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "design-generated": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "design",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.912Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": null
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": false,
+      "reviewed": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design"
+   },
+   "status": {
+    "phase": "design",
+    "currentPhase": "design",
+    "nextAction": {
+     "kind": "request-approval",
+     "phase": "design"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "design-approved": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "design",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.915Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": null
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": false,
+      "reviewed": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design"
+   },
+   "status": {
+    "phase": "design",
+    "currentPhase": "design",
+    "nextAction": {
+     "kind": "submit-phase",
+     "phase": "tasks"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": false,
+      "approved": false,
+      "revision": 0,
+      "validation": {
+       "status": "not-run",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": false,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "tasks-generated": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "tasks",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.919Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": false
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "tasks",
+    "currentPhase": "tasks",
+    "nextAction": {
+     "kind": "review-test-cases",
+     "phase": "tasks"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": false
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "tasks-reviewed": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "tasks",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.922Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T02:02:56.922Z",
+      "reviewed_revision": 1,
+      "reviewed_artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "tasks",
+    "currentPhase": "tasks",
+    "nextAction": {
+     "kind": "request-approval",
+     "phase": "tasks"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": false,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": true,
+     "reviewedRevision": 1,
+     "reviewedArtifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "tasks-approved": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "tasks",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.925Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T02:02:56.922Z",
+      "reviewed_revision": 1,
+      "reviewed_artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "tasks",
+    "currentPhase": "tasks",
+    "nextAction": {
+     "kind": "start-implementation"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": true,
+     "reviewedRevision": 1,
+     "reviewedArtifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "implementation": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "implementation",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.928Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T02:02:56.922Z",
+      "reviewed_revision": 1,
+      "reviewed_artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+     }
+    },
+    "implementation": {
+     "revision": 0,
+     "tasks_revision": 1,
+     "legacy_imported": false,
+     "tasks": {
+      "1.1": {
+       "title": "Create order transaction",
+       "tdd_required": true,
+       "dependencies": [],
+       "status": "pending",
+       "evidence": {},
+       "planned_artifacts": [
+        "src/order.ts",
+        "src/order.test.ts"
+       ],
+       "observed_artifacts": []
+      }
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "implementation",
+    "currentPhase": "implementation",
+    "nextAction": {
+     "kind": "select-task",
+     "candidates": [
+      {
+       "taskNumber": "1.1",
+       "taskState": "pending"
+      }
+     ]
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": true,
+     "reviewedRevision": 1,
+     "reviewedArtifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+    },
+    "implementation": {
+     "revision": 0,
+     "completed": 0,
+     "total": 1,
+     "active": 0,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "pending",
+       "evidence": {},
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "task-started": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "implementation",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.937Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T02:02:56.922Z",
+      "reviewed_revision": 1,
+      "reviewed_artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+     }
+    },
+    "implementation": {
+     "revision": 1,
+     "tasks_revision": 1,
+     "legacy_imported": false,
+     "tasks": {
+      "1.1": {
+       "title": "Create order transaction",
+       "tdd_required": true,
+       "dependencies": [],
+       "status": "in-progress",
+       "evidence": {},
+       "planned_artifacts": [
+        "src/order.ts",
+        "src/order.test.ts"
+       ],
+       "observed_artifacts": [],
+       "start_tree": {
+        "status": "unavailable",
+        "reason": "not-a-git-repo"
+       }
+      }
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "implementation",
+    "currentPhase": "implementation",
+    "nextAction": {
+     "kind": "continue-task",
+     "taskNumber": "1.1",
+     "taskState": "in-progress"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": true,
+     "reviewedRevision": 1,
+     "reviewedArtifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+    },
+    "implementation": {
+     "revision": 1,
+     "completed": 0,
+     "total": 1,
+     "active": 1,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "in-progress",
+       "evidence": {},
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "task-red": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "implementation",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.958Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T02:02:56.922Z",
+      "reviewed_revision": 1,
+      "reviewed_artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+     }
+    },
+    "implementation": {
+     "revision": 2,
+     "tasks_revision": 1,
+     "legacy_imported": false,
+     "tasks": {
+      "1.1": {
+       "title": "Create order transaction",
+       "tdd_required": true,
+       "dependencies": [],
+       "status": "red-observed",
+       "evidence": {
+        "red": {
+         "command": "node order.test.js",
+         "exit_code": 3,
+         "summary": "Expected: 1\nReceived: 2\n",
+         "observed_at": "2026-12-29T02:02:56.958Z",
+         "source": "engine",
+         "argv": [
+          "node",
+          "order.test.js"
+         ],
+         "output_sha256": "5577c2b4639357fa4e3fbad7d11ceb3ddd7d432e6dc7bdb0ae7e637b6e89d53c",
+         "duration_ms": 14,
+         "output_excerpt": "Expected: 1\nReceived: 2\n",
+         "truncated": false,
+         "redactions": 0,
+         "red_classification": "assertion",
+         "working_tree": {
+          "status": "unavailable",
+          "reason": "not-a-git-repo"
+         }
+        }
+       },
+       "planned_artifacts": [
+        "src/order.ts",
+        "src/order.test.ts"
+       ],
+       "observed_artifacts": [],
+       "start_tree": {
+        "status": "unavailable",
+        "reason": "not-a-git-repo"
+       }
+      }
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "implementation",
+    "currentPhase": "implementation",
+    "nextAction": {
+     "kind": "continue-task",
+     "taskNumber": "1.1",
+     "taskState": "red-observed"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": true,
+     "reviewedRevision": 1,
+     "reviewedArtifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+    },
+    "implementation": {
+     "revision": 2,
+     "completed": 0,
+     "total": 1,
+     "active": 1,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "red-observed",
+       "evidence": {
+        "red": "engine"
+       },
+       "redClassification": "assertion",
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "task-green": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "implementation",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.977Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T02:02:56.922Z",
+      "reviewed_revision": 1,
+      "reviewed_artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+     }
+    },
+    "implementation": {
+     "revision": 3,
+     "tasks_revision": 1,
+     "legacy_imported": false,
+     "tasks": {
+      "1.1": {
+       "title": "Create order transaction",
+       "tdd_required": true,
+       "dependencies": [],
+       "status": "green-observed",
+       "evidence": {
+        "red": {
+         "command": "node order.test.js",
+         "exit_code": 3,
+         "summary": "Expected: 1\nReceived: 2\n",
+         "observed_at": "2026-12-29T02:02:56.958Z",
+         "source": "engine",
+         "argv": [
+          "node",
+          "order.test.js"
+         ],
+         "output_sha256": "5577c2b4639357fa4e3fbad7d11ceb3ddd7d432e6dc7bdb0ae7e637b6e89d53c",
+         "duration_ms": 14,
+         "output_excerpt": "Expected: 1\nReceived: 2\n",
+         "truncated": false,
+         "redactions": 0,
+         "red_classification": "assertion",
+         "working_tree": {
+          "status": "unavailable",
+          "reason": "not-a-git-repo"
+         }
+        },
+        "green": {
+         "command": "node order.test.js",
+         "exit_code": 0,
+         "summary": "(no output)",
+         "observed_at": "2026-12-29T02:02:56.977Z",
+         "source": "engine",
+         "argv": [
+          "node",
+          "order.test.js"
+         ],
+         "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+         "duration_ms": 13,
+         "output_excerpt": "",
+         "truncated": false,
+         "redactions": 0,
+         "working_tree": {
+          "status": "unavailable",
+          "reason": "not-a-git-repo"
+         }
+        }
+       },
+       "planned_artifacts": [
+        "src/order.ts",
+        "src/order.test.ts"
+       ],
+       "observed_artifacts": [],
+       "start_tree": {
+        "status": "unavailable",
+        "reason": "not-a-git-repo"
+       }
+      }
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "implementation",
+    "currentPhase": "implementation",
+    "nextAction": {
+     "kind": "continue-task",
+     "taskNumber": "1.1",
+     "taskState": "green-observed"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": true,
+     "reviewedRevision": 1,
+     "reviewedArtifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+    },
+    "implementation": {
+     "revision": 3,
+     "completed": 0,
+     "total": 1,
+     "active": 1,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "green-observed",
+       "evidence": {
+        "red": "engine",
+        "green": "engine"
+       },
+       "redClassification": "assertion",
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified"
+   }
+  },
+  "implementation-completed": {
+   "spec": {
+    "schema_version": 5,
+    "feature_name": "checkout",
+    "description": "The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.",
+    "language": "en",
+    "phase": "implementation-completed",
+    "created_at": "2026-12-29T02:02:56.896Z",
+    "updated_at": "2026-12-29T02:02:56.996Z",
+    "approvals": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifact_sha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checked_at": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "workflow_options": {
+     "review_test_cases": true
+    },
+    "checkpoints": {
+     "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T02:02:56.922Z",
+      "reviewed_revision": 1,
+      "reviewed_artifact_sha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+     }
+    },
+    "implementation": {
+     "revision": 4,
+     "tasks_revision": 1,
+     "legacy_imported": false,
+     "tasks": {
+      "1.1": {
+       "title": "Create order transaction",
+       "tdd_required": true,
+       "dependencies": [],
+       "status": "completed",
+       "evidence": {
+        "red": {
+         "command": "node order.test.js",
+         "exit_code": 3,
+         "summary": "Expected: 1\nReceived: 2\n",
+         "observed_at": "2026-12-29T02:02:56.958Z",
+         "source": "engine",
+         "argv": [
+          "node",
+          "order.test.js"
+         ],
+         "output_sha256": "5577c2b4639357fa4e3fbad7d11ceb3ddd7d432e6dc7bdb0ae7e637b6e89d53c",
+         "duration_ms": 14,
+         "output_excerpt": "Expected: 1\nReceived: 2\n",
+         "truncated": false,
+         "redactions": 0,
+         "red_classification": "assertion",
+         "working_tree": {
+          "status": "unavailable",
+          "reason": "not-a-git-repo"
+         }
+        },
+        "green": {
+         "command": "node order.test.js",
+         "exit_code": 0,
+         "summary": "(no output)",
+         "observed_at": "2026-12-29T02:02:56.977Z",
+         "source": "engine",
+         "argv": [
+          "node",
+          "order.test.js"
+         ],
+         "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+         "duration_ms": 13,
+         "output_excerpt": "",
+         "truncated": false,
+         "redactions": 0,
+         "working_tree": {
+          "status": "unavailable",
+          "reason": "not-a-git-repo"
+         }
+        },
+        "verification": {
+         "command": "node order.test.js",
+         "exit_code": 0,
+         "summary": "(no output)",
+         "observed_at": "2026-12-29T02:02:56.996Z",
+         "source": "engine",
+         "argv": [
+          "node",
+          "order.test.js"
+         ],
+         "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+         "duration_ms": 12,
+         "output_excerpt": "",
+         "truncated": false,
+         "redactions": 0,
+         "working_tree": {
+          "status": "unavailable",
+          "reason": "not-a-git-repo"
+         }
+        }
+       },
+       "planned_artifacts": [
+        "src/order.ts",
+        "src/order.test.ts"
+       ],
+       "observed_artifacts": [
+        "src/order.ts"
+       ],
+       "start_tree": {
+        "status": "unavailable",
+        "reason": "not-a-git-repo"
+       }
+      }
+     }
+    }
+   },
+   "artifacts": {
+    "requirements": "requirements",
+    "design": "design",
+    "tasks": "tasks"
+   },
+   "status": {
+    "phase": "implementation-completed",
+    "currentPhase": "implementation-completed",
+    "nextAction": {
+     "kind": "complete"
+    },
+    "blockers": [],
+    "phases": {
+     "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 2,
+      "artifactSha256": "131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.904Z",
+       "blockers": []
+      }
+     },
+     "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.912Z",
+       "blockers": []
+      }
+     },
+     "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 1,
+      "artifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf",
+      "validation": {
+       "status": "passed",
+       "checkedAt": "2026-12-29T02:02:56.919Z",
+       "blockers": []
+      }
+     }
+    },
+    "checkpoint": {
+     "required": true,
+     "reviewed": true,
+     "reviewedRevision": 1,
+     "reviewedArtifactSha256": "2aa0cfc365a6990169c2266192bf15218cdf53184917bfe23af5050e150998cf"
+    },
+    "implementation": {
+     "revision": 4,
+     "completed": 1,
+     "total": 1,
+     "active": 0,
+     "blocked": 0,
+     "tasks": {
+      "1.1": {
+       "status": "completed",
+       "evidence": {
+        "red": "engine",
+        "green": "engine",
+        "verification": "engine"
+       },
+       "redClassification": "assertion",
+       "binding": "unbound"
+      }
+     }
+    },
+    "evidenceMode": "verified",
+    "verificationBinding": "unavailable"
+   }
+  }
+ },
+ "modelRoles": {
+  "official-harness": {
+   "yaml": "modelRoles:\n  planner: openai-codex/gpt-6-sol:high\n  architect: openai-codex/gpt-6-sol:high\n  reviewer: openai-codex/gpt-6-sol:xhigh\n  security-auditor: openai-codex/gpt-6-sol:xhigh\n  implementer: openai-codex/gpt-6-luna:max\n",
+   "stdout": "Model roles valid (<cwd>/roles.yaml); orchestrator: auto\n"
+  },
+  "t3-code-consensus-on": {
+   "yaml": "orchestrator: t3-code\nmodelRoles:\n  architect:\n    t3Code: { providerInstanceId: claudeAgent, model: claude-fable-5-2, options: { effort: high }, dispatch: ask-once }\n  reviewer:\n    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra, options: { reasoningEffort: xhigh }, dispatch: ask-once }\napprovalConsensus:\n  enabled: true\n  phases: [requirements, design, tasks]\n  t3Code:\n    - name: fable-5-2\n      providerInstanceId: claudeAgent\n      model: claude-fable-5-2\n      options: { effort: high }\n    - name: astra-6-3\n      providerInstanceId: codex\n      model: gpt-6.3-astra\n      options: { reasoningEffort: xhigh }\n",
+   "stdout": "Model roles valid (<cwd>/roles.yaml); orchestrator: t3-code\nOrchestrator roles: architect, reviewer\nApproval consensus: enabled (requirements, design, tasks; reviewers: fable-5-2, astra-6-3)\n"
+  },
+  "orca": {
+   "yaml": "orchestrator: orca\nmodelRoles:\n  reviewer:\n    orca: { agent: codex, model: gpt-6.3-astra, effort: xhigh, dispatch: ask-once }\n  implementer:\n    orca: { agent: claude, model: claude-sonnet-5-6, effort: medium, dispatch: inline, isolation: worktree }\n",
+   "stdout": "Model roles valid (<cwd>/roles.yaml); orchestrator: orca\nOrchestrator roles: reviewer, implementer\n"
+  },
+  "consensus-off": {
+   "yaml": "orchestrator: auto\nmodelRoles:\n  planner:\n    claudeCode: { model: claude-opus-5-5, effort: high }\n    t3Code: { providerInstanceId: claudeAgent, model: claude-fable-5-2, options: { effort: high } }\n    orca: { agent: claude, model: claude-fable-5-2, effort: high }\napprovalConsensus:\n  enabled: false\n  phases: [requirements, design, tasks]\n  t3Code:\n    - name: fable-5-2\n      providerInstanceId: claudeAgent\n      model: claude-fable-5-2\n      options: { effort: high }\n  orca:\n    - name: astra-6-3\n      agent: codex\n      model: gpt-6.3-astra\n      effort: xhigh\n",
+   "stdout": "Model roles valid (<cwd>/roles.yaml); orchestrator: auto\nOrchestrator roles: planner\nApproval consensus: disabled (saved reviewers: fable-5-2, astra-6-3)\n"
+  },
+  "orca-consensus-on": {
+   "yaml": "orchestrator: orca\nmodelRoles:\n  reviewer:\n    orca: { agent: codex, model: gpt-6.3-astra, effort: xhigh, dispatch: ask-once }\n  implementer:\n    orca: { agent: claude, model: claude-sonnet-5-6, effort: medium, dispatch: inline, isolation: worktree }\napprovalConsensus:\n  enabled: true\n  phases: [requirements, design, tasks]\n  orca:\n    - name: astra-6-3\n      agent: codex\n      model: gpt-6.3-astra\n      effort: xhigh\n",
+   "stdout": "Model roles valid (<cwd>/roles.yaml); orchestrator: orca\nOrchestrator roles: reviewer, implementer\nApproval consensus: enabled (requirements, design, tasks; reviewers: astra-6-3)\n"
+  },
+  "t3-code": {
+   "yaml": "orchestrator: t3-code\nmodelRoles:\n  architect:\n    t3Code: { providerInstanceId: claudeAgent, model: claude-fable-5-2, options: { effort: high }, dispatch: ask-once }\n  reviewer:\n    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra, options: { reasoningEffort: xhigh }, dispatch: ask-once }\n",
+   "stdout": "Model roles valid (<cwd>/roles.yaml); orchestrator: t3-code\nOrchestrator roles: architect, reviewer\n"
+  }
+ },
+ "consensus": {
+  "requirements": {
+   "note": "Consensus (T3 Code active; else ignore): verify availability, dispatch all parallel read-only(isolation=shared, specialistDepth: 1) on requirements rev+sha256: [{\"name\":\"fable-5-2\",\"providerInstanceId\":\"claudeAgent\",\"model\":\"claude-fable-5-2\",\"options\":{\"effort\":\"high\"}},{\"name\":\"astra-6-3\",\"providerInstanceId\":\"codex\",\"model\":\"gpt-6.3-astra\",\"options\":{\"reasoningEffort\":\"xhigh\"}}]. Check JSON(reviewer/phase/revision/artifact_sha256/verdict:\"approve\"/blockingFindings:[]); no inline self-review; report each provider+model. Unanimous parent+reviewers+delegated-reviewer(explicit approval.reviewers)->parent writes review/<name>-requirements-r<rev>.json verbatim & calls sdd-approve(first); else ask human. Read ../sdd-model-setup/REFERENCE.md when active.",
+   "question": "Approve these requirements?"
+  },
+  "design": {
+   "note": "Consensus (T3 Code active; else ignore): verify availability, dispatch all parallel read-only(isolation=shared, specialistDepth: 1) on design rev+sha256: [{\"name\":\"fable-5-2\",\"providerInstanceId\":\"claudeAgent\",\"model\":\"claude-fable-5-2\",\"options\":{\"effort\":\"high\"}},{\"name\":\"astra-6-3\",\"providerInstanceId\":\"codex\",\"model\":\"gpt-6.3-astra\",\"options\":{\"reasoningEffort\":\"xhigh\"}}]. Check JSON(reviewer/phase/revision/artifact_sha256/verdict:\"approve\"/blockingFindings:[]); no inline self-review; report each provider+model. Unanimous parent+reviewers+delegated-reviewer(explicit approval.reviewers)->parent writes review/<name>-design-r<rev>.json verbatim & calls sdd-approve(first); else ask human. Read ../sdd-model-setup/REFERENCE.md when active.",
+   "question": "Approve this design?"
+  },
+  "tasks": {
+   "note": "Consensus (T3 Code active; else ignore): verify availability, dispatch all parallel read-only(isolation=shared, specialistDepth: 1) on tasks rev+sha256: [{\"name\":\"fable-5-2\",\"providerInstanceId\":\"claudeAgent\",\"model\":\"claude-fable-5-2\",\"options\":{\"effort\":\"high\"}},{\"name\":\"astra-6-3\",\"providerInstanceId\":\"codex\",\"model\":\"gpt-6.3-astra\",\"options\":{\"reasoningEffort\":\"xhigh\"}}]. Check JSON(reviewer/phase/revision/artifact_sha256/verdict:\"approve\"/blockingFindings:[]); no inline self-review; report each provider+model. Unanimous parent+reviewers+delegated-reviewer(explicit approval.reviewers)->parent writes review/<name>-tasks-r<rev>.json verbatim & calls sdd-approve(first); else ask human; test-case review human-only. Read ../sdd-model-setup/REFERENCE.md when active.",
+   "question": "Approve these implementation tasks?"
+  }
+ }
+}

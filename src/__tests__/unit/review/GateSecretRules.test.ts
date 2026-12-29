@@ -1,0 +1,86 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { childEnv } from '../../../application/services/EvidenceRunner';
+import { resolveEvidenceSettings } from '../../../application/services/EvidenceSettings';
+import { assertNoArgvCredential, findArgvCredential, redactGateText } from '../../../application/services/GateSecretRules';
+import type { GovernanceError } from '../../../application/services/WorkflowErrors';
+import { checkClarity } from '../../helpers/message-clarity';
+import { extractMessagesFromSource } from '../../helpers/message-extractor';
+
+/** One table for both functions: the arguments after `npm test --`, the secret, its position, and the rule. */
+const forms: Array<[string, string[], string, number, string]> = [
+  ['an option and a value', ['--token', 'abc123'], 'abc123', 1, 'secret-option'],
+  ['an option with an equals sign', ['--deploy-pat=abc123'], 'abc123', 0, 'secret-option'],
+  ['a value that starts with a dash after an equals sign', ['--signing-key=-abc123'], '-abc123', 0, 'secret-option'],
+  ['a variable', ['CREDENTIALS=abc123'], 'abc123', 0, 'secret-assignment'],
+  ['a variable that the earlier redaction knows', ['API_KEY=abc123'], 'abc123', 0, 'secret-pattern'],
+  ['a query parameter', ['https://example.invalid/run?signing_key=abc123&x=1'], 'abc123', 0, 'secret-query'],
+  ['a token query parameter', ['https://example.invalid/?token=abc123'], 'abc123', 0, 'secret-pattern'],
+  ['a URL with a password', ['https://user:pa55word@example.invalid/'], 'pa55word', 0, 'url-credentials'],
+  ['a URL with a user name', ['ftp://us3r@example.invalid/'], 'us3r', 0, 'url-credentials'],
+  ['a URL inside an option', ['--base-url=https://user:pa55word@example.invalid/'], 'pa55word', 0, 'url-credentials'],
+  ['a URL after an option', ['--base-url', 'https://user:pa55word@example.invalid/'], 'pa55word', 1, 'url-credentials'],
+  ['a GitHub token', [`ghp_${'a1'.repeat(12)}`], `ghp_${'a1'.repeat(12)}`, 0, 'secret-pattern'],
+];
+
+const thrown = (action: () => void): GovernanceError | undefined => {
+  try { action(); return undefined; } catch (error) { return error as GovernanceError; }
+};
+
+describe('GateSecretRules', () => {
+  it.each(forms)('finds %s in an argv and in text', (_name, args, secret, position, rule) => {
+    const argv = ['npm', 'test', '--', ...args];
+    expect(findArgvCredential(argv)).toEqual({ position: position + 3, rule });
+
+    const error = thrown(() => assertNoArgvCredential(argv));
+    expect(error).toMatchObject({ code: 'InvalidParams', details: { position: position + 3, rule } });
+    expect(JSON.stringify([error?.message, error?.details])).not.toContain(secret);
+
+    const redacted = redactGateText(`Run \`${argv.join(' ')}\` and read the log.`);
+    expect(redacted.text).not.toContain(secret);
+    expect(redacted.text).toContain('[REDACTED]');
+    expect(redacted.text).toContain('read the log.');
+    expect(redacted.count).toBe(1);
+    expect(redactGateText(redacted.text)).toEqual({ text: redacted.text, count: 0 });
+  });
+
+  it.each([
+    [['npm', 'run', 'test:e2e']],
+    [['npx', 'jest', '--testPathPattern=token.test.ts', '-t', 'rejects a token']],
+    [['npx', 'jest', '--max-tokens', '5', '--keyboard', 'us']],
+    [['npm', 'test', '--', '--token', '--verbose']],
+    [['npx', 'playwright', 'test', '--base-url', 'https://example.invalid/a?page=2&sort=key']],
+    [['pytest', 'tests/test_login.py::test_password']],
+  ])('accepts the argv %j', (argv) => {
+    expect(findArgvCredential(argv)).toBeUndefined();
+    expect(() => assertNoArgvCredential(argv)).not.toThrow();
+  });
+
+  it('counts each secret and keeps every other character', () => {
+    const text = 'First `npm test -- --token abc123`, then https://user:pa55@example.invalid/x?y=1.\nNo "secret" here: a == b, a=1.';
+    expect(redactGateText(text)).toEqual({
+      text: 'First `npm test -- --token [REDACTED]`, then https://[REDACTED]@example.invalid/x?y=1.\nNo "secret" here: a == b, a=1.',
+      count: 2,
+    });
+  });
+
+  it('uses the secret names that the evidence runner removes from the environment', () => {
+    const settings = resolveEvidenceSettings({}, undefined);
+    for (const name of ['OPENAI_APIKEY', 'GITHUBTOKEN', 'GITHUB_PAT', 'DB_PASSWD', 'AWS_CREDENTIALS', 'PATH', 'PATTERN', 'KEYBOARD', 'HOME']) {
+      const removed = !(name in childEnv({ [name]: 'x' }, settings));
+      expect([name, findArgvCredential([`${name}=x1y2`]) !== undefined]).toEqual([name, removed]);
+    }
+  });
+
+  it('stays fast on long text', () => {
+    const started = Date.now();
+    redactGateText(`${'--token-'.repeat(20_000)}${'a://'.repeat(20_000)}${'?k'.repeat(20_000)}`);
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it('has clear messages', () => {
+    const file = 'src/application/services/GateSecretRules.ts';
+    const messages = extractMessagesFromSource(file, readFileSync(path.resolve(file), 'utf8'));
+    expect(messages.filter(({ message }) => !checkClarity(message, { maxSentences: 2, maxWords: 25 }).ok)).toEqual([]);
+  });
+});

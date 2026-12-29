@@ -22,6 +22,23 @@ export type GovernanceErrorCode =
   | 'ObservedArtifactMismatch'
   | 'VerifyCommandMismatch'
   | 'EvidenceCommandInlineEval'
+  | 'GateNotApplicable'
+  | 'ReviewRoundConflict'
+  | 'ReviewRoundLimitReached'
+  | 'ReviewChoicePending'
+  | 'ReviewCycleClosed'
+  | 'ReviewResponseMissing'
+  | 'NoIndependentReviewer'
+  | 'ReviewConsensusMissing'
+  | 'RegressionCommandMissing'
+  | 'RegressionGateFailed'
+  | 'RegressionGateBlocked'
+  | 'RegressionGateRequired'
+  | 'ChangeIdentityUnavailable'
+  | 'ChangeCoverageUnavailable'
+  | 'GateConfirmationInvalid'
+  | 'GateNotSatisfied'
+  | 'FeatureCompleted'
   | 'InternalError';
 
 export class GovernanceError extends Error {
@@ -66,6 +83,23 @@ const PUBLIC_ERROR_CODES = new Set<string>([
   'ObservedArtifactMismatch',
   'VerifyCommandMismatch',
   'EvidenceCommandInlineEval',
+  'GateNotApplicable',
+  'ReviewRoundConflict',
+  'ReviewRoundLimitReached',
+  'ReviewChoicePending',
+  'ReviewCycleClosed',
+  'ReviewResponseMissing',
+  'NoIndependentReviewer',
+  'ReviewConsensusMissing',
+  'RegressionCommandMissing',
+  'RegressionGateFailed',
+  'RegressionGateBlocked',
+  'RegressionGateRequired',
+  'ChangeIdentityUnavailable',
+  'ChangeCoverageUnavailable',
+  'GateConfirmationInvalid',
+  'GateNotSatisfied',
+  'FeatureCompleted',
   'ContextBudgetTooSmall',
   'ContextBudgetExceeded',
   'ContextSourceError',

@@ -10,6 +10,7 @@ import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFile
 import { ContextCompactionService } from '../../../application/services/ContextCompactionService';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import type { JevQuestionSet } from '../../../application/services/JevResponseValidator';
+import { initializeUngated } from '../workflow/evidence-harness';
 
 export const TEST_KEY = 'sk-test-abcdef123456';
 
@@ -73,7 +74,7 @@ export async function createEngineProject(feature = 'payments'): Promise<EngineP
   const logger = silentLogger();
   // JEV fixtures record caller evidence directly; verified mode is covered by the workflow evidence suite.
   const engine = new WorkflowEngineService(new ContextCompactionService(fileSystem, logger), logger, fileSystem, undefined, { SDD_EVIDENCE_MODE: 'self-reported' });
-  await engine.initializeFeature({ projectRoot: root, featureName: feature, description: 'Govern checkout', language: 'en' });
+  await initializeUngated(engine, { projectRoot: root, featureName: feature });
   return {
     root, feature, engine, fileSystem,
     submit: (phase, content, revision = 0, hash = null) => engine.submitPhaseArtifact({

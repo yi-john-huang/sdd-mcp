@@ -5,6 +5,7 @@ import { EvidenceRunner } from '../../../application/services/EvidenceRunner';
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import type { GitPort, LoggerPort, ProcessPort, ProcessRunRequest, ProcessRunResult } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
+import { removeGatedMarker } from '../cli/packed-runtime';
 
 export const requirements = [
   '# Requirements',
@@ -96,14 +97,20 @@ export function createEngine(fileSystem: NodeFileSystemAdapter, options: EngineO
   return engine;
 }
 
-/** Drives a feature through approved requirements, design, and tasks into implementation. */
+/** Initializes a feature that follows the rules of version 7.1.0: it has no gated marker. */
+export async function initializeUngated(workflow: WorkflowEngineService, { projectRoot, featureName }: { projectRoot: string; featureName: string }): Promise<void> {
+  await workflow.initializeFeature({ projectRoot, featureName, description: 'Govern checkout', language: 'en' });
+  removeGatedMarker(projectRoot, featureName);
+}
+
+/** Drives a feature that is not gated through approved requirements, design, and tasks into implementation. */
 export async function prepareImplementation(
   workflow: WorkflowEngineService,
   projectRoot: string,
   featureName: string,
   tasksContent: string = tasks,
 ): Promise<void> {
-  await workflow.initializeFeature({ projectRoot, featureName, description: 'Govern checkout', language: 'en' });
+  await initializeUngated(workflow, { projectRoot, featureName });
   for (const [phase, content] of [['requirements', requirements], ['design', design]] as const) {
     const submitted = await workflow.submitPhaseArtifact({ projectRoot, featureName, phase, content, expectedRevision: 0, expectedArtifactSha256: null });
     await workflow.approve({ projectRoot, featureName, phase, expectedRevision: submitted.revision, expectedArtifactSha256: submitted.artifact.sha256 });
