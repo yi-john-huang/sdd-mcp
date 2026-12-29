@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { GitPort } from '../../domain/ports.js';
 import type { TreeBinding, TreeDirtyEntry, TreeUnavailableReason } from '../../domain/types.js';
-import { dirtyEntries, isUtf8 } from './JevChangeManifest.js';
+import { dirtyEntries, isUtf8, LITERAL_PATHSPECS } from './JevChangeManifest.js';
 import { MAX_STORED_DIRTY_ENTRIES, storableTree } from './TreeBindingCodec.js';
 
 /**
@@ -31,8 +31,6 @@ class Unavailable extends Error {
 const trimmed = (stdout: Buffer): string => stdout.toString('utf8').trim();
 /** One path as git prints it: only the line end is not a part of it. */
 const pathLine = (stdout: Buffer): string => stdout.toString('utf8').replace(/\r?\n$/, '');
-/** A folder name can have the form of a pathspec, such as `:(top)`. */
-const literal = (prefix: string): string => `:(literal)${prefix}`;
 const excluded = (file: string): boolean => EXCLUDED.some((prefix) => file.startsWith(prefix));
 const byPath = (a: { path: string }, b: { path: string }): number => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
@@ -72,7 +70,7 @@ async function assertUnbornBranch(git: GitPort, top: string): Promise<void> {
 async function baseMap(git: GitPort, { top, prefix }: Location, commit: string | null, strict: boolean): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (!commit) return map;
-  const args = ['ls-tree', '-r', '-z', '--full-tree', commit, ...(prefix ? ['--', strict ? literal(prefix) : prefix] : [])];
+  const args = [...(strict && prefix ? [LITERAL_PATHSPECS] : []), 'ls-tree', '-r', '-z', '--full-tree', commit, ...(prefix ? ['--', prefix] : [])];
   const listing = await required(git, args, top, 'git-failed');
   if (strict && !isUtf8(listing)) throw new Unavailable('git-failed');
   for (const record of listing.toString('utf8').split('\0')) {
@@ -85,7 +83,7 @@ async function baseMap(git: GitPort, { top, prefix }: Location, commit: string |
 }
 
 async function liveDirty(git: GitPort, { top, prefix }: Location, strict: boolean): Promise<TreeDirtyEntry[]> {
-  const result = await dirtyEntries(git, top, strict && prefix ? literal(prefix) : prefix || undefined, { strict });
+  const result = await dirtyEntries(git, top, prefix || undefined, { strict });
   if (result.status === 'too-many') throw new Unavailable('too-many-changes');
   if (result.status === 'failed') throw new Unavailable('git-failed');
   return result.entries

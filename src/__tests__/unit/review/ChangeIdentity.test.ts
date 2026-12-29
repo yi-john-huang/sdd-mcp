@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -113,6 +113,26 @@ describe('the change identity of a repository', () => {
     expect(second.changed).toBe(true);
     git('commit', '-qam', 'two');
     expect(await inside({ ...initialReviewGates(), observed: second.observed })).toMatchObject({ changed: false });
+  });
+
+  it.each(['GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS', 'GIT_ICASE_PATHSPECS'])('should never read a project folder as empty when %s is set', async (name) => {
+    write('app/src/b.ts', 'one');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'app');
+    // Jest gives a test its own `process.env`, so the variable goes to git directly.
+    const port: GitPort = {
+      run: (args, cwd, input) => new Promise((resolve) => {
+        const child = execFile('git', [...args], { cwd, encoding: 'buffer', env: { ...process.env, [name]: '1' } }, (error, stdout) => resolve(error ? { ok: false } : { ok: true, stdout }));
+        child.stdin?.end(input);
+      }),
+    };
+    const inside = async (from: GitPort) => (await observeChange({ git: from, projectRoot: path.join(repo, 'app'), deadlineMs: 10_000 }, initialReviewGates(), settings)).tree;
+    for (const content of ['one', 'two']) {
+      write('app/src/b.ts', content);
+      const seen = await inside(port);
+      if (name.includes('LITERAL') || name.includes('NOGLOB')) expect(seen).toEqual(await inside(adapter));
+      else expect(seen).toEqual({ status: 'unavailable', reason: 'git-failed' });
+    }
   });
 
   const latin = (folder: string): Buffer => Buffer.concat([Buffer.from(`${folder}/`), Buffer.from([0xe9]), Buffer.from('order.ts')]);
