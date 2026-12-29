@@ -28,9 +28,10 @@ describe('ReviewRoundService: human actions', () => {
   const cycle = async () => (await cycles()).at(-1);
   const lastEvent = async () => JSON.parse(await readFile(path.join(folder(), (await cycle()).events.at(-1).file), 'utf8'));
 
-  async function submit(content: string): Promise<void> {
+  async function submit(content: string): Promise<string | undefined> {
     const result = await engine.submitPhaseArtifact({ projectRoot, featureName: FEATURE, phase: 'requirements', content, expectedRevision: current.revision, expectedArtifactSha256: current.sha });
     current = { revision: result.revision, sha: result.artifact.sha256 };
+    return result.guide;
   }
   const call = async (action: string, fields: Partial<ReviewRoundRequest> = {}): Promise<ReviewRoundResult> => service.execute({
     projectRoot, featureName: FEATURE, type: 'requirements', action, expectedGateRevision: (await spec()).review_gates.revision, ...fields,
@@ -84,6 +85,24 @@ describe('ReviewRoundService: human actions', () => {
     ['a list that is not a list', { responses: 'F1' }],
   ])('rejects %s in a list', async (_name, fields) => {
     expect(await refused(() => call('decide', fields as never))).toMatchObject({ code: 'InvalidParams', message: expect.stringMatching(/^The field (?:decisions|entries|responses)/) });
+  });
+
+  it('names the same next step in the submission as in the status, in each state of the cycle', async () => {
+    const status = async () => (await engine.getFeatureStatus({ projectRoot, featureName: FEATURE })).guide;
+    let text = requirements;
+    const resubmit = async (section: string) => {
+      expect(await submit(text = `${text}\n`)).toContain(`"${section}"`);
+      expect(await status()).toContain(`"${section}"`);
+    };
+    await resubmit('Spec review round');
+    await open([], [astra]);
+    await record({ 'astra-6-3': reject(blocking('A')) });
+    await resubmit('Author responses');
+    await call('stop');
+    await resubmit('Human decision');
+    await call('decide', { decisions: [{ finding: 'F1', decision: 'must-change' }] });
+    await resubmit('Approval question');
+    expect(await submit('# Draft')).toContain('"Revise a draft"');
   });
 
   it('stores a choice to keep, to replace, and to drop a reviewer', async () => {

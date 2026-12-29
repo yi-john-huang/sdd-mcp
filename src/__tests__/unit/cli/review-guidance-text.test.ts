@@ -53,6 +53,7 @@ const RULES: ReadonlyArray<readonly [topic: string, heading: string, sentence: s
   ['human review after a round', 'Code review gate', 'In every other state, omit `humanReview` and follow "Code review decision"; its `decide` call ends the rounds.'],
   ['the third-model answer', 'Third-model advice', 'Call `advise-record` with exactly one entry in `verdicts`: the `reviewer` name, and its final message unchanged as `verdict` or the reason as `unavailable`.'],
   ['fix evidence', 'Fix evidence', 'Run it with `fix-red` before the fix, and run the same command with `fix-green` after the fix.'],
+  ['a check for a behavioral finding', 'Fix evidence', 'A check never replaces this passing run. After a later change of the project, run `fix-green` again.'],
   ['the confirmation order', 'Code review decision', 'When a fix is required, the order is: fix evidence, `respond`, the regression gate, and then the confirmation question.'],
   ['an unproven change', 'Code review decision', 'Show each fix with the mark `change not proven` (`changeNotProven` of the summary) in that question.'],
   ['the third model', 'Third-model advice', 'The third model runs one time for each cycle. Never retry it. A position changes no finding; the human decides.'],

@@ -164,6 +164,12 @@ const ACTION_GUIDES: Readonly<Record<string, GuideKey>> = {
   'revise-phase': 'revise', blocked: 'revise', 'start-implementation': 'implement', 'continue-task': 'implement', 'select-task': 'implement', complete: 'finish',
 };
 
+/** The guide in the result of a submission: the same next step as in the status after it. */
+export function submissionGuide(phase: SpecPhase, result: 'passed' | 'failed', gates: ReviewGates, approvals: Readonly<Record<SpecPhase, PhaseRecord>>): string {
+  if (result === 'failed') return guide('revise');
+  return statusGuide(reviewNextAction({ kind: 'request-approval', phase }, gates, approvals), gates, approvals);
+}
+
 /** The guide for the next action of status. */
 export function statusGuide(action: BaseAction, gates: ReviewGates, approvals: Readonly<Record<SpecPhase, PhaseRecord>>): string {
   const key = ACTION_GUIDES[action.kind];

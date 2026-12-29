@@ -278,6 +278,7 @@ Read each row below your current version.
 | 6.1.0 | GREEN must rerun the RED command on a changed tree. The server rejects inline code such as `node -e` as evidence. | Put evidence code in a test file. Optional: set `evidence.verifyCommand`. |
 | 6.2.0 | Antigravity is a host target. [Delegated reviewer approval](WORKFLOW.md#delegated-reviewer-approval) is available and off by default. | If you do not want Antigravity files, pass `--target`. |
 | **7.0.0** | **Breaking:** setup is user-level only. Several commands, tools, Skills, and one role are gone. See the [changelog](../CHANGELOG.md). | Follow the steps above. |
+| 7.2.0 | A feature that you start with this version is gated: it has review rounds by another model, an e2e case or a reason for each acceptance criterion, a regression gate, and a code review gate. An earlier feature keeps its rules. See [Review rounds and gates](WORKFLOW.md#review-rounds-and-gates). | Run `setup-global` again and reload the host. Optional: name the reviewer models with `/sdd-model-setup`. |
 
 For an update from a version before 6.0.0, check three settings before you continue open work:
 

@@ -152,6 +152,24 @@ describe('GateService: fix evidence', () => {
     expect(await problem()).toContain('failing and the passing');
   });
 
+  it.each(['in a round', 'after a human decision'])('should not accept a check on newer content for a behavioral finding %s', async (moment) => {
+    await raise(true, [finding('A-1', true), finding('A-2', false)]);
+    const decided = moment !== 'in a round';
+    if (decided) {
+      await round('stop');
+      await round('decide', { decisions: [{ finding: 'F1', decision: 'must-fix' }, { finding: 'F2', decision: 'must-fix' }] });
+    }
+    const answer = async () => { await gate('regression'); return decided ? round('respond', fixed('F1', 'F2')) : round('open', { authors, ...fixed('F1', 'F2') }); };
+    await fix('red', ['F1']);
+    await edit('B');
+    await fix('green', ['F1']);
+    await edit('C');
+    await fix('check', ['F1', 'F2']);
+    expect(await failureOf(answer())).toMatchObject({ code: 'ReviewResponseMissing', details: { finding: 'F1', rule: expect.stringContaining('other content') } });
+    await fix('green', ['F1']);
+    expect(await answer()).toMatchObject(decided ? { state: 'human-decided', requiredFixes: 0 } : { round: 2 });
+  });
+
   it('should not use the evidence of an earlier cycle', async () => {
     await raise();
     await fix('red', ['F1']);

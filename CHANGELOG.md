@@ -14,7 +14,7 @@ A feature that this version starts is gated: the rules below apply to it. A feat
 ### Added
 - **Review rounds:** Another model reviews the requirements, the design, the tasks, and the final code change. The new tool `sdd-review-round` stores each round. A cycle has at most 5 rounds. Without a consensus, the human decides.
 - **Regression gate:** The new tool `sdd-gate` checks and sets `evidence.regressionCommand`, and it runs the command after the last task. `evidence.regressionTimeoutMs` sets the time limit.
-- **Code review gate:** A gated feature completes only when its complete change has a review consensus or a human confirmation, and the regression tests pass for the same content. A fix of a behavioral finding needs a failing and a passing run of one test.
+- **Code review gate:** A gated feature completes only when its complete change has a review consensus or a human confirmation, and the regression tests pass for the same content. A fix of a behavioral finding needs a failing run and then a passing run of one test, and the passing run must be for the current content.
 - **Each criterion has a test:** The tasks of a gated feature need an acceptance regression map. It gives each acceptance criterion an e2e case or a reason. A CI report says whether a CI configuration contains the regression command.
 - **Final check:** Directly before the completion, the runtime looks again at the files, the regression command, the mapped test files, and the review records. With a difference, the feature stays open.
 - **Third-model advice:** `codeReview.escalation` in `model-roles.yaml` names an optional third model for an escalated code review.

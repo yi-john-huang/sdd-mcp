@@ -5,7 +5,7 @@
 
 A Model Context Protocol server and user-level installer for governed Spec-Driven Development (SDD) in Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI.
 
-> **v7.0.0** — sdd-mcp now installs once per user. `setup-global` installs the runtime, Skills, and agents for each host. The per-repository `install` command is gone. Does a repository still hold files from a 3.x to 6.x install? Preview the cleanup with `clean-repo`. See [Upgrade from 3.x to 6.x](#upgrade-from-3x-to-6x).
+> **v7.2.0** — Another model now reviews the requirements, the design, the tasks, and the final code of a new feature, in at most 5 rounds. Without an agreement, or without an independent reviewer model, you decide. A new feature completes only after its e2e regression tests and its code review pass. See [Review rounds and gates](docs/WORKFLOW.md#review-rounds-and-gates). Does a repository still hold files from a 3.x to 6.x install? See [Upgrade from 3.x to 6.x](#upgrade-from-3x-to-6x).
 
 ## Why sdd-mcp?
 
