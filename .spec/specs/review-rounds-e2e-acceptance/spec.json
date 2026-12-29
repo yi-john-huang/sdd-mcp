@@ -1,0 +1,56 @@
+{
+  "schema_version": 5,
+  "feature_name": "review-rounds-e2e-acceptance",
+  "description": "## Original Description\nRevise the SDD workflow of sdd-mcp-server in three linked parts, for engineers who use AI coding agents on Claude Code, Codex, OMP, Antigravity, T3 Code, and Orca.\n\nPart 1 - Bounded spec review rounds. For the requirements, design, and tasks phases, a reviewer that runs on a model different from the author's model reviews each submitted revision. The reviewer marks each finding as blocking or as a suggestion. Only blocking findings start a new round. The author fixes a blocking finding or disputes it with a reason. The author and the reviewers must reach consensus (every reviewer approves the exact revision with zero blocking findings) within 5 rounds. After round 5 without consensus, the workflow stops the loop and asks the human to make the final decision. The runtime counts rounds durably on disk so a new session cannot reset the count. Consensus does not replace human approval: auto-approval still needs the committed delegated-reviewer project policy.\n\nPart 2 - Bounded code review rounds. Once per feature, after all tasks are complete and before the feature is complete, a reviewer on a different model reviews the feature diff. The implementer fixes critical (blocker) and important (major) findings, or disputes them with evidence, and the reviewer reviews again, for at most 5 rounds. Minor findings do not block. After round 5 with open blocking findings, the human decides, and adding a third model as an advisory reviewer is one of the human's choices. A third model never overrules a finding automatically.\n\nPart 3 - End-to-end regression tests as acceptance criteria. Implementation keeps per-task TDD. In addition, each acceptance criterion in the approved requirements maps to at least one e2e regression test or to a written not-applicable reason. The tasks phase lists the e2e cases. The server runs the regression suite as verified evidence before the feature can complete, with its own time limit. The project defines one regression command that a CI pipeline can run; the workflow reports when the CI configuration does not run it and changes CI files only as a planned, approved task.\n\nReviewer independence rule for parts 1 and 2: on T3 Code or Orca, use the configured reviewers; on Claude Code, Codex, or OMP alone, use the installed reviewer agent only when its configured model differs from the author's model; a reviewer on the author's model does not count; when no independent reviewer is available, the review goes to the human with a notice and the agent never reviews its own work.\n\nConstraints: keep existing features backward compatible (spec.json schema v5 features, approvalConsensus config, delegated-reviewer sidecars, verified evidence mode); keep the test-case review checkpoint human-only; keep always-loaded Skill text within the existing size limits by placing loop detail in REFERENCE.md files; the parent session stays the only writer under .spec and the only caller of sdd-mcp tools; from round 2 a reviewer checks the changed text and the earlier findings to limit cost.\n\n## Success Criteria\n1) Loops always end: 100% of spec review loops and code review loops end at consensus or at a human decision no later than round 5, and the round count stays correct after a session restart; automated tests prove both. 2) Fewer manual rounds: when the author and the reviewers reach consensus within 5 rounds, the human answers only the final approval question for that phase (0 manual fix-and-review round trips). 3) Full criterion coverage: 100% of acceptance criteria in approved requirements map to at least one e2e regression test or to a written not-applicable reason, and a feature cannot reach the completed phase while its regression suite fails.",
+  "language": "en",
+  "phase": "tasks",
+  "created_at": "2026-12-28T15:16:38.441Z",
+  "updated_at": "2026-12-29T01:38:02.421Z",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": true,
+      "revision": 5,
+      "artifact_sha256": "e346466e16eec52a754fba135eec9998fd9b832d622a915428d56856d621eeea",
+      "validation": {
+        "status": "passed",
+        "checked_at": "2026-12-28T16:32:21.182Z",
+        "blockers": []
+      }
+    },
+    "design": {
+      "generated": true,
+      "approved": true,
+      "revision": 6,
+      "artifact_sha256": "fa83f5137c2897629149f5c6ac27400125c11ad4cebefeaf76d1d3610ae04048",
+      "validation": {
+        "status": "passed",
+        "checked_at": "2026-12-28T23:12:40.479Z",
+        "blockers": []
+      }
+    },
+    "tasks": {
+      "generated": true,
+      "approved": true,
+      "revision": 3,
+      "artifact_sha256": "32f079eccd55cb1725e59321932beed0f139c335a70d6eb6d04fcc0641e3398c",
+      "validation": {
+        "status": "passed",
+        "checked_at": "2026-12-29T00:35:04.858Z",
+        "blockers": []
+      }
+    }
+  },
+  "workflow_options": {
+    "review_test_cases": true
+  },
+  "checkpoints": {
+    "test_cases": {
+      "required": true,
+      "reviewed": true,
+      "reviewed_at": "2026-12-29T01:30:48.177Z",
+      "reviewed_revision": 3,
+      "reviewed_artifact_sha256": "32f079eccd55cb1725e59321932beed0f139c335a70d6eb6d04fcc0641e3398c"
+    }
+  }
+}
