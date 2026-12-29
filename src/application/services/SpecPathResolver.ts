@@ -50,11 +50,9 @@ export class SpecPathResolver {
     if (!this.isContained(canonicalProject, canonicalSpecs)) {
       throw new SpecPathEscapeError(specsRoot);
     }
-    if (await this.fileSystem.exists(featureRoot)) {
-      const canonicalFeature = await this.canonicalExisting(featureRoot);
-      if (!this.isContained(canonicalSpecs, canonicalFeature)) {
-        throw new SpecPathEscapeError(featureRoot);
-      }
+    const canonicalFeature = await this.canonicalIfExists(featureRoot);
+    if (canonicalFeature !== undefined && !this.isContained(canonicalSpecs, canonicalFeature)) {
+      throw new SpecPathEscapeError(featureRoot);
     }
 
     return { projectRoot: canonicalProject, specsRoot: canonicalSpecs, featureRoot };
@@ -64,14 +62,21 @@ export class SpecPathResolver {
     if (!this.isContained(root, candidate)) {
       throw new SpecPathEscapeError(candidate);
     }
-    if (await this.fileSystem.exists(candidate)) {
-      const [canonicalRoot, canonicalCandidate] = await Promise.all([
-        this.canonicalExisting(root),
-        this.canonicalExisting(candidate),
-      ]);
-      if (!this.isContained(canonicalRoot, canonicalCandidate)) {
-        throw new SpecPathEscapeError(candidate);
-      }
+    const canonicalCandidate = await this.canonicalIfExists(candidate);
+    if (canonicalCandidate === undefined) return;
+    if (!this.isContained(await this.canonicalExisting(root), canonicalCandidate)) {
+      throw new SpecPathEscapeError(candidate);
+    }
+  }
+
+  /** Undefined for an absent path, also when another process removes it between the check and the resolution. */
+  private async canonicalIfExists(candidate: string): Promise<string | undefined> {
+    if (!(await this.fileSystem.exists(candidate))) return undefined;
+    try {
+      return await this.canonicalExisting(candidate);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      throw error;
     }
   }
 
