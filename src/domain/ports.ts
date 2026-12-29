@@ -2,6 +2,8 @@
 
 export interface FileSystemPort {
   readFile(path: string): Promise<string>;
+  /** Reads at most the first `maxBytes` bytes. */
+  readFileStart?(path: string, maxBytes: number): Promise<string>;
   writeFile(path: string, content: string): Promise<void>;
   /** Atomically replaces a destination; implementations serialize writes per path. */
   writeFileAtomic?(path: string, content: string): Promise<void>;

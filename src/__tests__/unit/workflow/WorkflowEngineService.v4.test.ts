@@ -9,6 +9,7 @@ import { WorkflowEngineService } from '../../../application/services/WorkflowEng
 import { LoggerPort } from '../../../domain/ports';
 import { WorkflowPhase } from '../../../domain/types';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
+import { initializeUngated } from './evidence-harness';
 
 const requirements = [
   '# Requirements',
@@ -132,7 +133,7 @@ describe('WorkflowEngineService schema-v5 governance', () => {
     projectRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-workflow-v5-'));
     fileSystem = new NodeFileSystemAdapter();
     workflow = createWorkflow();
-    await workflow.initializeFeature({ projectRoot, featureName: 'payments', description: 'Govern checkout', language: 'en' });
+    await initializeUngated(workflow, { projectRoot, featureName: 'payments' });
   });
 
   afterEach(async () => { await rm(projectRoot, { recursive: true, force: true }); jest.clearAllMocks(); });

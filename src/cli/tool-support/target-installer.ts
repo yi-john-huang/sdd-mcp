@@ -13,6 +13,7 @@ import {
   type ResolvedInstallPaths,
   type TargetInstallReport,
 } from '../install-target.js';
+import { normalizeModel } from '../../application/services/ReviewerIndependence.js';
 import type { ModelRoutes, OrchestratorConfig } from '../model-role-config.js';
 import { renderOrchestratorNotes } from './orchestrator-notes.js';
 import { PreservingWriter, validateChildName, validateDestinationPath } from '../utils/preserving-writer.js';
@@ -154,6 +155,25 @@ export class TargetInstallSession {
 /** Roles whose skills offer a once-per-session inline/SDD-agent choice. */
 const ASK_EXECUTION_ROLES: ReadonlySet<string> = new Set(['reviewer', 'security-auditor']);
 
+/** The Skills that start or prepare review rounds of a gated feature. */
+const REVIEW_ROUND_SKILLS: ReadonlySet<string> = new Set(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement']);
+
+/**
+ * The model of the reviewer agent on this host, which the Skill compares with the author model. Claude Code and OMP
+ * enforce the model of the Skill, so an equal model means that no independent agent exists. The shared files of
+ * Codex and Antigravity always state both cases.
+ */
+function reviewerLine(target: InstallTarget, skillName: string, routes: ModelRoutes): string {
+  const role = SKILL_AGENT_ROUTES[skillName];
+  if (!role || !REVIEW_ROUND_SKILLS.has(skillName)) return '';
+  if (SHARED_SKILL_TARGETS.has(target)) {
+    return `\nReviewer agent for a gated feature: on Codex, \`reviewer\` runs on ${routes.reviewer.codex.model}. On a host where the reviewer agent inherits the session model and no orchestrator route is active, the review goes to the human.\n`;
+  }
+  const harness = target === 'omp' ? 'omp' : 'claudeCode';
+  const model = routes.reviewer[harness].model;
+  return normalizeModel(model) === normalizeModel(routes[role][harness].model) ? '' : `\nReviewer agent for a gated feature: \`reviewer\` runs on ${model}.\n`;
+}
+
 function appendOrchestratorFooter(
   execution: string,
   skillName: string,
@@ -165,6 +185,8 @@ function appendOrchestratorFooter(
   if (!notes) return execution;
   return execution ? `${execution}${notes}` : `\n\n${notes}`;
 }
+
+const joinLines = (execution: string, line: string): string => (execution && line ? `${execution}${line.slice(1)}` : execution || line);
 
 export function renderTargetSkill(
   target: InstallTarget,
@@ -189,7 +211,7 @@ export function renderTargetSkill(
   } else if (role && SHARED_SKILL_TARGETS.has(target) && routes[role].taskClass === 'advisor') {
     execution = askRole ? `\n${askOnce}\n` : '\nExecute inline in the current turn; do not request a custom agent.\n';
   }
-  const footer = appendOrchestratorFooter(execution, skillName, role, routes, orchestratorConfig);
+  const footer = appendOrchestratorFooter(joinLines(execution, reviewerLine(target, skillName, routes)), skillName, role, routes, orchestratorConfig);
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   const frontmatter = (lines: string[]) => lines.length > 0 ? `---\n${lines.join('\n')}\n---` : '---\n---';
   if (!match) return `${frontmatter(extra)}\n\n${source.trim()}${footer}\n`;

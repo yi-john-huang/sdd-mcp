@@ -12,7 +12,8 @@ interface SecretPattern {
 }
 
 // Every pattern is linear-time: bounded classes, no nested quantifiers over overlapping classes.
-const SECRET_PATTERNS: readonly SecretPattern[] = [
+/** Tokens that have a known shape, with or without a name. */
+const TOKEN_PATTERNS: readonly SecretPattern[] = [
   { regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, replace: REDACTED },
   // An unterminated key block still hides everything after the header.
   { regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*$/g, replace: REDACTED },
@@ -22,16 +23,23 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
   { regex: /\bxox[abprs]-[A-Za-z0-9-]{10,}/g, replace: REDACTED },
   { regex: /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g, replace: REDACTED },
   { regex: /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/g, replace: `Bearer ${REDACTED}` },
+];
+const SECRET_PATTERNS: readonly SecretPattern[] = [
+  ...TOKEN_PATTERNS,
   {
     regex: /((?:"[\w.-]{0,40}(?:api[_-]?key|apikey|secret|token|passw(?:or)?d)[\w.-]{0,40}"|'[\w.-]{0,40}(?:api[_-]?key|apikey|secret|token|passw(?:or)?d)[\w.-]{0,40}'|\b[\w.-]{0,40}(?:api[_-]?key|apikey|secret|token|passw(?:or)?d)[\w.-]{0,40})\s{0,3}[:=]\s{0,3})(?!\[REDACTED\])("[^"\n]{0,500}"|'[^'\n]{0,500}'|[^\s,;"']{1,500})/gi,
     replace: (_match, prefix) => `${prefix}${REDACTED}`,
   },
 ];
 
-export function redactSecrets(value: string): RedactionResult {
+export const redactSecrets = (value: string): RedactionResult => redact(value, SECRET_PATTERNS);
+/** Only the tokens with a known shape, and not the value of each secret name. */
+export const redactTokens = (value: string): RedactionResult => redact(value, TOKEN_PATTERNS);
+
+function redact(value: string, patterns: readonly SecretPattern[]): RedactionResult {
   let text = value;
   let count = 0;
-  for (const { regex, replace } of SECRET_PATTERNS) {
+  for (const { regex, replace } of patterns) {
     regex.lastIndex = 0;
     text = text.replace(regex, (...args: unknown[]) => {
       count += 1;

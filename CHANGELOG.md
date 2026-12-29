@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Target release: `7.2.0`.
+
+A feature that this version starts is gated: the rules below apply to it. A feature that an earlier version started keeps the rules of 7.1.0. The schema version of `spec.json` stays 5.
+
+### Added
+- **Review rounds:** Another model reviews the requirements, the design, the tasks, and the final code change. The new tool `sdd-review-round` stores each round. A cycle has at most 5 rounds. Without a consensus, the human decides.
+- **Regression gate:** The new tool `sdd-gate` checks and sets `evidence.regressionCommand`, and it runs the command after the last task. `evidence.regressionTimeoutMs` sets the time limit.
+- **Code review gate:** A gated feature completes only when its complete change has a review consensus or a human confirmation, and the regression tests pass for the same content. A fix of a behavioral finding needs a failing and a passing run of one test.
+- **Each criterion has a test:** The tasks of a gated feature need an acceptance regression map. It gives each acceptance criterion an e2e case or a reason. A CI report says whether a CI configuration contains the regression command.
+- **Final check:** Directly before the completion, the runtime looks again at the files, the regression command, the mapped test files, and the review records. With a difference, the feature stays open.
+- **Third-model advice:** `codeReview.escalation` in `model-roles.yaml` names an optional third model for an escalated code review.
+- **Same-model warnings:** `setup-global` and `--check-model-roles` warn when an author role and its reviewer use the same model.
+
+### Changed
+- The runtime defines 14 tools and registers 13 by default.
+- `setup-global` and `--check-model-roles` reject a value of `model-roles.yaml` that has the shape of a known token, and do not show it.
+- The CI workflow of this repository runs the unit tests and then the e2e regression tests.
+
+### Downgrade
+- Remove `codeReview` from `model-roles.yaml` and run `setup-global` again before you go back to 7.1.0. A 7.1.0 runtime rejects a gated feature between the last task and its completion.
+
 ## [7.1.0] - 2026-12-28
 
 Target release: `7.1.0`.

@@ -5,6 +5,7 @@ import { ContextCompactionService } from '../../../application/services/ContextC
 import { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import type { LoggerPort } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
+import { initializeUngated } from './evidence-harness';
 
 const FEATURE = 'payments';
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
@@ -90,7 +91,7 @@ describe('WorkflowEngineService additive evidence entries', () => {
     new WorkflowEngineService(new ContextCompactionService(fileSystem, logger), logger, fileSystem, undefined, { SDD_EVIDENCE_MODE: 'self-reported' });
 
   async function prepareImplementation(workflow: WorkflowEngineService): Promise<void> {
-    await workflow.initializeFeature({ projectRoot, featureName: FEATURE, description: 'Govern checkout', language: 'en' });
+    await initializeUngated(workflow, { projectRoot, featureName: FEATURE });
     for (const [phase, content] of [['requirements', requirements], ['design', design]] as const) {
       const submitted = await workflow.submitPhaseArtifact({ projectRoot, featureName: FEATURE, phase, content, expectedRevision: 0, expectedArtifactSha256: null });
       await workflow.approve({ projectRoot, featureName: FEATURE, phase, expectedRevision: submitted.revision, expectedArtifactSha256: submitted.artifact.sha256 });

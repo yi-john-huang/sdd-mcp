@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import { isAlias, isMap, isScalar, isSeq, parseDocument, type Document } from 'yaml';
 import { z } from 'zod';
+import { redactTokens } from '../application/services/JevRedaction.js';
+import { normalizeModel } from '../application/services/ReviewerIndependence.js';
 import {
   CliUsageError,
   ROLE_MODEL_ROUTES,
@@ -10,7 +12,9 @@ import {
 import {
   MAX_CONSENSUS_NOTE_BYTES,
   MAX_ROLE_NOTE_BYTES,
+  renderCodeReviewNote,
   renderConsensusNote,
+  renderEscalationNote,
   renderOrcaRoleNote,
   renderT3RoleNote,
 } from './tool-support/orchestrator-notes.js';
@@ -59,9 +63,15 @@ export interface ApprovalConsensusConfig {
   orca?: readonly OrcaConsensusReviewer[];
 }
 
+/** The third model that gives advice on an escalated code review, one for each orchestrator. */
+export interface CodeReviewConfig {
+  escalation: { t3Code?: T3CodeConsensusReviewer; orca?: OrcaConsensusReviewer };
+}
+
 export interface OrchestratorConfig {
   orchestrator: OrchestratorMode;
   approvalConsensus?: ApprovalConsensusConfig;
+  codeReview?: CodeReviewConfig;
 }
 
 export type ModelRoutes = Record<AgentRole, {
@@ -98,7 +108,7 @@ const ALLOWED_DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set([
   'planner', 'architect', 'reviewer', 'security-auditor', 'implementer', 'tdd-guide',
   'codex', 'omp', 'claudeCode', 'model', 'effort',
   't3Code', 'orca', 'providerInstanceId', 'driverKind', 'options',
-  'dispatch', 'isolation', 'agent', 'enabled', 'phases', 'name',
+  'dispatch', 'isolation', 'agent', 'enabled', 'phases', 'name', 'codeReview', 'escalation',
 ]);
 const FORBIDDEN_YAML_KEYS: ReadonlySet<string> = new Set(['__proto__', 'prototype', 'constructor']);
 
@@ -209,6 +219,15 @@ const approvalConsensusSchema = z.object({
   uniqueReviewers(value.orca, ctx, 'orca');
 });
 
+const codeReviewSchema = z.object({
+  escalation: z.object({
+    t3Code: t3ConsensusReviewerSchema.optional(),
+    orca: orcaConsensusReviewerSchema.optional(),
+  }).strict().superRefine((value, ctx) => {
+    if (!value.t3Code && !value.orca) addReason(ctx, 'EMPTY_CONFIG');
+  }),
+}).strict();
+
 // Preserve v7.0.0 legacy official-harness schemas unchanged.
 const selectorSchema = z.string().regex(/^[^\s:]+\/[^\s:]+:(minimal|low|medium|high|xhigh|max)$/, 'expected provider/model:effort');
 const claudeCodeSchema = z.union([
@@ -251,11 +270,23 @@ const configSchema = z.object({
   orchestrator: z.enum(['auto', 'none', 't3-code', 'orca']).optional(),
   modelRoles: modelRolesSchema.optional(),
   approvalConsensus: approvalConsensusSchema.optional(),
+  codeReview: codeReviewSchema.optional(),
 }).strict().superRefine((value, ctx) => {
-  if (value.orchestrator === undefined && value.modelRoles === undefined && value.approvalConsensus === undefined) {
+  if ([value.orchestrator, value.modelRoles, value.approvalConsensus, value.codeReview].every((section) => section === undefined)) {
     addReason(ctx, 'EMPTY_CONFIG');
   }
+  rejectTokens(value, ctx);
 });
+
+/** The routes go into the Skills as text, so no value can be a token with a known shape. */
+function rejectTokens(value: unknown, ctx: z.RefinementCtx, path: (string | number)[] = []): void {
+  if (typeof value === 'string' && redactTokens(value).count > 0) addReason(ctx, 'CREDENTIAL_VALUE', path);
+  if (Array.isArray(value)) value.forEach((entry, index) => rejectTokens(entry, ctx, [...path, index]));
+  else if (typeof value === 'object' && value !== null) for (const [key, entry] of Object.entries(value)) {
+    rejectTokens(key, ctx, [...path, key]);
+    rejectTokens(entry, ctx, [...path, key]);
+  }
+}
 
 function formatDiagnosticKey(segment: string | number): string {
   if (typeof segment === 'number') return String(segment);
@@ -388,6 +419,43 @@ function resolveConsensus(parsed: z.infer<typeof approvalConsensusSchema> | unde
   };
 }
 
+type Harness = 'claudeCode' | 'codex' | 'omp';
+const HARNESS_NAMES: Readonly<Record<Harness, string>> = { claudeCode: 'Claude Code', codex: 'Codex', omp: 'OMP' };
+const ORCHESTRATOR_NAMES = { t3Code: 'T3 Code', orca: 'Orca' } as const;
+
+/** Whether the file, and not a default, sets the model of a role on one harness. */
+function fileSetsModel(roles: z.infer<typeof modelRolesSchema> | undefined, role: AgentRole, harness: Harness): boolean {
+  const value = roles?.[role];
+  // A selector string sets Codex and OMP only.
+  if (value === undefined || typeof value === 'string') return value !== undefined && harness !== 'claudeCode';
+  if (harness !== 'claudeCode') return value[harness] !== undefined;
+  return typeof value.claudeCode === 'string' || value.claudeCode?.model !== undefined;
+}
+
+/** One warning for each author role whose reviewer has the same model, so that its review would not be independent. */
+function collectSameModelWarnings(routes: ModelRoutes, roles: z.infer<typeof modelRolesSchema> | undefined, consensus: ApprovalConsensusConfig | undefined): string[] {
+  const warnings: string[] = [];
+  const compare = (host: string, author: string, authorModel: string | undefined, reviewer: string, reviewerModel: string | undefined): void => {
+    if (authorModel === undefined || reviewerModel === undefined || normalizeModel(authorModel) !== normalizeModel(reviewerModel)) return;
+    warnings.push(`${host}: ${author} and ${reviewer} use the same model, so the review is not independent. Set another model for one of them.`);
+  };
+  for (const harness of ['claudeCode', 'codex', 'omp'] as const) {
+    for (const author of ['planner', 'architect', 'implementer'] as const) {
+      if (fileSetsModel(roles, author, harness) || fileSetsModel(roles, 'reviewer', harness)) {
+        compare(HARNESS_NAMES[harness], author, routes[author][harness].model, 'reviewer', routes.reviewer[harness].model);
+      }
+    }
+  }
+  for (const orchestrator of ['t3Code', 'orca'] as const) {
+    const host = ORCHESTRATOR_NAMES[orchestrator];
+    for (const author of ['planner', 'architect'] as const) {
+      for (const { name, model } of consensus?.[orchestrator] ?? []) compare(host, author, routes[author][orchestrator]?.model, `the consensus reviewer ${name}`, model);
+    }
+    compare(host, 'implementer', routes.implementer[orchestrator]?.model, 'reviewer', routes.reviewer[orchestrator]?.model);
+  }
+  return warnings;
+}
+
 function collectWarnings(routes: ModelRoutes, orchestratorConfig: OrchestratorConfig): string[] {
   const warnings: string[] = [];
   const { orchestrator, approvalConsensus } = orchestratorConfig;
@@ -406,6 +474,22 @@ function collectWarnings(routes: ModelRoutes, orchestratorConfig: OrchestratorCo
     warnings.push('approvalConsensus reviewer name "agy" collides with headless agy sidecars and default approval.reviewers; choose a distinct name.');
   }
   return warnings;
+}
+
+/** The notes of the code review gate. A reviewer route or an adviser with a longer note fails at load. */
+function assertGateNoteBytes(reviewer: ModelRoutes['reviewer'], { orchestrator, codeReview }: OrchestratorConfig, cap: number): void {
+  const auto = orchestrator === 'auto';
+  const { t3Code, orca } = codeReview?.escalation ?? {};
+  const notes: Array<[string, string | undefined]> = [
+    ['modelRoles.reviewer.t3Code (code review)', reviewer.t3Code && renderCodeReviewNote('T3 Code', reviewer.t3Code, false)],
+    ['modelRoles.reviewer.orca (code review)', reviewer.orca && renderCodeReviewNote('Orca', reviewer.orca, auto && reviewer.t3Code !== undefined)],
+    ['codeReview.escalation.t3Code', t3Code && renderEscalationNote('T3 Code', t3Code, false)],
+    ['codeReview.escalation.orca', orca && renderEscalationNote('Orca', orca, auto && t3Code !== undefined)],
+  ];
+  for (const [place, note] of notes) {
+    const length = Buffer.byteLength(note ?? '', 'utf8');
+    if (length > cap) throw new CliUsageError(`Invalid model roles file: ${place} exceeds ${cap} bytes (${length} bytes).`);
+  }
 }
 
 export function assertOrchestratorNoteBytes(
@@ -430,6 +514,7 @@ export function assertOrchestratorNoteBytes(
       }
     }
   }
+  assertGateNoteBytes(routes.reviewer, orchestratorConfig, caps.role);
   if (!approvalConsensus) return;
   for (const phase of approvalConsensus.phases) {
     if (approvalConsensus.t3Code?.length) {
@@ -464,9 +549,10 @@ export function loadModelConfig(file: string): LoadedModelConfig {
   const orchestratorConfig: OrchestratorConfig = {
     orchestrator: parsed.data.orchestrator ?? 'auto',
     ...(parsed.data.approvalConsensus ? { approvalConsensus: resolveConsensus(parsed.data.approvalConsensus) } : {}),
+    ...(parsed.data.codeReview ? { codeReview: parsed.data.codeReview as CodeReviewConfig } : {}),
   };
   assertOrchestratorNoteBytes(routes, orchestratorConfig);
-  const warnings = collectWarnings(routes, orchestratorConfig);
+  const warnings = [...collectWarnings(routes, orchestratorConfig), ...collectSameModelWarnings(routes, parsed.data.modelRoles, orchestratorConfig.approvalConsensus)];
   return { routes, orchestratorConfig, warnings };
 }
 

@@ -7,6 +7,7 @@ disable-model-invocation: true
 # SDD Requirements
 
 MCP calls are internal: never ask the user to call a backend tool, and show revisions, hashes, fingerprints, or backend JSON only in explicit debug output.
+When a result has a `guide`, read and follow its section.
 
 ## Resolve and Restore
 

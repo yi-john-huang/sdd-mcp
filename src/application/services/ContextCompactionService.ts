@@ -6,6 +6,7 @@ import { FileSystemPort, LoggerPort } from '../../domain/ports.js';
 import { PhaseApprovals, Project } from '../../domain/types.js';
 import { SpecPathResolver } from './SpecPathResolver.js';
 import { resolveEvidenceSettings } from './EvidenceSettings.js';
+import { gateDetails, type GateDetails } from './GateStatus.js';
 import { readProjectConfig } from './ProjectConfig.js';
 
 export type ContextLoadMode = 'compact' | 'standard' | 'full';
@@ -37,6 +38,8 @@ export interface ContextLoadResult {
   readonly payloadEstimatedTokens: number;
   readonly reductionPercentage: number;
   readonly omittedSources: string[];
+  /** For a gated feature with an approved design: the complete gate details, outside the bounded `content`. */
+  readonly gateDetails?: GateDetails;
 }
 
 export interface ContextSizeEstimate {
@@ -108,6 +111,12 @@ interface WorkflowSpec {
   };
   /** The project verify command, shown in the implementation handoff so a resumed agent completes with it. */
   verifyCommand?: readonly string[];
+  /** The feature has the gated marker. */
+  gated: boolean;
+  /** A gated feature that has no completion record. */
+  gatesOpen: boolean;
+  /** Present for a gated feature with an approved design. */
+  gateDetails?: GateDetails;
 }
 interface DocumentSnapshot { name: string; relativePath: string; absolutePath: string; content: string }
 interface SelectedState { phase: EffectivePhase; status: PhaseStatus; documents: DocumentSnapshot[] }
@@ -117,6 +126,7 @@ const MODE_BUDGETS: Record<ContextLoadMode, number> = { compact: 2048, standard:
 const PHASES: ApprovablePhase[] = ['requirements', 'design', 'tasks'];
 const HANDOFF_SCHEMA = 2;
 const SELECTION_VERSION = 2;
+const GATES_FILE = 'gates.md';
 
 @injectable()
 export class ContextCompactionService {
@@ -178,8 +188,8 @@ export class ContextCompactionService {
     const specPath = path.join(resolved.featureRoot, 'spec.json');
     await resolver.assertContained(resolved.featureRoot, specPath);
     const spec = await this.readSpec(specPath, request.featureName);
-    if (spec.implementation) spec.verifyCommand = await this.verifyCommand(request.projectRoot);
     const selected = await this.selectState(resolved.featureRoot, spec, request, resolver);
+    await this.addProjectCommands(spec, selected, request.projectRoot);
     const sourceCharacters = selected.documents.reduce((total, document) => total + document.content.length, 0);
     const sourceFingerprint = this.hash(JSON.stringify({
       schema: HANDOFF_SCHEMA,
@@ -190,6 +200,9 @@ export class ContextCompactionService {
       reviewCompleted: spec.reviewCompleted,
       implementation: spec.implementation,
       verifyCommand: spec.verifyCommand,
+      gateDetails: spec.gateDetails,
+      // The next action depends on the completion. A feature that is not gated keeps its fingerprint.
+      ...(spec.gated ? { gatesOpen: spec.gatesOpen } : {}),
       sources: selected.documents.map(({ relativePath, content }) => [relativePath, content]),
     }));
     const fingerprint = this.hash(JSON.stringify({
@@ -206,6 +219,7 @@ export class ContextCompactionService {
     const built = mode === 'full'
       ? this.buildFull(spec, selected, budget)
       : this.buildBounded(spec, selected, budget, mode, sourceFingerprint, fingerprint, canonical);
+    await this.persistGateDetails(spec.gateDetails, resolved.featureRoot, resolver);
     const cached = await this.readCanonicalCache(
       canonical,
       handoffPath,
@@ -224,7 +238,7 @@ export class ContextCompactionService {
         [],
         'hit',
       );
-      return this.applyEtag(result, request.ifNoneMatch);
+      return this.withGateDetails(this.applyEtag(result, request.ifNoneMatch), spec);
     }
 
     await this.persistCanonical(
@@ -250,7 +264,36 @@ export class ContextCompactionService {
       phase: selected.phase,
       payloadEstimatedTokens: result.payloadEstimatedTokens,
     });
-    return this.applyEtag(result, request.ifNoneMatch);
+    return this.withGateDetails(this.applyEtag(result, request.ifNoneMatch), spec);
+  }
+
+  private withGateDetails(result: ContextLoadResult, { gateDetails: details }: WorkflowSpec): ContextLoadResult {
+    return details ? { ...result, gateDetails: details } : result;
+  }
+
+  /** Reads the two commands from project config alone: environment overrides do not affect them. */
+  private async addProjectCommands(spec: WorkflowSpec, selected: SelectedState, projectRoot: string): Promise<void> {
+    const requirements = spec.gated && spec.approvals.design.approved
+      ? selected.documents.find(({ name }) => name === 'requirements.md')
+      : undefined;
+    if (!spec.implementation && !requirements) return;
+    const { verifyCommand, regressionCommand } = resolveEvidenceSettings({}, await readProjectConfig(projectRoot, this.fileSystem));
+    if (spec.implementation) spec.verifyCommand = verifyCommand;
+    if (requirements) spec.gateDetails = gateDetails(requirements.content, regressionCommand);
+  }
+
+  /** `context/gates.md` is derived: a load writes it again when it is missing or old, and no decision reads it. */
+  private async persistGateDetails(details: GateDetails | undefined, featureRoot: string, resolver: SpecPathResolver): Promise<void> {
+    if (!details) return;
+    const file = path.join(featureRoot, 'context', GATES_FILE);
+    const content = `# Gate details\n\n${this.gateLines(details)}\n`;
+    if (await this.readCanonicalCache(true, file, featureRoot, resolver, content) === undefined) {
+      await this.persistCanonical(true, file, content, featureRoot, resolver);
+    }
+  }
+
+  private gateLines({ criteria, regressionCommand }: GateDetails): string {
+    return `- Acceptance criteria: ${criteria}\n- Regression command: ${regressionCommand}`;
   }
 
   private resolveLoadOptions(request: ContextLoadRequest): { mode: ContextLoadMode; budget: number } {
@@ -325,6 +368,8 @@ export class ContextCompactionService {
         || options.review_test_cases === true
         || options.reviewTestCases === true,
       reviewCompleted: test.reviewed === true,
+      gated: record.review_gates !== undefined,
+      gatesOpen: record.review_gates !== undefined && this.optionalRecord(record.review_gates).completed === undefined,
       implementation: Object.keys(implementationTasks).length > 0
         ? {
             revision: typeof implementationRecord.revision === 'number' ? implementationRecord.revision : 0,
@@ -516,8 +561,11 @@ export class ContextCompactionService {
     fingerprint: string,
     canonical: boolean,
   ): { content: string; omittedSources: string[] } {
-    const envelope = this.buildEnvelope(spec, selected, sourceFingerprint, fingerprint, canonical);
     const maximumCharacters = budget * 4;
+    // Gate lines never decide whether the fixed part fits: the longest form that fits is used, or none.
+    const [envelope] = [...this.gateLineForms(spec.gateDetails), '']
+      .map((gateLines) => this.buildEnvelope(spec, selected, sourceFingerprint, fingerprint, canonical, gateLines))
+      .filter((candidate, index, forms) => index === forms.length - 1 || candidate.length <= maximumCharacters) as [string];
     if (envelope.length > maximumCharacters) {
       throw new ContextBudgetTooSmallError(budget, Math.ceil(envelope.length / 4));
     }
@@ -534,12 +582,17 @@ export class ContextCompactionService {
     );
   }
 
+  private gateLineForms(details: GateDetails | undefined): string[] {
+    return details ? [`\n${this.gateLines(details)}`, `\n- Gate details: context/${GATES_FILE}`] : [];
+  }
+
   private buildEnvelope(
     spec: WorkflowSpec,
     selected: SelectedState,
     sourceFingerprint: string,
     fingerprint: string,
     canonical: boolean,
+    gateLines: string,
   ): string {
     const metadata = canonical
       ? `<!-- sdd-context schema=${HANDOFF_SCHEMA} phase=${selected.phase} source=${sourceFingerprint} payload=${fingerprint} -->\n`
@@ -553,7 +606,7 @@ export class ContextCompactionService {
     const implementationProgress = spec.implementation
       ? `\n\n## Implementation Progress\n${this.implementationProgress(spec)}`
       : '';
-    return `${metadata}# SDD Context: ${spec.featureName}\n\n## Workflow State\n- Effective phase: ${selected.phase}\n- Phase status: ${selected.status}\n- Requirements: ${this.approvalLabel(spec.approvals.requirements)}\n- Design: ${this.approvalLabel(spec.approvals.design)}\n- Tasks: ${this.approvalLabel(spec.approvals.tasks)}\n- Test-case review: ${review}${implementationProgress}\n\n## Next Action\n${this.nextAction(spec, selected)}\n\n## Source References\n${sourceReferences}\n\n## Payload Estimate\n- Payload estimated tokens: 00000`;
+    return `${metadata}# SDD Context: ${spec.featureName}\n\n## Workflow State\n- Effective phase: ${selected.phase}\n- Phase status: ${selected.status}\n- Requirements: ${this.approvalLabel(spec.approvals.requirements)}\n- Design: ${this.approvalLabel(spec.approvals.design)}\n- Tasks: ${this.approvalLabel(spec.approvals.tasks)}\n- Test-case review: ${review}${gateLines}${implementationProgress}\n\n## Next Action\n${this.nextAction(spec, selected)}\n\n## Source References\n${sourceReferences}\n\n## Payload Estimate\n- Payload estimated tokens: 00000`;
   }
 
   private nextAction(spec: WorkflowSpec, selected: SelectedState): string {
@@ -579,11 +632,15 @@ export class ContextCompactionService {
       if (ready.length === 1) return `Start task ${ready[0][0]}.`;
       if (ready.length > 1) return `Select a ready task: ${this.taskCandidateSummary(ready, false)}.`;
       return tasks.every(([, task]) => task.status === 'completed')
-        ? 'Implementation is complete.'
+        ? this.completedAction(spec)
         : 'No dependency-ready task is available; inspect persisted task blockers.';
     }
     if (spec.reviewRequired && !spec.reviewCompleted) return 'Review test cases before approving tasks.';
     return 'Start governed implementation.';
+  }
+
+  private completedAction({ gatesOpen }: WorkflowSpec): string {
+    return gatesOpen ? 'Every task is complete. Settle the gate that sdd-status names.' : 'Implementation is complete.';
   }
 
   private taskCandidateSummary(
@@ -610,11 +667,6 @@ export class ContextCompactionService {
       .join('\n');
     const verify = spec.verifyCommand ? `\n- Verify command: ${spec.verifyCommand.join(' ')}` : '';
     return `- Revision: ${spec.implementation.revision}\n- Completed: ${completed}/${tasks.length}\n- Active: ${active.length}\n- Blocked: ${blocked.length}${verify}${details ? `\n${details}` : ''}`;
-  }
-
-  /** Read from project config alone: the command is not affected by environment overrides. */
-  private async verifyCommand(projectRoot: string): Promise<readonly string[] | undefined> {
-    return resolveEvidenceSettings({}, await readProjectConfig(projectRoot, this.fileSystem)).verifyCommand;
   }
 
   /** A completed task is `verified` only when every recorded entry was observed by the engine. */

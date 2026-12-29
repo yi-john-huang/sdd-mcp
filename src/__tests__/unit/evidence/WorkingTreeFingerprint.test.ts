@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import type { GitPort, GitResult } from '../../../domain/ports';
 import type { TreeBinding } from '../../../domain/types';
 import { NodeGitAdapter } from '../../../infrastructure/adapters/NodeGitAdapter';
+import { parseTreeBinding, serializeTreeBinding } from '../../../application/services/TreeBindingCodec';
 import { changedPaths, observeTree } from '../../../application/services/WorkingTreeFingerprint';
 
 type Bound = Extract<TreeBinding, { status: 'bound' }>;
@@ -204,5 +205,75 @@ describe('changedPaths', () => {
     const from = await bound();
     write('src/a.ts', 'export const a = 6;\n');
     expect(await changedPaths(adapter, repo, { ...from, head: 'f'.repeat(40) })).toEqual({ status: 'unavailable' });
+  });
+});
+
+describe('observeTree with the strict option', () => {
+  const STRICT = { strict: true };
+  const strict = (port: GitPort = adapter, root = repo) => observeTree(port, root, undefined, STRICT);
+  const storable = (tree: TreeBinding) => () => parseTreeBinding(serializeTreeBinding(tree), 'test');
+  /** A git port on the real repository in which some commands give another result. */
+  const portWith = (answers: Record<string, GitResult | undefined>): GitPort => ({
+    run: (args, cwd, input) => {
+      const key = args[0] === 'rev-parse' && args.includes('HEAD') ? 'head' : args.includes('--porcelain=v2') ? 'branch' : 'other';
+      const answer = answers[key];
+      return answer ? Promise.resolve(answer) : adapter.run(args, cwd, input);
+    },
+  });
+  const answer = (stdout: string): GitResult => ({ ok: true, stdout: Buffer.from(stdout) }) as GitResult;
+
+  it('should give the same tree as the present lookup when git answers', async () => {
+    write('src/a.ts', 'export const a = 2;\n');
+    expect(await strict()).toEqual(await observeTree(adapter, repo));
+  });
+
+  it('should be unavailable when only the HEAD lookup fails, and keep the present result without the option', async () => {
+    const failing = portWith({ head: { ok: false } });
+    expect(await strict(failing)).toEqual({ status: 'unavailable', reason: 'git-failed' });
+    expect(await observeTree(failing, repo)).toMatchObject({ status: 'bound', head: null });
+  });
+
+  it.each<[string, GitResult]>([
+    ['a failed status command', { ok: false }],
+    ['a branch with a commit', answer('# branch.oid 0123456789012345678901234567890123456789\n# branch.head main\n')],
+    ['an empty answer', answer('')],
+    ['a file with the text of the mark', answer('? # branch.oid (initial)\n')],
+  ])('should be unavailable when the lookup fails and the branch check gives %s', async (_name, branch) => {
+    expect(await strict(portWith({ head: { ok: false }, branch }))).toEqual({ status: 'unavailable', reason: 'git-failed' });
+  });
+
+  it('should bind a real branch with no commit', async () => {
+    const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-unborn-'));
+    try {
+      execFileSync('git', ['init', '-q'], { cwd: fresh });
+      fs.writeFileSync(path.join(fresh, 'a.txt'), 'a');
+      expect(await strict(adapter, fresh)).toMatchObject({ status: 'bound', head: null, dirty: [{ path: 'a.txt' }] });
+    } finally {
+      fs.rmSync(fresh, { recursive: true, force: true });
+    }
+  });
+
+  it.each<[string, () => void]>([
+    ['201 uncommitted files', () => { for (let index = 0; index < 201; index += 1) write(`many/f${index}.txt`, String(index)); }],
+    ['a path of 501 characters', () => write(`${'d'.repeat(250)}/${'f'.repeat(250)}`, 'x')],
+    ['a backslash in a path', () => write('src/back\\slash.ts', 'x')],
+  ])('should keep the head and the identity and mark the list for %s', async (_name, arrange) => {
+    arrange();
+    const present = await bound();
+    const tree = await strict();
+    expect(tree).toEqual({ ...present, dirty: [], dirtyTruncated: true });
+    expect(storable(tree)).not.toThrow();
+  });
+
+  it('should keep a list with a path of 500 characters', async () => {
+    write(`${'d'.repeat(250)}/${'f'.repeat(249)}`, 'x');
+    expect(await strict()).toMatchObject({ dirtyTruncated: false, dirty: [{ path: expect.stringMatching(/^d{250}\/f{249}$/) }] });
+  });
+
+  it('should be unavailable when the path of the project folder does not fit', async () => {
+    write('packages/back\\slash/a.ts', 'x');
+    const root = path.join(repo, 'packages/back\\slash');
+    expect(await strict(adapter, root)).toEqual({ status: 'unavailable', reason: 'git-failed' });
+    expect(await observeTree(adapter, root)).toMatchObject({ status: 'bound' });
   });
 });

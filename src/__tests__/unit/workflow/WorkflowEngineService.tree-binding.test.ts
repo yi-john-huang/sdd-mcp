@@ -5,7 +5,8 @@ import path from 'node:path';
 import type { WorkflowEngineService } from '../../../application/services/WorkflowEngineService';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 import { NodeGitAdapter } from '../../../infrastructure/adapters/NodeGitAdapter';
-import { ScriptedProcessPort, createEngine, exited, prepareImplementation, specPathOf, type EngineOptions } from './evidence-harness';
+import type { GitPort } from '../../../domain/ports';
+import { ScriptedProcessPort, createEngine, design, exited, prepareImplementation, requirements, specPathOf, tasks, type EngineOptions } from './evidence-harness';
 
 const FEATURE = 'payments';
 const SELF_REPORTED = { SDD_EVIDENCE_MODE: 'self-reported' };
@@ -202,5 +203,125 @@ describe('WorkflowEngineService binds task actions to the working tree', () => {
     const status = await workflow.getFeatureStatus({ projectRoot, featureName: FEATURE });
     expect(status.implementation?.tasks?.['1.1']).toMatchObject({ binding: 'bound' });
     expect(status.implementation?.tasks?.['1.2']).toMatchObject({ binding: 'unbound' });
+  });
+});
+
+describe('the starting point and the task trees of a gated feature', () => {
+  const RUN = { argv: ['npm', 'test'] };
+  const TASKS = `${tasks}\n## Acceptance regression map\n### Not applicable\n- FR-1.1: not-applicable — a unit test measures it.`;
+  const HUMAN = [expect.stringContaining('human review')];
+  const fileSystem = new NodeFileSystemAdapter();
+  const adapter = new NodeGitAdapter();
+  let projectRoot: string;
+
+  const gitIn = (...args: string[]) =>
+    execFileSync('git', args, { cwd: projectRoot, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' } });
+  const write = async (file: string, content: string) => {
+    await mkdir(path.dirname(path.join(projectRoot, file)), { recursive: true });
+    await writeFile(path.join(projectRoot, file), content);
+  };
+  const engine = (git: GitPort | undefined = adapter): WorkflowEngineService =>
+    createEngine(fileSystem, { ...(git ? { git } : {}), port: new ScriptedProcessPort([exited('FAIL\nExpected: 1\nReceived: 2\n', 1), exited('PASS\n', 0), exited('PASS\n', 0)]) });
+  const spec = async () => JSON.parse(await readFile(specPathOf(projectRoot, FEATURE), 'utf8'));
+  const begin = (workflow: WorkflowEngineService) => workflow.beginImplementation({ projectRoot, featureName: FEATURE });
+
+  /** A gated feature with approved tasks and no implementation. */
+  async function approveAll(): Promise<void> {
+    const workflow = createEngine(fileSystem);
+    await workflow.initializeFeature({ projectRoot, featureName: FEATURE, description: 'x', language: 'en' });
+    for (const [phase, content] of [['requirements', requirements], ['design', design], ['tasks', TASKS]] as const) {
+      const { artifact } = await workflow.submitPhaseArtifact({
+        projectRoot, featureName: FEATURE, phase, content, expectedRevision: 0, expectedArtifactSha256: null, ...(phase === 'tasks' ? { reviewTestCases: false } : {}),
+      });
+      await workflow.approve({ projectRoot, featureName: FEATURE, phase, expectedRevision: 1, expectedArtifactSha256: artifact.sha256 });
+    }
+  }
+  /** Start, RED, GREEN, and completion of task 1.1. */
+  async function runTask(workflow: WorkflowEngineService): Promise<void> {
+    const act = (action: 'start' | 'record-red' | 'record-green' | 'complete', expectedRevision: number, extra: object = {}) =>
+      workflow.recordTaskProgress({ projectRoot, featureName: FEATURE, taskNumber: '1.1', action, expectedRevision, ...extra });
+    await act('start', 0);
+    await write('src/order.test.ts', 'test\n');
+    await act('record-red', 1, { run: RUN });
+    await write('src/order.ts', 'export const order = 2;\n');
+    await act('record-green', 2, { run: RUN });
+    expect(await act('complete', 3, { run: RUN, affectedArtifacts: ['src/order.ts'] })).toMatchObject({ taskState: 'completed' });
+  }
+
+  beforeEach(async () => {
+    projectRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'sdd-gated-tree-')));
+    gitIn('init', '-q');
+    gitIn('config', 'user.email', 't@example.com');
+    gitIn('config', 'user.name', 'T');
+    gitIn('config', 'commit.gpgsign', 'false');
+    await write('src/order.ts', 'export const order = 1;\n');
+    gitIn('add', '-A');
+    gitIn('commit', '-q', '-m', 'base');
+  });
+  afterEach(() => rm(projectRoot, { recursive: true, force: true }));
+
+  it('should store the bound tree once, with no warning, and not fail a running gate call', async () => {
+    await approveAll();
+    await write('src/new.ts', 'x');
+    const result = await begin(engine());
+    expect(result).not.toHaveProperty('warnings');
+    const { review_gates: gates } = await spec();
+    expect(gates).toMatchObject({ revision: 1, last_action: 0, feature_start: { status: 'bound', head: gitIn('rev-parse', 'HEAD').trim(), prefix: '', dirty: [{ path: 'src/new.ts' }], dirty_truncated: false } });
+    await write('src/later.ts', 'x');
+    expect(await begin(engine())).not.toHaveProperty('warnings');
+    expect((await spec()).review_gates).toEqual(gates);
+  });
+
+  it.each<[string, string[]]>([
+    ['201 uncommitted files', Array.from({ length: 201 }, (_, index) => `many/f${index}.txt`)],
+    ['a path of 501 characters', [`${'d'.repeat(250)}/${'f'.repeat(250)}`]],
+    ['a backslash in a path', ['src/back\\slash.txt']],
+  ])('should start, and complete a task, with %s', async (_name, files) => {
+    await approveAll();
+    for (const file of files) await write(file, 'x');
+    const workflow = engine();
+    expect(await begin(workflow)).toMatchObject({ ready: true, warnings: HUMAN });
+    const marked = { status: 'bound', head: gitIn('rev-parse', 'HEAD').trim(), dirty: [], dirty_truncated: true };
+    expect((await spec()).review_gates.feature_start).toMatchObject(marked);
+
+    await runTask(workflow);
+    const { start_tree, evidence } = (await spec()).implementation.tasks['1.1'];
+    expect(start_tree).toMatchObject(marked);
+    expect(evidence.verification.working_tree).toMatchObject(marked);
+    expect(await begin(workflow)).toMatchObject({ warnings: HUMAN });
+    const status = await workflow.getFeatureStatus({ projectRoot, featureName: FEATURE });
+    expect(status).not.toHaveProperty('verificationBinding');
+    expect(status.implementation?.tasks?.['1.1']).toMatchObject({ binding: 'bound' });
+  });
+
+  it('should keep the 7.1.0 result for a feature that is not gated', async () => {
+    await prepareImplementation(createEngine(fileSystem), projectRoot, FEATURE);
+    await write('src/back\\slash.txt', 'x');
+    const workflow = engine();
+    await expect(workflow.recordTaskProgress({ projectRoot, featureName: FEATURE, taskNumber: '1.1', action: 'start', expectedRevision: 0 })).rejects.toMatchObject({ code: 'StateInvariantViolation' });
+    expect(await begin(workflow)).not.toHaveProperty('warnings');
+    expect(await spec()).not.toHaveProperty('review_gates');
+  });
+
+  it.each<[string, () => GitPort | undefined, string]>([
+    ['no git port', () => undefined, 'git-unavailable'],
+    ['a failed HEAD lookup', () => ({ run: (args, cwd, input) => (args.includes('HEAD') ? Promise.resolve({ ok: false }) : adapter.run(args, cwd, input)) }), 'git-failed'],
+  ])('should start with a warning and complete a task with %s', async (_name, port, reason) => {
+    await approveAll();
+    const workflow = createEngine(fileSystem, { ...(port() ? { git: port() as GitPort } : {}), port: new ScriptedProcessPort([exited('FAIL\nExpected: 1\nReceived: 2\n', 1), exited('PASS\n', 0), exited('PASS\n', 0)]) });
+    expect(await begin(workflow)).toMatchObject({ warnings: [expect.stringContaining(reason)] });
+    expect((await spec()).review_gates.feature_start).toEqual({ status: 'unavailable', reason });
+    await runTask(workflow);
+    expect((await spec()).implementation.tasks['1.1'].start_tree).toEqual({ status: 'unavailable', reason });
+  });
+
+  it('should start and complete a task in a project folder with a backslash in its path', async () => {
+    projectRoot = path.join(projectRoot, 'packages', 'back\\slash');
+    await mkdir(projectRoot, { recursive: true });
+    await approveAll();
+    const workflow = engine();
+    expect(await begin(workflow)).toMatchObject({ warnings: [expect.stringContaining('git-failed')] });
+    await runTask(workflow);
+    projectRoot = path.resolve(projectRoot, '../..');
   });
 });

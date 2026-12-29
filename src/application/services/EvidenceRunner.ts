@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { ProcessPort, ProcessRunResult } from '../../domain/ports.js';
 import type { EvidenceSettings } from './EvidenceSettings.js';
-import { redactSecrets } from './JevRedaction.js';
+import { redactSecrets, type RedactionResult } from './JevRedaction.js';
 import { inlineEvalFlag, programName, runnerRelativePath } from './EvidenceCommandPolicy.js';
 import { classifyRedEvidence, type RedClassificationResult } from './RedEvidenceClassifier.js';
 import { GovernanceError } from './WorkflowErrors.js';
@@ -29,6 +29,8 @@ export interface EvidenceRunRequest {
   readonly projectRoot: string;
   readonly settings: EvidenceSettings;
   readonly serverEnv: Env;
+  /** Hides secrets in the complete captured output, before the excerpt is cut; `redactSecrets` when absent. */
+  readonly redact?: (text: string) => RedactionResult;
 }
 
 export interface ObservedEvidence {
@@ -89,8 +91,8 @@ function tailUtf8(text: string, maxBytes: number): string {
  * Secrets are redacted over the whole capture first, so one straddling the excerpt boundary is never shown in part.
  * A capped capture starts with a marker, so a reader knows the tail is not the end of the real output.
  */
-function excerptOf(result: ProcessRunResult): { text: string; redactions: number } {
-  const redacted = redactSecrets(result.output.toString('utf8'));
+function excerptOf(result: ProcessRunResult, redact: (text: string) => RedactionResult): { text: string; redactions: number } {
+  const redacted = redact(result.output.toString('utf8'));
   const marker = result.kind !== 'spawn-failed' && result.truncated
     ? `[output truncated: ${result.output.length} of ${result.totalOutputBytes} bytes captured]\n`
     : '';
@@ -132,7 +134,7 @@ export class EvidenceRunner {
       timeoutMs: request.settings.timeoutMs,
       maxOutputBytes: MAX_OUTPUT_BYTES,
     });
-    return toOutcome(request.argv, result);
+    return toOutcome(request.argv, result, request.redact ?? redactSecrets);
   }
 
   /** A runner-directory program must resolve, links followed, to a file inside the project root. */
@@ -153,8 +155,11 @@ export class EvidenceRunner {
 }
 
 function toOutcome(
-argv: readonly string[], result: ProcessRunResult): EvidenceRunOutcome {
-  const { text, redactions } = excerptOf(result);
+  argv: readonly string[],
+  result: ProcessRunResult,
+  redact: (text: string) => RedactionResult,
+): EvidenceRunOutcome {
+  const { text, redactions } = excerptOf(result, redact);
   switch (result.kind) {
     case 'exited': {
       const command = argv.join(' ');

@@ -93,11 +93,75 @@ By default only the human answers the approval question. A project can let a nam
 - Limit: the runtime checks the binding, not who wrote the file. Keep the reviewer in a separate process from the authoring agent.
 - **T3 Code / Orca multi-agent consensus (`approvalConsensus`):** When configured in `~/.config/sdd-mcp/model-roles.yaml` with `approvalConsensus.enabled: true` and toggled on, phase Skills can dispatch 1–4 independent reviewers in parallel. The parent persists every reviewer's strict 6-key JSON sidecar verbatim and calls `sdd-approve` with the first configured reviewer only when the parent and every reviewer unanimously approve AND `.spec/sdd-config.json` explicitly sets `approval.mode: "delegated-reviewer"` and explicitly lists every reviewer name in `approval.reviewers`. Otherwise consensus is advisory only and asks the human. Configure routes and the consensus toggle via `/sdd-model-setup` or validate with `setup-global --check-model-roles`. See [Model Routing](MODEL-ROUTING.md#toggleable-multi-agent-spec-consensus-approvalconsensus).
 
+## Review rounds and gates
+
+A new feature is **gated**. The runtime marks it with `review_gates` in `spec.json`, and the rules of this section apply. A feature that an earlier version started has no marker and keeps the rules of version 7.1.0.
+
+```mermaid
+flowchart LR
+    P["Submit a phase"] --> R["Review rounds<br/>(at most 5)"]
+    R -->|consensus| H{{"Human approval"}}
+    R -->|no consensus| D{{"The human decides"}}
+    H --> T["Tasks with TDD"]
+    D --> T
+    T --> G["Regression gate"]
+    G --> C["Code review gate"]
+    C --> F["Feature complete"]
+```
+
+### Review rounds
+
+- Each review runs in review rounds: requirements, design, tasks, and at the end the complete code change. A reviewer has another model than the author. The author session never reviews its own work.
+- All reviewers of a round start in parallel and read-only. A reviewer approves the exact revision or content, or it reports findings. The author fixes or disputes each blocking finding with a reason, and then the next round starts.
+- **Consensus** needs an approval of every active reviewer for the current content and zero open findings. A suggestion never blocks.
+- A cycle has at most 5 rounds, and no setting changes this limit. After round 5 without a consensus, the human makes the final decision.
+- When a reviewer is not available, the workflow waits. The human keeps, replaces, or drops the reviewer, or decides.
+- With no independent reviewer, or with the loop off, the human reviews and answers the approval question as before.
+- After a consensus, a delegated approval also needs an explicit `approval.reviewers` list with every active reviewer. Otherwise it fails with `ReviewConsensusMissing`.
+
+The records are in `.spec/specs/<feature>/review/rounds/`. `spec.json` holds a short index with the hash of each file.
+
+### Acceptance regression map
+
+The tasks artifact of a gated feature maps every acceptance criterion to an e2e case, or to a reason why no test applies. The identifier `FR-1.2` is item 2 of the acceptance criteria of `FR-1`. A criterion that is not mapped blocks the tasks phase. The tasks Skill shows every e2e case and the count of criteria that are not applicable. See the [Tasks Reference](../skills/sdd-tasks/REFERENCE.md) for the format.
+
+The result of a tasks submission also has a CI report in `ciReport`. It says whether a CI configuration contains the regression command: `found` with the path, `not-found`, or `no-ci-config`. It is advice and never blocks. The workflow changes a CI file only in an approved task.
+
+### Regression command and regression gate
+
+| Setting in `.spec/sdd-config.json` | Meaning |
+|---|---|
+| `evidence.regressionCommand` | The argv that runs the e2e regression tests of the project. The tasks approval needs it when the map has an e2e case (`RegressionCommandMissing`). The tasks Skill proposes a command and writes it only after your clear yes. |
+| `evidence.regressionTimeoutMs` | Time limit in milliseconds. The default is 600000. The limits are 5000 and 600000. |
+| `evidence.regressionCommandChanges`, `evidence.regressionCommandChangeId` | The count and the ID of the last change of the command. The runtime writes them. Do not edit them. |
+
+After the last task, the server runs the command. The regression gate passes when the command exits with 0, every mapped test file exists, and the command changed no file. Otherwise the result is `RegressionGateFailed` with what the server saw. After 3 failed runs in sequence, `RegressionGateBlocked` stops the runs until a human answers. A later change of a file or of the command makes the pass out of date.
+
+### Code review gate
+
+The code review gate reviews the complete change since the implementation started. A `critical` or `important` finding blocks, and a `minor` finding never blocks. A fix of a behavioral finding needs a failing and a passing run of the same test, and the server runs both.
+
+After an escalation, the human decides each finding: `must-fix`, `accept-risk`, or `false-positive`. The human can first ask a third model one time for advice, when `codeReview.escalation` names one. With no git repository, the change has no identity (`ChangeIdentityUnavailable`), so the human reviews and confirms.
+
+The feature completes only when both gates are valid for the same content. `sdd-status` names the next gate. A call to finish with an open gate fails with `GateNotSatisfied`. A completed feature stays complete, also after a later edit.
+
+The compact context and `context/gates.md` show the complete list of criteria and the regression command.
+
+### Limits
+
+- The runtime checks the binding and the order of records. It does not check the identity of the party that produced a verdict, a model name, or a human answer.
+- The credential check finds known forms only. Pass a secret through `evidence.passEnv` and never in the command.
+- An edit and its undo between two looks at the project are not visible.
+- The runtime sees the content that `git add -A` would store. An ignored file, an uncommitted edit in a submodule, and a file with the git mark `assume-unchanged` or `skip-worktree` are not a part of it.
+- With a file or folder name that is not UTF-8 in the project, the change has no identity, so the human reviews and confirms.
+- For a downgrade to 7.1.0, remove `codeReview` from `model-roles.yaml` and run `setup-global` again. No migration command exists in either direction.
+- A 7.1.0 runtime rejects a gated feature between the last task and its completion. If it records the last task itself, the new runtime shows that the feature was completed without gates and names the open gate.
+
 ## Durable authority and continuation
 
 `.spec/specs/<feature>/spec.json` is the sole workflow authority. Phase Markdown is human-readable governed input. `context/handoff.md` is a bounded, rebuildable cache. Skills load approved context by default. A Skill loads a failed or unapproved draft only when asked, in full mode, for revision. That draft never leaks into later approved context.
 
-Durable status decides the next action across sessions. The next action can be to submit or revise a phase, request approval or review, or begin implementation. It can also be to continue or select a task, report an artifact-drift blocker, or complete. Approved artifact drift blocks the workflow. The runtime does not silently overwrite the reviewed bytes. Implementation completion comes only from persisted task states. It never comes from chat output or task checkboxes.
+Durable status decides the next action across sessions. The next action can be to submit or revise a phase, request approval or review, or begin implementation. It can also be to continue or select a task, report an artifact-drift blocker, or complete. Approved artifact drift blocks the workflow. The runtime does not silently overwrite the reviewed bytes. Implementation completion comes only from persisted task states and, for a gated feature, from its gates. It never comes from chat output or task checkboxes.
 
 ## Responsibility boundary
 
@@ -217,7 +281,7 @@ The server runs each task's test command itself and records what it observed. Th
 |---|---|
 | `SDD_EVIDENCE_MODE` | `verified` (default) or `self-reported`. In `self-reported` mode the 5.5.0 evidence object is accepted and saved with `source: "caller"`. |
 | `SDD_EVIDENCE_TIMEOUT_MS` | Timeout for one command in milliseconds. The default is 120000. The limits are 5000 and 600000. |
-| `.spec/sdd-config.json` | Optional project settings: `{"evidence":{"mode":"verified","timeoutMs":120000,"allowedCommands":["npm","npx"],"passEnv":["MY_TEST_TOKEN"],"verifyCommand":["npm","test"]}}`. |
+| `.spec/sdd-config.json` | Optional project settings: `{"evidence":{"mode":"verified","timeoutMs":120000,"allowedCommands":["npm","npx"],"passEnv":["MY_TEST_TOKEN"],"verifyCommand":["npm","test"],"regressionCommand":["npm","run","test:e2e"]}}`. |
 | `evidence.verifyCommand` | Optional argv that the server runs at COMPLETE in verified mode. COMPLETE may then omit `run`; a different `run` is rejected with `VerifyCommandMismatch`. The value must pass the allowlist and the inline-code rule, or it is ignored with one warning. There is no environment override. `sdd-status` and the handoff show it. |
 
 The environment variable wins over the project setting. An unrecognized value falls back to the default, and the tool result carries one warning. `sdd-status` reports the resolved `evidenceMode`.
@@ -385,9 +449,9 @@ The `sdd-commit` Skill reads a matching code-review sidecar. It shows one warnin
 
 ## Integrator/runtime reference: exact inventory
 
-This section is for protocol integrators and runtime maintainers. The sole packaged runtime defines 12 tools (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). End users invoke phase Skills instead:
+This section is for protocol integrators and runtime maintainers. The sole packaged runtime defines 14 tools (13 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). End users invoke phase Skills instead:
 
-`sdd-init`, `sdd-requirements`, `sdd-design`, `sdd-tasks`, `sdd-implement`, `sdd-status`, `sdd-approve`, `sdd-review-test-cases`, `sdd-context-load`, `sdd-steering`, `sdd-spec-impl`, and `sdd-jev-check`.
+`sdd-init`, `sdd-requirements`, `sdd-design`, `sdd-tasks`, `sdd-implement`, `sdd-status`, `sdd-approve`, `sdd-review-test-cases`, `sdd-context-load`, `sdd-steering`, `sdd-spec-impl`, `sdd-review-round`, `sdd-gate`, and `sdd-jev-check`.
 
 The offline `context-report` command is not an MCP tool.
 

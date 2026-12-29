@@ -345,3 +345,153 @@ describe('ContextCompactionService v4', () => {
 
 
 });
+
+describe('ContextCompactionService gate details', () => {
+  const COMMAND = ['npm', 'run', 'test:e2e'];
+  const CONFIG_LIMIT = 16_384;
+  const DEFAULT_CHARACTERS = 2_048 * 4;
+  const service = new ContextCompactionService(new NodeTestFileSystem(), logger);
+  const approved = { generated: true, approved: true };
+  const pending = { generated: false, approved: false };
+  let projectRoot: string;
+
+  const featureFolder = (name: string) => path.join(projectRoot, '.spec', 'specs', name);
+  const gatesFile = (name: string) => path.join(featureFolder(name), 'context', 'gates.md');
+  const sections = (count: number, items: number) => Array.from({ length: count }, (_, index) => [
+    `### FR-${index + 1}: Part ${index + 1}`, '**Acceptance Criteria:**', ...Array.from({ length: items }, (_item, item) => `${item + 1}. Rule`),
+  ].join('\n')).join('\n');
+  const ranges = (count: number, items: number) => Array.from({ length: count }, (_, index) => `FR-${index + 1}.1-${items}`).join(', ');
+
+  /** One feature with an approved design; `gated` is the only difference between two features of a test. */
+  async function feature(name: string, gated: boolean, extra: Record<string, unknown> = {}, requirements = sections(2, 3)): Promise<void> {
+    await mkdir(featureFolder(name), { recursive: true });
+    await Promise.all(Object.entries({ requirements, design: '# Design\n- Use one service.\n', tasks: '# Tasks\n- Write tests.\n' })
+      .map(([phase, content]) => writeFile(path.join(featureFolder(name), `${phase}.md`), content)));
+    await writeFile(path.join(featureFolder(name), 'spec.json'), JSON.stringify({
+      feature_name: name, approvals: { requirements: approved, design: approved, tasks: pending }, ...(gated ? { review_gates: { version: 1, revision: 0, last_action: 0, cycles: {} } } : {}), ...extra,
+    }));
+  }
+  const configure = (evidence: Record<string, unknown>) => writeFile(path.join(projectRoot, '.spec', 'sdd-config.json'), JSON.stringify({ evidence }));
+  const load = (name: string, options: Record<string, unknown> = {}) => service.loadContext({ projectRoot, featureName: name, ...options });
+  /** An argv that makes the config file exactly as large as the runtime accepts. */
+  function largestCommand(key: string, others: Record<string, unknown> = {}): string[] {
+    const argv = ['npm', ...'abcd'.split('').map((letter) => letter.repeat(3_900))];
+    const size = Buffer.byteLength(JSON.stringify({ evidence: { ...others, [key]: argv } }));
+    argv.push('e'.repeat(CONFIG_LIMIT - size - 3));
+    expect(Buffer.byteLength(JSON.stringify({ evidence: { ...others, [key]: argv } }))).toBe(CONFIG_LIMIT);
+    return argv;
+  }
+  const blockedTasks = {
+    approvals: { requirements: approved, design: approved, tasks: approved },
+    implementation: { revision: 1, tasks: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`${index + 10}.`.padEnd(50, '1'), { status: 'blocked', blocker: 'b'.repeat(200), dependencies: [] }])) },
+  };
+
+  beforeEach(async () => {
+    projectRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-gate-context-'));
+    await mkdir(path.join(projectRoot, '.spec'), { recursive: true });
+  });
+  afterEach(() => rm(projectRoot, { recursive: true, force: true }));
+
+  it('gives both complete texts when only requirements and design are approved', async () => {
+    await configure({ regressionCommand: COMMAND });
+    await feature('gated', true, {}, sections(120, 10));
+    const result = await load('gated');
+    expect(result.gateDetails).toEqual({ criteria: ranges(120, 10), regressionCommand: JSON.stringify(COMMAND) });
+    expect(result.content).toContain(`\n- Acceptance criteria: ${ranges(120, 10)}\n- Regression command: ${JSON.stringify(COMMAND)}\n`);
+    const file = await readFile(gatesFile('gated'), 'utf8');
+    expect(file).toContain(ranges(120, 10));
+    expect(file).toContain(JSON.stringify(COMMAND));
+  });
+
+  it('says that no command is configured, and gives no details before the design is approved', async () => {
+    await feature('gated', true);
+    expect((await load('gated')).gateDetails).toEqual({ criteria: 'FR-1.1-3, FR-2.1-3', regressionCommand: 'not configured' });
+    await feature('early', true, { approvals: { requirements: approved, design: pending, tasks: pending } });
+    expect(await load('early')).not.toHaveProperty('gateDetails');
+    await expect(stat(gatesFile('early'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('gives a feature that is not gated no field, no line, and no file', async () => {
+    await configure({ regressionCommand: COMMAND });
+    await feature('older', false);
+    const result = await load('older');
+    expect(result).not.toHaveProperty('gateDetails');
+    expect(result.content).not.toMatch(/Gate details|Acceptance criteria:|Regression command/);
+    expect(await readdir(path.join(featureFolder('older'), 'context'))).toEqual(['handoff.md']);
+  });
+
+  it('writes the derived file again when it is missing or old, also for a cached handoff', async () => {
+    await configure({ regressionCommand: COMMAND });
+    await feature('gated', true);
+    await load('gated');
+    const expected = await readFile(gatesFile('gated'), 'utf8');
+    for (const damage of [() => unlink(gatesFile('gated')), () => writeFile(gatesFile('gated'), 'old')]) {
+      await damage();
+      expect(await load('gated')).toMatchObject({ cacheStatus: 'hit', gateDetails: { criteria: 'FR-1.1-3, FR-2.1-3' } });
+      expect(await readFile(gatesFile('gated'), 'utf8')).toBe(expected);
+    }
+    await configure({ regressionCommand: ['npm', 'test'] });
+    expect(await load('gated')).toMatchObject({ cacheStatus: 'regenerated', gateDetails: { regressionCommand: '["npm","test"]' } });
+    expect(await readFile(gatesFile('gated'), 'utf8')).toContain('["npm","test"]');
+  });
+
+  it('rejects a context directory that leads outside the feature', async () => {
+    await feature('gated', true);
+    const outside = path.join(projectRoot, 'outside');
+    await mkdir(outside);
+    await symlink(outside, path.join(featureFolder('gated'), 'context'));
+    await expect(load('gated', { mode: 'standard' })).rejects.toBeInstanceOf(SpecPathEscapeError);
+    expect(await readdir(outside)).toEqual([]);
+  });
+
+  it('uses the two lines, then the pointer line, then no line, and never needs more budget than before', async () => {
+    await configure({ regressionCommand: [...COMMAND, 'x'.repeat(400)] });
+    await feature('gated', true);
+    await feature('older', false);
+    const smallest = async (name: string) => load(name, { maxEstimatedTokens: 1 }).then(() => 0, (error: ContextBudgetTooSmallError) => error.minimumRequired);
+    const minimum = await smallest('gated');
+    expect(minimum).toBe(await smallest('older') + Math.ceil(('gated'.length - 'older'.length) / 4));
+
+    const lines = async (maxEstimatedTokens: number) => {
+      const { content, gateDetails } = await load('gated', { maxEstimatedTokens });
+      expect(content!.length).toBeLessThanOrEqual(maxEstimatedTokens * 4);
+      expect(gateDetails?.regressionCommand).toContain('x'.repeat(400));
+      return [content!.includes('- Acceptance criteria: FR-1.1-3, FR-2.1-3\n- Regression command: ['), content!.includes('\n- Gate details: context/gates.md\n')];
+    };
+    expect(await lines(minimum)).toEqual([false, false]);
+    expect(await lines(minimum + 10)).toEqual([false, true]);
+    expect(await lines(minimum + 130)).toEqual([true, false]);
+  });
+
+  it('keeps both texts complete with 20 blocked tasks and a command above the budget', async () => {
+    const command = ['npm', 'a'.repeat(4_096), 'b'.repeat(4_096)];
+    await configure({ regressionCommand: command });
+    await feature('gated', true, blockedTasks, sections(12, 10));
+    const { content, gateDetails } = await load('gated');
+    expect(gateDetails).toEqual({ criteria: ranges(12, 10), regressionCommand: JSON.stringify(command) });
+    const file = await readFile(gatesFile('gated'), 'utf8');
+    expect(file).toContain(JSON.stringify(command));
+    expect(file).toContain(ranges(12, 10));
+    expect(content).toContain('- Gate details: context/gates.md');
+    expect(content!.length).toBeLessThanOrEqual(DEFAULT_CHARACTERS);
+  });
+
+  it.each<[string, () => Record<string, unknown>, boolean]>([
+    ['the largest regression command', () => ({ regressionCommand: largestCommand('regressionCommand') }), true],
+    ['the largest verify command', () => ({ verifyCommand: largestCommand('verifyCommand') }), false],
+    ['a verify command and the largest regression command', () => {
+      const verifyCommand = ['npm', 'v'.repeat(500)];
+      const argv = largestCommand('regressionCommand').slice(0, 4);
+      return { verifyCommand, regressionCommand: argv };
+    }, true],
+  ])('loads with %s exactly when version 7.1.0 loads', async (_name, evidence, loads) => {
+    const value = evidence();
+    await configure(value);
+    await feature('gated', true, blockedTasks);
+    await feature('older', false, blockedTasks);
+    const outcome = (name: string) => load(name).then(() => 'loaded', (error: Error) => error.message);
+    expect(await outcome('older')).toEqual(loads ? 'loaded' : expect.stringContaining('below the mandatory minimum'));
+    expect(await outcome('gated')).toBe(await outcome('older'));
+    if (loads) expect((await load('gated')).gateDetails?.regressionCommand).toBe(JSON.stringify(value.regressionCommand));
+  });
+});

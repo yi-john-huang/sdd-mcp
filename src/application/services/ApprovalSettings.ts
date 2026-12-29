@@ -10,6 +10,8 @@ export type ApprovalMode = 'human' | 'delegated-reviewer';
 
 export interface ApprovalSettings {
   readonly mode: ApprovalMode;
+  /** True only when the file sets a valid `approval.reviewers`; the default list does not count. */
+  readonly reviewersExplicit: boolean;
   /** Reviewer names allowed to approve in delegated mode. */
   readonly reviewers: ReadonlySet<string>;
   /** Invalid configuration values, one line each. */
@@ -38,6 +40,7 @@ export function resolveApprovalSettings(config: ProjectConfig | undefined): Appr
     else warnings.push(`approval.mode ${JSON.stringify(section.mode)} is not recognized; using "human"`);
   }
   let reviewers = new Set(DEFAULT_DELEGATED_REVIEWERS);
+  let reviewersExplicit = false;
   if (section.reviewers !== undefined) {
     const list = Array.isArray(section.reviewers) ? section.reviewers : [];
     const valid = list.filter((name): name is string => typeof name === 'string' && REVIEWER_NAME.test(name));
@@ -45,9 +48,10 @@ export function resolveApprovalSettings(config: ProjectConfig | undefined): Appr
       warnings.push('approval.reviewers must be a nonempty list of lowercase reviewer names; using ["agy"]');
     } else {
       reviewers = new Set(valid);
+      reviewersExplicit = true;
     }
   }
-  return { mode, reviewers, warnings };
+  return { mode, reviewers, reviewersExplicit, warnings };
 }
 
 /** The only sidecar path a delegated approval may cite, relative to the feature directory. */
