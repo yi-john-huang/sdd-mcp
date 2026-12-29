@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Two processes on one feature:** A workflow call could fail with `ENOENT` when another process released the workflow lock during the path check. The check now treats a file that disappears as an absent file, so the call waits for the lock and gives the correct result, for example `RevisionConflict`.
+
 ## [7.2.0] - 2026-12-29
 
 Target release: `7.2.0`.
