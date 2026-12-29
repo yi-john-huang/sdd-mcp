@@ -57,6 +57,16 @@ export function assertTreeBinding(binding: TreeBinding, reference: string): void
   if (!valid) throw invalid(reference);
 }
 
+/**
+ * The form of an observed tree that `parseTreeBinding` accepts. A list of uncommitted files that does not fit is
+ * dropped and marked, so the head and the identity stay; a project path that does not fit has no storable tree.
+ */
+export function storableTree(binding: TreeBinding): TreeBinding {
+  if (binding.status === 'unavailable' || isValidBound(binding)) return binding;
+  const marked = { ...binding, dirty: [], dirtyTruncated: true };
+  return isValidBound(marked) ? marked : { status: 'unavailable', reason: 'git-failed' };
+}
+
 /** Reads a persisted snake_case binding into its in-memory form. */
 export function parseTreeBinding(value: unknown, reference: string): TreeBinding {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid(reference);

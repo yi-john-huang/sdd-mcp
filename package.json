@@ -1,6 +1,6 @@
 {
   "name": "sdd-mcp-server",
-  "version": "7.1.0",
+  "version": "7.2.0",
   "description": "MCP server for spec-driven development workflows across AI-agent CLIs and IDEs",
   "main": "dist/index.js",
   "bin": {
@@ -26,7 +26,7 @@
     "start": "node dist/index.js",
     "context:report": "node scripts/context-usage-report.mjs",
     "test": "jest",
-    "test:unit": "jest --testPathPattern=__tests__.*\\.test\\.ts$ --testPathIgnorePattern=integration|e2e",
+    "test:unit": "jest \"--testPathPattern=__tests__.*\\.test\\.ts$\" \"--testPathIgnorePatterns=integration|e2e\"",
     "test:integration": "jest --testPathPattern=integration.*\\.test\\.ts$",
     "test:e2e": "jest --testPathPattern=e2e.*\\.test\\.ts$",
     "test:watch": "jest --watch",

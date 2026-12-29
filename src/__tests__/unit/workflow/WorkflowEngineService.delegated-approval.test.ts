@@ -6,6 +6,7 @@ import { WorkflowEngineService } from '../../../application/services/WorkflowEng
 import { resolveApprovalSettings, reviewSidecarPath } from '../../../application/services/ApprovalSettings';
 import { LoggerPort } from '../../../domain/ports';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
+import { initializeUngated } from './evidence-harness';
 
 const requirements = [
   '# Requirements',
@@ -78,7 +79,7 @@ describe('WorkflowEngineService delegated approval', () => {
     workflow = new WorkflowEngineService(
       new ContextCompactionService(fileSystem, logger), logger, fileSystem, undefined, { SDD_EVIDENCE_MODE: 'self-reported' },
     );
-    await workflow.initializeFeature({ projectRoot, featureName: 'payments', description: 'Govern checkout', language: 'en' });
+    await initializeUngated(workflow, { projectRoot, featureName: 'payments' });
     featureRoot = path.join(projectRoot, '.spec', 'specs', 'payments');
     const submitted = await workflow.submitPhaseArtifact({
       projectRoot, featureName: 'payments', phase: 'requirements', content: requirements, expectedRevision: 0, expectedArtifactSha256: null,

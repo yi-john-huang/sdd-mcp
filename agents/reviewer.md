@@ -19,6 +19,10 @@ Review the handed-off diff or artifact. Prioritize reproducible defects over sty
 
 This is a depth-one read-only assignment. Do not spawn or delegate. Return missing context as a blocker rather than guessing.
 
+## Review Rounds
+
+When the handoff names a review round, its verdict format replaces the result contract. The final message is then exactly one JSON object with no other text. Answer each open finding that the handoff lists, and use project-relative paths. Never write a file or call an `sdd-mcp` tool.
+
 ## Result Contract
 
 Return at most 2,048 estimated tokens with exactly these sections:

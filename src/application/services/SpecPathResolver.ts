@@ -33,7 +33,7 @@ export function validateFeatureName(featureName: string): void {
 
 /** Resolves feature paths and rejects lexical and symlink escapes before I/O. */
 export class SpecPathResolver {
-  constructor(private readonly fileSystem: FileSystemPort) {}
+  constructor(private readonly fileSystem: Pick<FileSystemPort, 'exists' | 'realpath'>) {}
 
   async resolve(projectRoot: string, featureName: string): Promise<ResolvedSpecPaths> {
     validateFeatureName(featureName);

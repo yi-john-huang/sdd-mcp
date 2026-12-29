@@ -1,4 +1,6 @@
 import { injectable } from 'inversify';
+import { acceptanceCriteria, type AcceptanceCriteria } from './AcceptanceCriteria.js';
+import { acceptanceMapBlockers } from './AcceptanceMap.js';
 
 export interface ValidationBlocker {
   code: string;
@@ -52,7 +54,7 @@ function bounded(blockers: ValidationBlocker[]): ValidationBlocker[] {
 }
 
 
-function blocker(code: string, message: string, reference?: string): ValidationBlocker {
+export function blocker(code: string, message: string, reference?: string): ValidationBlocker {
   const boundedMessage = message.slice(0, 2_000);
   return reference === undefined
     ? { code: code.slice(0, 100), message: boundedMessage }
@@ -150,7 +152,7 @@ function hasDuplicates(values: readonly string[]): boolean {
   return new Set(values).size !== values.length;
 }
 
-function isProjectRelativePath(value: string): boolean {
+export function isProjectRelativePath(value: string): boolean {
   return value.length > 0
     && value.length <= 500
     && !/^[/\\]/.test(value)
@@ -209,7 +211,8 @@ function coverageBlockers(actual: Set<string>, expected: readonly string[]): Val
 
 @injectable()
 export class WorkflowValidationService {
-  validateRequirements(content: string): RequirementsValidationResult {
+  /** For a gated feature, each acceptance criterion needs a stable identifier, so its number must be correct. */
+  validateRequirements(content: string, options: { readonly gated?: boolean } = {}): RequirementsValidationResult {
     const blockers: ValidationBlocker[] = [];
     if (content.trim().length === 0) blockers.push(blocker('EmptyContent', 'The requirements content is empty. Write at least one requirement section.'));
     const { sections, duplicates } = parseSections(
@@ -221,6 +224,7 @@ export class WorkflowValidationService {
     if (!sections.some(({ id }) => id.startsWith('FR-'))) {
       blockers.push(blocker('FunctionalRequirementMissing', 'The requirements have no FR-N requirement section. Add at least one FR-N requirement section.'));
     }
+    const { misnumbered = [], empty = [] }: Partial<AcceptanceCriteria> = options.gated ? acceptanceCriteria(content) : {};
     for (const section of uniqueSections(sections)) {
       const values = requireMetadata(blockers, section, ['Objective', 'EARS Specification', 'Acceptance Criteria']);
       const ears = values['EARS Specification'];
@@ -228,9 +232,12 @@ export class WorkflowValidationService {
         blockers.push(blocker('EarsShallMissing', 'The EARS Specification has no SHALL. Add SHALL to state the required behavior.', section.id));
       }
       const acceptance = values['Acceptance Criteria'];
-      if (acceptance && !/(?:^|\s)\d+\.\s+\S/.test(acceptance)) {
+      if (acceptance && (empty.includes(section.id) || !/(?:^|\s)\d+\.\s+\S/.test(acceptance))) {
         blockers.push(blocker('AcceptanceCriteriaMissing', 'The Acceptance Criteria has no numbered item. Add a numbered item that starts with a digit and a period.', section.id));
       }
+    }
+    for (const id of misnumbered) {
+      blockers.push(blocker('AcceptanceNumberingInvalid', 'The acceptance criteria are not numbered 1 to n in order. Correct the item numbers of this section.', id));
     }
     const requirementIds = uniqueSections(sections).map(({ id }) => id);
     return { status: resultStatus(blockers), blockers: bounded(blockers), requirementIds };
@@ -365,6 +372,7 @@ export class WorkflowValidationService {
     content: string,
     approvedRequirementsContent: string,
     approvedDesignContent: string,
+    options: { readonly gated?: boolean } = {},
   ): TasksValidationResult {
     const parsed = this.parseTasks(content);
     const blockers = [...parsed.blockers];
@@ -383,6 +391,7 @@ export class WorkflowValidationService {
       }
     }
     blockers.push(...coverageBlockers(covered, known));
+    if (options.gated) blockers.push(...acceptanceMapBlockers(content, approvedRequirementsContent, parsed.tasks));
     return { status: resultStatus(blockers), blockers: bounded(blockers), tasks: parsed.tasks };
   }
 }

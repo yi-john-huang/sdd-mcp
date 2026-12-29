@@ -10,7 +10,7 @@
 - **Package manager:** npm with `package-lock.json`
 
 ### Core Frameworks and Protocols
-- **Model Context Protocol SDK:** One compiled stdio server with an exact 12-tool integrator contract: 12 tools are defined, and 11 are registered by default. The advisory `sdd-jev-check` is registered only when JEV is enabled. The server has only the `tools` and `logging` capabilities.
+- **Model Context Protocol SDK:** One compiled stdio server with an exact 14-tool integrator contract: 14 tools are defined, and 13 are registered by default. The advisory `sdd-jev-check` is registered only when JEV is enabled. The server has only the `tools` and `logging` capabilities.
 - **Inversify:** Dependency injection container for clean architecture wiring.
 - **AJV and Zod:** Runtime validation for schemas and structured input.
 - **Jest and ts-jest:** Unit testing for TypeScript ESM modules.
@@ -63,6 +63,7 @@ Domain ports live in `src/domain/ports.ts` and are implemented in infrastructure
 - `src/application/services/ContextCompactionService.ts` handles phase-aware bounded context, SHA-256 fingerprints, ETags, and canonical handoff repair.
 - `src/application/services/WorkflowEngineService.ts` treats `.spec/specs/*/spec.json` as workflow authority across server restarts.
 - `src/application/services/EvidenceRunner.ts`, `EvidenceCommandPolicy.ts`, and `EvidenceSettings.ts` provide verified execution evidence: the server runs allowlisted `run.argv` commands (never a shell or inline `-e` code) and records the observed exit code, output hash, and excerpt. An optional `evidence.verifyCommand` fixes the completion command.
+- `RegressionGate.ts` runs `evidence.regressionCommand` (`npm run test:e2e` in this repository) for the regression gate, and `ReviewRoundService.ts` runs the review rounds for each phase and for the code review gate. `model-roles.yaml` can name a third model in `codeReview.escalation`.
 - `src/application/services/WorkingTreeFingerprint.ts` and `ObservedArtifactCheck.ts` bind evidence to a content fingerprint of the git working tree. The engine rejects GREEN on an unchanged tree or a different command, rejects completion artifacts that did not change, and status reports drift after the latest verification.
 - `src/application/services/RedEvidenceClassifier.ts` classifies RED output as `setup` or `assertion` for JavaScript, Python, Go, Rust, JVM, and .NET; GREEN is blocked while the latest RED is `setup`.
 - `src/application/services/Jev*.ts` implement JEV, an advisory second-opinion check (`sdd-jev-check`) that never blocks a workflow transition.
@@ -92,12 +93,13 @@ npm start
 | `npm run lint:baseline` | Lower the lint baseline after warnings are fixed; it never raises a count |
 | `npm run test` | Run Jest |
 | `npm run test:unit` | Run unit tests only; quote the ignore pattern in zsh if invoking manually |
+| `npm run test:e2e` | Run the e2e regression tests against the packed runtime |
 | `npm run test:coverage` | Generate coverage reports |
 | `npm run validate` | Typecheck, lint, and coverage CI test |
 
 ### Packaging
 - Published package name: `sdd-mcp-server`
-- Current version: `7.1.0`
+- Current version: `7.2.0`
 - Binary: `sdd-mcp-server` -> `sdd-entry.js`. It starts the server, or runs `setup-global`, `clean-repo`, or `context-report`.
 - Published component directories: `skills` (12 Skills) and `agents` (5 agents).
 
@@ -111,7 +113,7 @@ The production image is intended to run with a minimal attack surface and no she
 
 ## Quality Standards
 - Strict TypeScript: `tsconfig.json` sets `strict`, `noImplicitReturns`, and `noEmitOnError`, and `npm run typecheck` must pass.
-- The lint ratchet blocks new warnings per file and rule; CI runs build, typecheck, lint, and tests on Linux and macOS.
+- The lint ratchet blocks new warnings per file and rule; CI runs build, typecheck, lint, the unit tests, and the e2e regression tests on Linux and macOS.
 - Use focused Jest unit tests for workflow, setup, cleanup, context, validation, and service behavior.
 - Maintain the configured global coverage threshold of 80% for branches, functions, lines, and statements in coverage runs.
 - Use existing port/service abstractions before adding new infrastructure dependencies.

@@ -1,7 +1,7 @@
 # MCP SDD Server Architecture
 
-**Version**: 7.1.0
-**Last Updated**: 2026-12-27
+**Version**: 7.2.0
+**Last Updated**: 2026-12-29
 
 ## Overview
 
@@ -9,7 +9,7 @@ SDD-MCP combines one packaged MCP runtime with user-level Skills and agents for 
 
 ```mermaid
 graph TB
-    Claude[Claude Code] --> Runtime[Canonical 12-tool MCP runtime]
+    Claude[Claude Code] --> Runtime[Canonical 14-tool MCP runtime]
     Codex[Codex] --> Runtime
     OMP[Oh My Pi] --> Runtime
     AGY[Antigravity CLI] --> Runtime
@@ -62,11 +62,11 @@ Both `sdd-entry.js` and the documented `mcp-server.js` launcher call the compile
 
 ## Canonical MCP surface
 
-The runtime defines 12 tools on every surface (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). `tools/list` publishes slim schemas. The server checks every call against the strict schemas in `sddToolDefinitions.ts`, and both come from one definition. Object results are compact JSON, and text results stay raw text.
+The runtime defines 14 tools on every surface (13 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). `tools/list` publishes slim schemas. The server checks every call against the strict schemas in `sddToolDefinitions.ts`, and both come from one definition. Object results are compact JSON, and text results stay raw text.
 
 ```mermaid
 flowchart LR
-    Host["MCP host"] -->|"tools/list"| Slim["Slim schemas (4,506 B default)"]
+    Host["MCP host"] -->|"tools/list"| Slim["Slim schemas (at most 7,200 B by default)"]
     Host -->|"tools/call"| Strict["Strict AJV validation"]
     Strict -->|Valid| Engine["Workflow engine"]
     Strict -->|Invalid| Err["InvalidParams (no write)"]
@@ -82,8 +82,8 @@ See [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md) for the v7.0.0 optimizati
 | `sdd-requirements` | `sdd-context-load` | `sdd-jev-check` |
 | `sdd-design` | `sdd-approve` |  |
 | `sdd-tasks` | `sdd-review-test-cases` |  |
-| `sdd-implement` |  |  |
-| `sdd-spec-impl` |  |  |
+| `sdd-implement` | `sdd-review-round` |  |
+| `sdd-spec-impl` | `sdd-gate` |  |
 
 `sdd-jev-check` is opt-in and advisory. `JevAdvisoryService` reads a read-only snapshot from the workflow engine. It reaches JEV through an injected HTTPS port and `git` through an injected read-only port. It saves results as sidecar files bound to the artifact hash. It never writes `spec.json` and never affects approval. See [docs/WORKFLOW.md](docs/WORKFLOW.md#optional-jev-advisory).
 
@@ -118,7 +118,23 @@ recordTaskProgress
   -> run the command, then commit spec.json
 ```
 
-Status computes drift outside the feature lock. `getFeatureStatus` finds the latest verified completion, observes the live tree, and, when they differ, lists up to 50 changed paths as `verificationDrift`. A missing binding yields `verificationBinding: "unavailable"`. Status never writes `spec.json`, and `listFeatureStatuses` skips drift. Every gate skips when a binding is unavailable.
+Status computes drift outside the feature lock. `getFeatureStatus` finds the latest verified completion, observes the live tree, and, when they differ, lists up to 50 changed paths as `verificationDrift`. A missing binding yields `verificationBinding: "unavailable"`. Status makes at most one write for a gated feature: it saves an observed change of the content or of the regression command. In every other case status writes nothing. `listFeatureStatuses` skips drift and makes no observation. Every gate skips when a binding is unavailable.
+
+### Review rounds and gates
+
+A gated feature has the key `review_gates` in `spec.json`. `ReviewGateState` owns its strict schema. `WorkflowEngineService` gives each tool the locked state of the feature and only calls the modules below.
+
+| Module | Owns |
+|---|---|
+| `ReviewCycle` | The states and transitions of a review cycle, as pure functions |
+| `ReviewRoundService` | The tool `sdd-review-round` for the three phases and for code |
+| `ReviewEventStore`, `ReviewVerdict`, `ReviewHandoff`, `ReviewerIndependence` | Immutable records, verdict checks, agent texts, and model comparison |
+| `GateService`, `RegressionGate`, `FixEvidence` | The tool `sdd-gate`: the regression command, its run, and fix evidence |
+| `ChangeIdentity`, `CodeReviewSubject` | The content under review, its epoch, and the list of changed files |
+| `GateValidity`, `GateCompletion`, `GateStatus` | One validity rule, one completion rule, and the status that uses both |
+| `AcceptanceCriteria`, `AcceptanceMap`, `CiReport` | Criterion identifiers, the map in the tasks artifact, and the CI report |
+
+A record binds to the key `<content hash>#<epoch>`. The epoch grows with each observed change, so an old record never becomes valid again after an undo.
 
 Rollback is an internal, disk-addressable service operation. It atomically resets the affected approvals and invalidates the rebuildable handoff cache. There is no public rollback tool.
 

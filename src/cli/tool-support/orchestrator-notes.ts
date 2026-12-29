@@ -84,6 +84,40 @@ export function renderConsensusNote(
   return `Consensus (${orchestratorLabel} active${autoNote}; else ignore): verify availability, dispatch all parallel read-only(isolation=shared, specialistDepth: 1) on ${phase} rev+sha256: ${reviewersJson}. Check JSON(reviewer/phase/revision/artifact_sha256/verdict:"approve"/blockingFindings:[]); no inline self-review; report each provider+model. Unanimous parent+reviewers+delegated-reviewer(explicit approval.reviewers)->parent writes review/<name>-${phase}-r<rev>.json verbatim & calls sdd-approve(first); else ask human${tasksNote}. Read ../sdd-model-setup/REFERENCE.md when active.`;
 }
 
+const REVIEW_RULES = 'Read ../sdd-model-setup/references/review-rounds.md when active.';
+
+/** The reviewer route for the code review gate of `sdd-implement`. An inline review satisfies no gate, so `inline` asks. */
+export function renderCodeReviewNote(label: 'T3 Code' | 'Orca', route: T3CodeRoleRoute | OrcaRoleRoute, hasT3Sibling: boolean): string {
+  const target = 'agent' in route
+    ? { agent: route.agent, ...(route.model === undefined ? {} : { model: route.model }), ...(route.effort === undefined ? {} : { effort: route.effort }) }
+    : buildT3Target(route);
+  const policy = route.dispatch === 'delegate' ? DISPATCH_POLICY.delegate : DISPATCH_POLICY['ask-once'];
+  return `Code review gate (${label} active${hasT3Sibling ? '; T3 wins' : ''}; else ignore): reviewer dispatch=${route.dispatch} (${policy}); 1 read-only run (specialistDepth: 1) with the handoff unchanged, target=${JSON.stringify(target)}; report provider+model, no retry. ${REVIEW_RULES}`;
+}
+
+/** The third model for the advice on an escalated code review. */
+export function renderEscalationNote(label: 'T3 Code' | 'Orca', adviser: T3CodeConsensusReviewer | OrcaConsensusReviewer, hasT3Sibling: boolean): string {
+  return `Escalation adviser (${label} active${hasT3Sibling ? '; T3 wins' : ''}; else ignore): only after the human asks for third-model advice, 1 read-only run (specialistDepth: 1) with the handoff unchanged: ${JSON.stringify(adviser)}; no retry. ${REVIEW_RULES}`;
+}
+
+/** Only `sdd-implement` runs the code review gate. */
+function appendGateNotes(
+  notes: string[],
+  skillName: string,
+  { t3Code, orca }: ModelRoutes['reviewer'],
+  escalation: NonNullable<OrchestratorConfig['codeReview']>['escalation'] | undefined,
+  allowT3: boolean,
+  allowOrca: boolean,
+): void {
+  if (skillName !== 'sdd-implement') return;
+  const [t3Route, orcaRoute] = [allowT3 ? t3Code : undefined, allowOrca ? orca : undefined];
+  if (t3Route) notes.push(renderCodeReviewNote('T3 Code', t3Route, false));
+  if (orcaRoute) notes.push(renderCodeReviewNote('Orca', orcaRoute, t3Route !== undefined));
+  const [t3Adviser, orcaAdviser] = [allowT3 ? escalation?.t3Code : undefined, allowOrca ? escalation?.orca : undefined];
+  if (t3Adviser) notes.push(renderEscalationNote('T3 Code', t3Adviser, false));
+  if (orcaAdviser) notes.push(renderEscalationNote('Orca', orcaAdviser, t3Adviser !== undefined));
+}
+
 function appendRoleNotes(
   notes: string[],
   skillName: string,
@@ -127,7 +161,7 @@ export function renderOrchestratorNotes(
   routes: ModelRoutes,
   orchestratorConfig: OrchestratorConfig = { orchestrator: 'auto' },
 ): string {
-  const { orchestrator, approvalConsensus } = orchestratorConfig;
+  const { orchestrator, approvalConsensus, codeReview } = orchestratorConfig;
   if (orchestrator === 'none') return '';
 
   const allowT3 = orchestrator === 'auto' || orchestrator === 't3-code';
@@ -135,5 +169,6 @@ export function renderOrchestratorNotes(
   const notes: string[] = [];
   appendRoleNotes(notes, skillName, role, routes, allowT3, allowOrca);
   appendConsensusNotes(notes, skillName, approvalConsensus, allowT3, allowOrca);
+  appendGateNotes(notes, skillName, routes.reviewer, codeReview?.escalation, allowT3, allowOrca);
   return notes.join('\n');
 }

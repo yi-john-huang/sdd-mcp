@@ -87,12 +87,14 @@ flowchart TD
 - **Example:** `/sdd-tasks user-export`
 - **What it does:** it splits the design into small ordered tasks. Each task has acceptance criteria and a test-first plan.
 - **You get:** `tasks.md`. It asks once whether you want to review test cases. Then it asks **"Approve these implementation tasks?"**
+- **Acceptance regression map:** each acceptance criterion gets an e2e test or a reason. The Skill also asks you to confirm the regression command (`evidence.regressionCommand`), and it shows the CI report: does CI run this command?
 
 ### `/sdd-implement`
 
 - **Use for:** the last phase, after you approve the tasks. Also use it to continue after a break.
 - **Example:** `/sdd-implement user-export`
 - **What it does:** for each task, it writes a failing test (RED), makes it pass (GREEN), cleans up, and runs the final check. The server runs the test commands itself and records the real exit codes.
+- **After the last task:** the regression gate runs your e2e tests, and the code review gate asks another model to review the complete change. The feature completes when both gates pass.
 - **You get:** task states, the changed files, and the test results for each step.
 
 ### `/sdd-review`
@@ -174,6 +176,8 @@ flowchart LR
 5. `/sdd-review`, and `/sdd-security-check` when the change touches security.
 6. `/sdd-commit`
 
+Another model reviews each phase in review rounds before the question comes to you. A review has at most 5 rounds. If the models do not agree after that, the human makes the final decision.
+
 Each phase waits for your explicit "yes". If you run a later phase too early, the Skill shows what blocks it and changes nothing.
 
 ### Continue after a break
@@ -198,6 +202,7 @@ Run the Skill for the phase you were in, for example `/sdd-implement user-export
 - **The saved record is the authority.** `.spec/specs/<feature>/spec.json` holds the workflow state. Chat text and checkboxes in Markdown do not count as progress.
 - **Hand edits are detected.** If you edit an approved document by hand, the workflow stops and reports the drift. Run that phase's Skill again to revise it.
 - **Test results are real.** In the default `verified` mode, the server runs each test command and records the exit code it sees. To go back to the 5.5.0 behavior, set `SDD_EVIDENCE_MODE=self-reported`. See [Verified execution evidence](WORKFLOW.md#verified-execution-evidence).
+- **The reviewer has another model.** With no independent reviewer, you get one notice line, and you review as before. A third model for advice is optional; set `codeReview.escalation` with `/sdd-model-setup`. See [Review rounds and gates](WORKFLOW.md#review-rounds-and-gates).
 - **Project settings** live in `.spec/sdd-config.json`. For example, `evidence.verifyCommand` sets the command that each task's final check runs.
 
 ## Read more

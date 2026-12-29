@@ -13,7 +13,9 @@ import {
   MAX_ROLE_NOTE_BYTES,
   PHASE_SKILLS,
   T3_ROLE_MAP,
+  renderCodeReviewNote,
   renderConsensusNote,
+  renderEscalationNote,
   renderOrcaRoleNote,
   renderOrchestratorNotes,
   renderT3RoleNote,
@@ -212,5 +214,67 @@ describe('orchestrator-notes', () => {
       orchestrator: 'auto',
       approvalConsensus: { enabled: true, phases: ['requirements', 'design', 'tasks'], t3Code: sampleT3Reviewers },
     })).toBe('');
+  });
+
+  describe('the notes of the code review gate', () => {
+    const adviserT3: T3CodeConsensusReviewer = { name: 'sol-9', providerInstanceId: 'grok', model: 'grok-5-sol', options: { effort: 'high' } };
+    const adviserOrca = { name: 'sol-9', agent: 'grok', model: 'grok-5-sol', effort: 'high' };
+    const routes: ModelRoutes = { ...ROLE_MODEL_ROUTES, reviewer: { ...ROLE_MODEL_ROUTES.reviewer, t3Code: sampleT3, orca: sampleOrca } };
+    const lines = (skill: string, config: OrchestratorConfig, roles = routes): string[] => renderOrchestratorNotes(skill, 'implementer', roles, config).split('\n').filter(Boolean);
+    const escalation = { t3Code: adviserT3, orca: adviserOrca };
+
+    it('gives sdd-implement the reviewer route with its dispatch value', () => {
+      const [note, ...others] = lines('sdd-implement', { orchestrator: 't3-code' });
+      expect(others).toEqual([]);
+      expect(note).toMatch(/^Code review gate \(T3 Code active; else ignore\): /);
+      for (const part of ['dispatch=ask-once (ask once/session)', 'target={"providerInstanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"high"}}', 'read-only', 'specialistDepth: 1', 'no retry', '../sdd-model-setup/references/review-rounds.md']) expect(note).toContain(part);
+      const [orca] = lines('sdd-implement', { orchestrator: 'orca' });
+      expect(orca).toMatch(/^Code review gate \(Orca active; else ignore\): /);
+      expect(orca).toContain('target={"agent":"codex","model":"gpt-6.3-astra","effort":"xhigh"}');
+    });
+
+    it('shows inline as a question, because an inline review satisfies no gate', () => {
+      expect(renderCodeReviewNote('T3 Code', { ...sampleT3, dispatch: 'inline' }, false)).toContain('dispatch=inline (ask once/session)');
+      expect(renderCodeReviewNote('T3 Code', { ...sampleT3, dispatch: 'delegate' }, false)).toContain('dispatch=delegate (delegate directly)');
+    });
+
+    it('adds the escalation note only when the config names an adviser', () => {
+      const all = lines('sdd-implement', { orchestrator: 'auto', codeReview: { escalation } });
+      expect(all.map((line) => line.slice(0, line.indexOf(':')))).toEqual([
+        'Code review gate (T3 Code active; else ignore)', 'Code review gate (Orca active; T3 wins; else ignore)', 'Escalation adviser (T3 Code active; else ignore)', 'Escalation adviser (Orca active; T3 wins; else ignore)',
+      ]);
+      expect(all[2]).toContain(JSON.stringify(adviserT3));
+      expect(all[3]).toContain(JSON.stringify(adviserOrca));
+      expect(lines('sdd-implement', { orchestrator: 'orca', codeReview: { escalation } }).at(-1)).toMatch(/^Escalation adviser \(Orca active; else ignore\)/);
+      expect(lines('sdd-implement', { orchestrator: 'none', codeReview: { escalation } })).toEqual([]);
+    });
+
+    it.each(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-review', 'simple-task'])('adds no gate note to %s', (skill) => {
+      expect(lines(skill, { orchestrator: 'auto', codeReview: { escalation } })).toEqual([]);
+    });
+
+    it('keeps the fixed text of the code review note shorter than the fixed text of a role note', () => {
+      const t3 = stripOnce(renderCodeReviewNote('T3 Code', { model: '', dispatch: 'delegate', isolation: 'shared' }, false), ['{"model":""}']);
+      const orca = stripOnce(renderCodeReviewNote('Orca', { agent: '', dispatch: 'delegate', isolation: 'shared' }, true), ['{"agent":""}']);
+      expect(bytes(t3)).toBeGreaterThan(100);
+      expect(bytes(t3)).toBeLessThan(bytes(stripOnce(renderT3RoleNote('reviewer', { model: '', dispatch: 'delegate', isolation: 'shared' }, 'sdd-review'), ['{"model":""}'])));
+      expect(bytes(orca)).toBeLessThan(bytes(renderOrcaRoleNote({ agent: '', dispatch: 'delegate', isolation: 'shared' }, true, 'sdd-review')));
+    });
+
+    it('keeps each note at or below 1,280 bytes for values of maximum length', () => {
+      const id = 'a'.repeat(64);
+      const options = Object.fromEntries([1, 2, 3, 4].map((index) => [`opt${index}${'_'.repeat(28)}`, 'v'.repeat(32)]));
+      const name = 'r'.repeat(40);
+      const notes = [
+        renderCodeReviewNote('T3 Code', { providerInstanceId: id, driverKind: id, model: id, options, dispatch: 'inline', isolation: 'shared' }, false),
+        renderCodeReviewNote('Orca', { agent: id, model: id, effort: 'e'.repeat(16), dispatch: 'ask-once', isolation: 'shared' }, true),
+        renderEscalationNote('T3 Code', { name, providerInstanceId: id, driverKind: id, model: id, options }, false),
+        renderEscalationNote('Orca', { name, agent: id, model: id, effort: 'e'.repeat(16) }, true),
+      ];
+      for (const note of notes) {
+        expect(bytes(note)).toBeGreaterThan(200);
+        expect(bytes(note)).toBeLessThanOrEqual(MAX_ROLE_NOTE_BYTES);
+      }
+    });
   });
 });

@@ -32,6 +32,16 @@ const SIDECAR_PATH = /^\.spec\/(?:reviews\/|specs\/[^/]+\/review\/)/;
 
 const text = (stdout: Buffer): string[] => stdout.toString('utf8').split('\0').filter((part) => part.length > 0);
 
+/** Another encoding has no safe string form: the file would look deleted, and its edits would stay hidden. */
+export function isUtf8(bytes: Buffer): boolean {
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 type EntryKind = 'file' | 'executable' | 'symlink' | 'directory' | 'deleted' | 'other';
 
 const EXECUTE_BITS = 0o111;
@@ -142,6 +152,12 @@ async function tokenEntries(
   return entries;
 }
 
+/**
+ * A folder name can have the form of a pattern, such as `:(top)`. This option also overrides the environment of git,
+ * where `:(literal)` could be read as a part of the name; a conflict of the two is a failed call.
+ */
+export const LITERAL_PATHSPECS = '--literal-pathspecs';
+
 const STATUS_ARGS = ['-c', 'status.renames=false', 'status', '--porcelain=v1', '-z', '--untracked-files=all'] as const;
 
 // An untracked embedded repository is listed with a trailing slash; `git add` records it without one.
@@ -162,14 +178,16 @@ async function reviewEntries(git: GitPort, root: string): Promise<ManifestEntry[
 /**
  * Tracked-modified, deleted, and untracked non-ignored paths under an optional pathspec, each with the token
  * `git add` would store. `root` must be the repository top level. More than 2000 paths is `too-many`.
+ * With `strict`, the pathspec is one literal path, and a path that is not UTF-8 is `failed`.
  */
 export async function dirtyEntries(
   git: GitPort,
   root: string,
   pathspec?: string,
+  { strict = false }: { readonly strict?: boolean } = {},
 ): Promise<{ status: 'ok'; entries: ManifestEntry[] } | { status: 'too-many' } | { status: 'failed' }> {
-  const status = await git.run(pathspec ? [...STATUS_ARGS, '--', pathspec] : STATUS_ARGS, root);
-  if (!status.ok) return { status: 'failed' };
+  const status = await git.run(pathspec ? [...(strict ? [LITERAL_PATHSPECS] : []), ...STATUS_ARGS, '--', pathspec] : STATUS_ARGS, root);
+  if (!status.ok || (strict && !isUtf8(status.stdout))) return { status: 'failed' };
   const records = text(status.stdout);
   if (records.length > MAX_PATHS) return { status: 'too-many' };
   const entries = await statusEntries(git, root, records);

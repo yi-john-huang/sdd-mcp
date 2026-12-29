@@ -9,6 +9,20 @@ export class NodeFileSystemAdapter implements FileSystemPort {
     return await fs.readFile(path, 'utf-8');
   }
 
+  async readFileStart(path: string, maxBytes: number): Promise<string> {
+    const file = await fs.open(path, 'r');
+    try {
+      const buffer = Buffer.alloc(maxBytes);
+      let length = 0;
+      for (let bytesRead = -1; bytesRead !== 0 && length < maxBytes; length += bytesRead) {
+        ({ bytesRead } = await file.read(buffer, length, maxBytes - length, length));
+      }
+      return buffer.toString('utf8', 0, length);
+    } finally {
+      await file.close();
+    }
+  }
+
   async writeFile(path: string, content: string): Promise<void> {
     await fs.writeFile(path, content, 'utf-8');
   }

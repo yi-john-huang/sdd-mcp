@@ -16,6 +16,27 @@ Read only for formatting and decomposition help.
 
 Use comma-separated values for `Covers`, `Dependencies`, and `Affected artifacts`; use literal `none` for an empty set. For non-behavioral work, write `**TDD:** not-applicable — <specific reason>`.
 
+## Acceptance Regression Map
+
+A gated feature has a `gates` object in its status. It needs this map after the task sections.
+
+```markdown
+## Acceptance regression map
+### E2E-1: Observable outcome
+**Covers:** FR-1.1, FR-1.2
+**Owner task:** 1.1
+**Test file:** src/example.e2e.test.ts
+**Given:** The start state.
+**When:** The user action through a public entry point.
+**Then:** The observable result.
+
+### Not applicable
+
+- NFR-1.1: not-applicable — <specific reason>
+```
+
+`FR-1.2` is item 2 of the acceptance criteria of `FR-1`; a nested item has no identifier. Give each identifier one or more cases, or one reason, and never both. Each text has at most 500 characters. The test file is project-relative, and the owner task lists it in its affected artifacts.
+
 ## Decomposition
 
 Prefer a vertical behavior slice over separate “write all tests” and “write all code” phases. Split when a task has distinct observable outcomes, ownership boundaries, or independently verifiable failure modes. Merge tasks that would otherwise require a serial handoff with no standalone value. Mark concurrency only when slices do not edit the same contract or require one another's output.

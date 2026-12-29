@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { SDD_TOOL_NAMES } from '../../../infrastructure/mcp/sddToolDefinitions';
+import { SDD_TOOL_NAMES, SDD_TOOL_DEFINITIONS } from '../../../infrastructure/mcp/sddToolDefinitions';
 import { PACKAGE_VERSION } from '../../../shared/version';
 
 function read(relativePath: string): string {
@@ -271,9 +271,9 @@ describe('documented MCP tool contract', () => {
   const names: readonly string[] = SDD_TOOL_NAMES;
   const inventoryDocs = ['README.md', 'docs/WORKFLOW.md', 'ARCHITECTURE.md'];
 
-  it('has 12 tools and ends with the JEV tool', () => {
-    expect(names).toHaveLength(12);
-    expect(names[11]).toBe('sdd-jev-check');
+  it('has 14 tools and ends with the JEV tool', () => {
+    expect(names).toHaveLength(14);
+    expect(names.at(-1)).toBe('sdd-jev-check');
   });
 
   it.each(inventoryDocs)('%s names every defined tool and no pruned tool', (file) => {
@@ -284,10 +284,10 @@ describe('documented MCP tool contract', () => {
     }
   });
 
-  it.each(inventoryDocs)('%s states 12 defined tools with 11 registered by default when JEV is off', (file) => {
+  it.each(inventoryDocs)('%s states 14 defined tools with 13 registered by default when JEV is off', (file) => {
     const content = read(file);
-    expect(content).toMatch(/\b12\b[- ]tools?|defines (?:the same )?12 tools/);
-    expect(content).toMatch(/11 are registered by default.*`sdd-jev-check` is registered only when JEV is enabled/);
+    expect(content).toMatch(/\b14\b[- ]tools?|defines (?:the same )?14 tools/);
+    expect(content).toMatch(/13 are registered by default.*`sdd-jev-check` is registered only when JEV is enabled/);
     expect(content).not.toMatch(/\b1[67]\b[- ]tools?/);
   });
 
@@ -477,5 +477,53 @@ describe('documented JEV advisory feature', () => {
     for (const term of ['7.1.0', 't3Code', 'orca', 'approvalConsensus', 'sdd-model-setup', '--check-model-roles', 'aliased duplicate keys']) {
       expect(unreleased).toContain(term);
     }
+  });
+});
+
+describe('documented review rounds and gates', () => {
+  const [workflow, routing, quick, readme, agents] = ['docs/WORKFLOW.md', 'docs/MODEL-ROUTING.md', 'docs/QUICK-GUIDE.md', 'README.md', 'AGENTS.md'].map(read) as [string, string, string, string, string];
+  const steering = ['product', 'structure', 'tech'].map((name) => read(`.spec/steering/${name}.md`)).join('\n');
+
+  it.each([['docs/WORKFLOW.md', workflow], ['docs/MODEL-ROUTING.md', routing], ['docs/QUICK-GUIDE.md', quick], ['README.md', readme], ['AGENTS.md', agents], ['the steering files', steering]])('%s describes each part of the new behavior', (_name, content) => {
+    for (const term of [/review rounds?/i, /at most 5 rounds/i, /code review gate/i, /acceptance regression map/i, /`evidence\.regressionCommand`/, /regression gate/i, /CI report/i, /`codeReview\.escalation`/]) expect(content).toMatch(term);
+    expect(content).toMatch(/the human (?:decides|makes the final decision)/i);
+  });
+
+  it('states what the runtime cannot prove', () => {
+    expect(workflow).toContain('The runtime checks the binding and the order of records. It does not check the identity of the party that produced a verdict, a model name, or a human answer.');
+  });
+
+  it('states the limits of the credential check, a downgrade, and a 7.1.0 runtime', () => {
+    expect(workflow).toMatch(/credential check finds known forms only/i);
+    expect(workflow).toMatch(/pass a secret through `evidence\.passEnv`/i);
+    expect(workflow).toMatch(/remove `codeReview` from `model-roles\.yaml` and run `setup-global` again/i);
+    expect(workflow).toMatch(/no migration command/i);
+    expect(workflow).toMatch(/7\.1\.0 runtime rejects a gated feature between the last task and its completion/i);
+  });
+
+  it('names each new setting, action, and error that a user can see', () => {
+    for (const name of ['evidence.regressionTimeoutMs', 'review_gates', 'context/gates.md', 'ciReport', 'RegressionCommandMissing', 'RegressionGateFailed', 'RegressionGateBlocked', 'GateNotSatisfied', 'ReviewConsensusMissing', 'ChangeIdentityUnavailable']) {
+      expect(workflow).toContain(`\`${name}\``);
+    }
+    expect(routing).toMatch(/codeReview:\n {2}escalation:\n {4}t3Code:/);
+    expect(routing).toMatch(/same model/i);
+  });
+
+  it('records the measured tools/list size with 14 defined tools', () => {
+    const optimization = read('docs/OPTIMIZATION-v7.md');
+    const bytes = (tools: unknown): string => Buffer.byteLength(JSON.stringify(tools), 'utf8').toLocaleString('en-US');
+    expect(optimization).toContain(`14 tools are defined and 13 are registered by default: ${bytes(SDD_TOOL_DEFINITIONS.filter(({ name }) => name !== 'sdd-jev-check'))} B with JEV off and ${bytes(SDD_TOOL_DEFINITIONS)} B with JEV on`);
+  });
+
+  it('has a changelog entry for a minor version under Unreleased', () => {
+    const unreleased = read('CHANGELOG.md').split('## [Unreleased]')[1]!.split('## [7.1.0]')[0]!;
+    expect(unreleased).toMatch(/Target release: `7\.2\.0`/);
+    expect(unreleased).toContain('### Added');
+    for (const term of ['sdd-review-round', 'sdd-gate', 'evidence.regressionCommand', 'codeReview.escalation', 'acceptance regression map']) expect(unreleased).toContain(term);
+  });
+
+  it('no longer says that status never writes spec.json', () => {
+    const architecture = read('ARCHITECTURE.md');
+    expect({ old: architecture.includes('Status never writes `spec.json`, and'), current: /one write for a gated feature/i.test(architecture) }).toEqual({ old: false, current: true });
   });
 });

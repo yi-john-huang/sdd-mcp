@@ -240,3 +240,34 @@ describe('orchestrator and consensus rendering in renderTargetSkill', () => {
     expect(Buffer.byteLength(consensusLine, 'utf8')).toBeLessThanOrEqual(1_600);
   });
 });
+
+describe('the reviewer line for gated features', () => {
+  const SKILLS = ['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement'];
+  const line = (target: 'claude-code' | 'omp' | 'codex' | 'antigravity', skill: string, routes: typeof ROLE_MODEL_ROUTES | object = ROLE_MODEL_ROUTES): string[] =>
+    renderTargetSkill(target, skill, skillSource(skill), routes as never).split('\n').filter((text) => text.startsWith('Reviewer agent for a gated feature'));
+  const withReviewer = (claude: string, codex: string) => ({
+    ...ROLE_MODEL_ROUTES, reviewer: { ...ROLE_MODEL_ROUTES.reviewer, claudeCode: { model: claude, effort: 'high' }, codex: { model: codex, reasoningEffort: 'high' }, omp: { model: `openai-codex/${codex}`, thinkingLevel: 'high' } },
+  });
+
+  it.each(['claude-code', 'omp'] as const)('appears on %s only when the reviewer has another model than the Skill', (target) => {
+    for (const skill of SKILLS.slice(0, 3)) expect(line(target, skill)).toEqual([]);
+    const reviewer = target === 'omp' ? ROLE_MODEL_ROUTES.reviewer.omp.model : ROLE_MODEL_ROUTES.reviewer.claudeCode.model;
+    expect(line(target, 'sdd-implement')).toEqual([`Reviewer agent for a gated feature: \`reviewer\` runs on ${reviewer}.`]);
+    const other = withReviewer('claude-other', 'gpt-other');
+    for (const skill of SKILLS) expect(line(target, skill, other)).toEqual([`Reviewer agent for a gated feature: \`reviewer\` runs on ${target === 'omp' ? 'openai-codex/gpt-other' : 'claude-other'}.`]);
+  });
+
+  it.each(['codex', 'antigravity'] as const)('always appears on %s, with the rule for an inherited model', (target) => {
+    const expected = (model: string) => [`Reviewer agent for a gated feature: on Codex, \`reviewer\` runs on ${model}. On a host where the reviewer agent inherits the session model and no orchestrator route is active, the review goes to the human.`];
+    for (const skill of SKILLS) {
+      expect(line(target, skill)).toEqual(expected(ROLE_MODEL_ROUTES.reviewer.codex.model));
+      expect(line(target, skill, withReviewer('x', 'gpt-other'))).toEqual(expected('gpt-other'));
+    }
+  });
+
+  it('never appears in another Skill', () => {
+    for (const skill of ['sdd-review', 'sdd-security-check', 'sdd-steering', 'sdd-commit', 'simple-task']) {
+      for (const target of ['claude-code', 'omp', 'codex', 'antigravity'] as const) expect(line(target, skill, withReviewer('x', 'gpt-other'))).toEqual([]);
+    }
+  });
+});
