@@ -437,6 +437,16 @@ describe('WorkflowEngineService schema-v5 governance', () => {
       .rejects.toMatchObject({ code: 'ENOENT' });
   });
 
+  it('reports the revision conflict when the other process releases the lock during the path check', async () => {
+    const submission = { projectRoot, featureName: 'payments', phase: 'requirements' as const, content: requirements, expectedRevision: 0, expectedArtifactSha256: null };
+    await workflow.submitPhaseArtifact(submission);
+    const exists = fileSystem.exists.bind(fileSystem);
+    jest.spyOn(fileSystem, 'exists').mockImplementation(async candidate =>
+      candidate.endsWith('.workflow.lock') || exists(candidate));
+
+    await expect(workflow.submitPhaseArtifact(submission)).rejects.toMatchObject({ code: 'RevisionConflict' });
+  });
+
   it('binds task review and approval to the submitted tasks revision', async () => {
     await submitAndApproveDesign();
     const submitted = await workflow.submitPhaseArtifact({ projectRoot, featureName: 'payments', phase: 'tasks', content: tasks, expectedRevision: 0, expectedArtifactSha256: null, reviewTestCases: true });

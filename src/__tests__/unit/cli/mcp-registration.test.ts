@@ -164,6 +164,66 @@ describe('MCP runtime registration', () => {
     expect(fs.readFileSync(config, 'utf8')).toBe(edited);
   });
 
+  describe('when Codex saves its own tables before the end marker', () => {
+    const END = '# <<< sdd-mcp managed runtime\n';
+    // The bytes that `codex mcp add other -- echo hi` (codex-cli 0.180.0) puts before the end marker.
+    const ADDED = '\n[mcp_servers.other]\ncommand = "echo"\nargs = ["hi"]\n';
+    const paths = getTargetPolicy('codex').defaultPaths;
+    let config: string;
+
+    async function installThenInsert(inserted: string, prior = '', after = '') {
+      config = path.join(root, paths.runtimeConfig);
+      fs.mkdirSync(path.dirname(config), { recursive: true });
+      fs.writeFileSync(config, prior);
+      const { registration } = await registerRuntimeLocked(root, 'codex', paths);
+      const installed = fs.readFileSync(config, 'utf8');
+      const drifted = installed.replace(END, `${inserted}${END}${after}`);
+      fs.writeFileSync(config, drifted);
+      return { registration, installed, drifted };
+    }
+
+    it.each([
+      ['with its manifest record', true],
+      ['without a manifest record', false],
+    ])('moves them after the block %s', async (_case, recorded) => {
+      const after = '\n[tui]\nscreen_reader_detection_done = true\n';
+      const { registration, installed, drifted } = await installThenInsert(ADDED, 'model = "gpt"\n', after);
+
+      const repaired = await registerRuntimeLocked(root, 'codex', paths, recorded ? registration : undefined);
+
+      const next = fs.readFileSync(config, 'utf8');
+      expect(next).toBe(`${installed}${ADDED}${after}`);
+      expect(parseToml(next)).toEqual(parseToml(drifted));
+      expect(repaired.registration).toEqual(registration);
+      const rerun = await registerRuntimeLocked(root, 'codex', paths, repaired.registration);
+      expect(rerun.installed).toEqual([]);
+    });
+
+    it.each([
+      ['a key of the SDD entry', 'enabled = false\n'],
+      ['a subtable of the SDD entry', '\n[mcp_servers.sdd-mcp.env]\nMODE = "custom"\n'],
+      ['an SDD subtable after another table', `${ADDED}\n[mcp_servers.sdd-mcp.env]\nMODE = "custom"\n`],
+    ])('still refuses %s', async (_case, inserted) => {
+      const { registration, drifted } = await installThenInsert(inserted);
+
+      await expect(registerRuntimeLocked(root, 'codex', paths, registration))
+        .rejects.toMatchObject({ configPath: config, reason: 'modified-entry' });
+      await expect(registerRuntimeLocked(root, 'codex', paths))
+        .rejects.toMatchObject({ configPath: config, reason: 'unowned-region' });
+      expect(fs.readFileSync(config, 'utf8')).toBe(drifted);
+    });
+
+    it('still refuses an edited SDD entry next to another table', async () => {
+      const { registration, drifted } = await installThenInsert(ADDED);
+      const edited = drifted.replace('startup_timeout_sec = 30', 'startup_timeout_sec = 90');
+      fs.writeFileSync(config, edited);
+
+      await expect(registerRuntimeLocked(root, 'codex', paths, registration))
+        .rejects.toMatchObject({ configPath: config, reason: 'modified-entry' });
+      expect(fs.readFileSync(config, 'utf8')).toBe(edited);
+    });
+  });
+
   it('keeps malformed configuration failures distinct from ownership conflicts', async () => {
     const paths = getTargetPolicy('omp').defaultPaths;
     const config = path.join(root, paths.runtimeConfig);

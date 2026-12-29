@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.2.1] - 2026-12-29
+
+### Fixed
+- **Codex setup after a Codex config change:** Codex can write its own tables, for example from `codex mcp add`, before the end marker of the SDD block in `config.toml`. `setup-global` then stopped with a `modified-entry` conflict and did not update the Codex Skills and agents. It now moves those tables after the block, unchanged, and continues. It still refuses a changed SDD entry.
+- **Two processes on one feature:** A workflow call could fail with `ENOENT` when another process released the workflow lock during the path check. The check now treats a file that disappears as an absent file, so the call waits for the lock and gives the correct result, for example `RevisionConflict`.
+
 ## [7.2.0] - 2026-12-29
 
 Target release: `7.2.0`.
