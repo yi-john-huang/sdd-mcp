@@ -1,16 +1,33 @@
-<!-- sdd-context schema=2 phase=tasks source=d41272fbaefb35bd4debf887fd4fd39fde34279f9b762a3d53b24d334dc5d012 payload=0d0b61f6dded2f3e94aad55b15e418e3bd75976851d1aed8f963297908536ebc -->
+<!-- sdd-context schema=2 phase=implementation source=6bd7d84ca2bb9183208cd4bbadc5c78fe4cf00a55a2cd655a8cbc92c164cfdaf payload=5135b0246d51c2be62066b58757bef44873a598f3bc7ccc8a3e744b0e206ce7e -->
 # SDD Context: review-rounds-e2e-acceptance
 
 ## Workflow State
-- Effective phase: tasks
+- Effective phase: implementation
 - Phase status: approved
 - Requirements: approved
 - Design: approved
 - Tasks: approved
 - Test-case review: reviewed
 
+## Implementation Progress
+- Revision: 40
+- Completed: 11/40
+- Active: 0
+- Blocked: 0
+- 1.1: completed (verified)
+- 1.2: completed (verified)
+- 1.3: completed (verified)
+- 1.4: completed (verified)
+- 1.5: completed (verified)
+- 2.1: completed (verified)
+- 2.2: completed (verified)
+- 2.3: completed (verified)
+- 2.4: completed (verified)
+- 2.5: completed (verified)
+- 2.6: completed (verified)
+
 ## Next Action
-Start governed implementation.
+Select a ready task: 3.1, 4.3, 5.1, 8.1.
 
 ## Source References
 - requirements.md
@@ -86,7 +103,5 @@ Start governed implementation.
 - Codex and Antigravity read the same Skill files, so their rendered Skill files stay byte-identical.
 - On Claude Code and OMP, the host runs `sdd-review` on the model of the `reviewer` role. The author of a fix is therefore the `sdd-implement` session, and the code review rounds run from that Skill.
 - The present limits on Skill size stay in force (NFR-2).
-- The requester decided on 2026-12-28: one feature for the three parts; only blocking findings start a new round; the code review gate runs one time for each feature; a different model on any host counts as another model.
-- The requester did not select "no regression" as a success measure. This document keeps backward compatibility as a constraint (NFR-1), because the package is published and has existing users.
-- ## Summary
 - {
+- }]
