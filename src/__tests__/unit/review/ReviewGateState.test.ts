@@ -136,7 +136,9 @@ describe('the gated marker in spec.json', () => {
   it('keeps the key when the 7.1.0 copy rule rewrites the file', async () => {
     await createEngine(fileSystem).initializeFeature({ projectRoot, featureName: 'payments', description: 'Govern checkout', language: 'en' });
     const raw = await read('payments');
-    raw.review_gates = full;
+    // This feature has no tasks yet, so it cannot have a completion record.
+    const { completed: _completed, ...stored } = full;
+    raw.review_gates = stored;
     // Version 7.1.0 copies unknown top-level keys and rebuilds the objects that it knows.
     const rewritten = {
       ...structuredClone(raw), schema_version: 5, phase: raw.phase, approvals: raw.approvals,
@@ -145,7 +147,7 @@ describe('the gated marker in spec.json', () => {
     };
     await writeFile(specPathOf(projectRoot, 'payments'), `${JSON.stringify(rewritten, null, 2)}\n`);
     await submit('payments');
-    expect((await read('payments')).review_gates).toEqual(full);
+    expect((await read('payments')).review_gates).toEqual(stored);
   });
 
   it('refuses an unknown version on a read and on a write, with no change to the file', async () => {

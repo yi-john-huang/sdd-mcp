@@ -54,6 +54,15 @@ describe('GateService: check-command and set-command', () => {
     await writeFile(specPathOf(projectRoot, featureName), JSON.stringify(value));
   }
 
+  async function submitTasks(featureName: string, content: string) {
+    for (const [phase, artifact] of [['requirements', requirements], ['design', design]] as const) {
+      const { artifact: { sha256 } } = await engine.submitPhaseArtifact({ projectRoot, featureName, phase, content: artifact, expectedRevision: 0, expectedArtifactSha256: null });
+      await engine.approve({ projectRoot, featureName, phase, expectedRevision: 1, expectedArtifactSha256: sha256 });
+    }
+    const { artifact: { sha256 } } = await engine.submitPhaseArtifact({ projectRoot, featureName, phase: 'tasks', content, expectedRevision: 0, expectedArtifactSha256: null, reviewTestCases: false });
+    return () => engine.approve({ projectRoot, featureName, phase: 'tasks', expectedRevision: 1, expectedArtifactSha256: sha256 });
+  }
+
   beforeEach(async () => {
     projectRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-gate-'));
     configPath = path.join(projectRoot, '.spec', 'sdd-config.json');
@@ -190,8 +199,22 @@ describe('GateService: check-command and set-command', () => {
     expect((await spec('two')).review_gates.regression.pass).toBeDefined();
   });
 
+  /** Completes the only task of the feature with caller evidence. */
+  async function completeTask(): Promise<void> {
+    const reporting = createEngine(fileSystem, { env: { SDD_EVIDENCE_MODE: 'self-reported' } });
+    const evidence = (exitCode: number) => ({ command: 'jest', exitCode, summary: 'Expected: 1 Received: 2' });
+    await reporting.beginImplementation({ projectRoot, featureName: 'one' });
+    const steps: Array<['start' | 'record-red' | 'record-green' | 'complete', object]> = [['start', {}], ['record-red', { evidence: evidence(1) }], ['record-green', { evidence: evidence(0) }], ['complete', { evidence: evidence(0), affectedArtifacts: ['src/a.e2e.test.ts'] }]];
+    for (const [expectedRevision, [action, extra]] of steps.entries()) {
+      await reporting.recordTaskProgress({ projectRoot, featureName: 'one', taskNumber: '1.1', action, expectedRevision, ...extra });
+    }
+  }
+
   it('should set the command and keep the final gate results of a complete feature', async () => {
+    await (await submitTasks('one', withoutCase))();
+    await completeTask();
     await storePass('one', { completed: { identity: 'a'.repeat(64), regression: 'passed', code_review: 'consensus' } });
+    await writeFile(specPathOf(projectRoot, 'one'), JSON.stringify({ ...await spec('one'), phase: 'implementation-completed' }));
     const before = await specBytes(projectRoot, 'one');
     expect(await call('set-command')).toMatchObject({ changed: true });
     expect(await specBytes(projectRoot, 'one')).toBe(before);
@@ -206,15 +229,6 @@ describe('GateService: check-command and set-command', () => {
   });
 
   describe('the approval of the tasks phase', () => {
-    async function submitTasks(featureName: string, content: string) {
-      for (const [phase, artifact] of [['requirements', requirements], ['design', design]] as const) {
-        const { artifact: { sha256 } } = await engine.submitPhaseArtifact({ projectRoot, featureName, phase, content: artifact, expectedRevision: 0, expectedArtifactSha256: null });
-        await engine.approve({ projectRoot, featureName, phase, expectedRevision: 1, expectedArtifactSha256: sha256 });
-      }
-      const { artifact: { sha256 } } = await engine.submitPhaseArtifact({ projectRoot, featureName, phase: 'tasks', content, expectedRevision: 0, expectedArtifactSha256: null, reviewTestCases: false });
-      return () => engine.approve({ projectRoot, featureName, phase: 'tasks', expectedRevision: 1, expectedArtifactSha256: sha256 });
-    }
-
     it('should need a valid regression command when the map has an e2e case', async () => {
       const approve = await submitTasks('one', withCase);
       const missing = await refused(approve);

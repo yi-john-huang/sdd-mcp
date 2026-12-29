@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { GitPort } from '../../domain/ports.js';
 import type { TreeBinding, TreeDirtyEntry, TreeUnavailableReason } from '../../domain/types.js';
 import { dirtyEntries } from './JevChangeManifest.js';
-import { MAX_STORED_DIRTY_ENTRIES } from './TreeBindingCodec.js';
+import { MAX_STORED_DIRTY_ENTRIES, storableTree } from './TreeBindingCodec.js';
 
 /**
  * A content-addressed fingerprint of the project's working tree: the map from path to the git object id
@@ -49,9 +49,18 @@ async function locate(git: GitPort, projectRoot: string): Promise<Location> {
   return { top, prefix };
 }
 
-async function headCommit(git: GitPort, top: string): Promise<string | null> {
+async function headCommit(git: GitPort, top: string, strict: boolean): Promise<string | null> {
   const result = await git.run(['rev-parse', '--verify', '--quiet', 'HEAD'], top);
-  return result.ok ? trimmed(result.stdout) || null : null;
+  const commit = result.ok ? trimmed(result.stdout) : '';
+  if (commit) return commit;
+  if (strict) await assertUnbornBranch(git, top);
+  return null;
+}
+
+/** A failed lookup looks like a branch with no commit, and the fingerprint would then miss every clean file. */
+async function assertUnbornBranch(git: GitPort, top: string): Promise<void> {
+  const status = await required(git, ['status', '--porcelain=v2', '--branch'], top, 'git-failed');
+  if (!status.toString('utf8').split('\n').includes('# branch.oid (initial)')) throw new Unavailable('git-failed');
 }
 
 /** Project-relative path to blob or gitlink id at `commit`; empty for an unborn branch. */
@@ -113,9 +122,9 @@ interface Observation {
   readonly location: Location;
 }
 
-async function observe(git: GitPort, projectRoot: string): Promise<Observation> {
+async function observe(git: GitPort, projectRoot: string, strict: boolean): Promise<Observation> {
   const location = await locate(git, projectRoot);
-  const head = await headCommit(git, location.top);
+  const head = await headCommit(git, location.top, strict);
   const dirty = await liveDirty(git, location);
   const map = overlay(await baseMap(git, location, head), dirty);
   const truncated = dirty.length > MAX_STORED_DIRTY_ENTRIES;
@@ -128,6 +137,11 @@ async function observe(git: GitPort, projectRoot: string): Promise<Observation> 
     dirtyTruncated: truncated,
   };
   return { tree, map, location };
+}
+
+export interface ObserveOptions {
+  /** For a gated feature: a failed `HEAD` lookup is not a branch with no commit, and the tree always fits the stored format. */
+  readonly strict?: boolean;
 }
 
 export interface TreeComparison {
@@ -152,24 +166,26 @@ async function diffFrom(git: GitPort, current: Observation, from: TreeBinding | 
  * Changes committed after `from` count, because the comparison is content to content.
  * Never rejects: a git failure or the deadline makes the tree or the path set `unavailable`, each on its own.
  */
-export async function compareTree(git: GitPort | undefined, projectRoot: string, from: TreeBinding | undefined, deadlineMs = DEFAULT_TREE_DEADLINE_MS): Promise<TreeComparison> {
+export async function compareTree(git: GitPort | undefined, projectRoot: string, from: TreeBinding | undefined, deadlineMs = DEFAULT_TREE_DEADLINE_MS, { strict = false }: ObserveOptions = {}): Promise<TreeComparison> {
   if (!git) return { tree: { status: 'unavailable', reason: 'git-unavailable' }, changed: UNAVAILABLE_CHANGES };
   let current: Observation;
   try {
-    current = await withDeadline(observe(git, projectRoot), deadlineMs);
+    current = await withDeadline(observe(git, projectRoot, strict), deadlineMs);
   } catch (error) {
     return { tree: { status: 'unavailable', reason: error instanceof Unavailable ? error.reason : 'git-failed' }, changed: UNAVAILABLE_CHANGES };
   }
+  const tree = strict ? storableTree(current.tree) : current.tree;
+  if (tree.status === 'unavailable') return { tree, changed: UNAVAILABLE_CHANGES };
   try {
-    return { tree: current.tree, changed: await withDeadline(diffFrom(git, current, from), deadlineMs) };
+    return { tree, changed: await withDeadline(diffFrom(git, current, from), deadlineMs) };
   } catch {
-    return { tree: current.tree, changed: UNAVAILABLE_CHANGES };
+    return { tree, changed: UNAVAILABLE_CHANGES };
   }
 }
 
 /** Never rejects: any git failure or the deadline yields `unavailable` with a reason. */
-export async function observeTree(git: GitPort | undefined, projectRoot: string, deadlineMs = DEFAULT_TREE_DEADLINE_MS): Promise<TreeBinding> {
-  return (await compareTree(git, projectRoot, undefined, deadlineMs)).tree;
+export async function observeTree(git: GitPort | undefined, projectRoot: string, deadlineMs = DEFAULT_TREE_DEADLINE_MS, options: ObserveOptions = {}): Promise<TreeBinding> {
+  return (await compareTree(git, projectRoot, undefined, deadlineMs, options)).tree;
 }
 
 /** Paths whose content differs between `from` and the live tree, sorted. Unavailable when `from` cannot be rebuilt. */

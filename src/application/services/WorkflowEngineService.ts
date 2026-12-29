@@ -22,14 +22,14 @@ import {
 import { InvalidFeatureNameError, SpecPathResolver, validateFeatureName } from './SpecPathResolver.js';
 import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowValidationService.js';
 import { GovernanceError } from './WorkflowErrors.js';
-import { gatesStatus, reviewNextAction, statusGuide, type GatesStatus, type ReviewNextAction } from './GateStatus.js';
+import { COMPLETED_BY_OLDER_RUNTIME, gatesStatus, reviewNextAction, statusGuide, type GatesStatus, type ReviewNextAction } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
 import { acceptanceSummary, parseAcceptanceMap, type AcceptanceSummary } from './AcceptanceMap.js';
 import { activeReviewers, applyCycleEvent, openFindings, requiredFixes, settle, type CycleContext } from './ReviewCycle.js';
 import { prepareEvent, ReviewEventStore } from './ReviewEventStore.js';
 import { currentCycle, initialReviewGates, mutateGates, parseReviewGates, requireReviewGates, REVIEW_TYPES, type ReviewCycleRecord, type ReviewGates } from './ReviewGateState.js';
 import { assertTreeBinding, parseTreeBinding, serializeTreeBinding } from './TreeBindingCodec.js';
-import { DEFAULT_TREE_DEADLINE_MS, compareTree } from './WorkingTreeFingerprint.js';
+import { DEFAULT_TREE_DEADLINE_MS, compareTree, observeTree } from './WorkingTreeFingerprint.js';
 import { unmatchedArtifacts } from './ObservedArtifactCheck.js';
 import { FilesystemLockCompromisedError, withFilesystemLock } from '../../utils/withFilesystemLock.js';
 
@@ -49,6 +49,25 @@ interface TransitionContext {
 }
 
 const MAX_DRIFT_PATHS = 50;
+
+/** The task whose verification was observed last, with its tree when one was bound. */
+interface VerificationAnchor { readonly taskNumber: string; readonly tree: TreeBinding | undefined; readonly strict: boolean }
+
+/** Names the cause when the stored phase is the completed one and this runtime reads the feature as not complete. */
+function withOlderCompletion(status: DurableFeatureStatus, storedBytes: string): DurableFeatureStatus {
+  if (!status.gates || status.phase !== WorkflowPhase.IMPLEMENTATION) return status;
+  const stored = JSON.parse(storedBytes) as { phase?: unknown };
+  return stored.phase === WorkflowPhase.IMPLEMENTATION_COMPLETED ? { ...status, blockers: [...status.blockers, COMPLETED_BY_OLDER_RUNTIME] } : status;
+}
+
+/** A starting point that cannot be compared gives no change list, so no reviewer round can open. */
+function featureStartWarning(gates: ReviewGates | undefined): { warnings?: readonly string[] } {
+  const start = gates?.feature_start;
+  if (!gates || (start?.status === 'bound' && start.dirty_truncated !== true)) return {};
+  const unbound = start?.status === 'unavailable' ? String(start.reason) : 'it was not stored';
+  const reason = start?.status === 'bound' ? 'the list of uncommitted files does not fit' : unbound;
+  return { warnings: [`The starting point of this feature cannot be compared (${reason}). The code review will be a human review.`] };
+}
 
 const sameArgv = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((element, index) => element === b[index]);
 
@@ -614,7 +633,10 @@ export class WorkflowEngineService {
   async beginImplementation(request: FeatureRequest): Promise<{
     featureName: string; phase: WorkflowPhase.IMPLEMENTATION | WorkflowPhase.IMPLEMENTATION_COMPLETED; ready: true;
     revision: number; tasks: { completed: number; total: number; active: number; blocked: number }; nextAction: NextAction; handoff: HandoffPublication;
+    /** For a gated feature: why the code review will be a human review. */
+    warnings?: readonly string[];
   }> {
+    const start = await this.observeFeatureStart(request);
     return this.withLockedFeature(request.projectRoot, request.featureName, true, async ({ featureRoot, spec, commitSpec }) => {
       await this.assertNoApprovedArtifactDrift(featureRoot, spec);
       const tasksRecord = spec.approvals.tasks;
@@ -650,14 +672,25 @@ export class WorkflowEngineService {
           };
         }
         spec.implementation = { revision: tasksRecord.validation.status === 'legacy-accepted' ? 1 : 0, tasks_revision: tasksRecord.revision, legacy_imported: tasksRecord.validation.status === 'legacy-accepted', tasks: taskStates };
-        spec.phase = this.allComplete(spec.implementation) ? WorkflowPhase.IMPLEMENTATION_COMPLETED : WorkflowPhase.IMPLEMENTATION;
+        spec.phase = this.implementationPhase(spec, spec.implementation);
         spec.updated_at = new Date().toISOString();
+        if (start) spec.review_gates = mutateGates(requireReviewGates(spec), (draft) => { draft.feature_start = serializeTreeBinding(start); }, { observationOnly: true });
         await commitSpec(spec);
       }
       const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
       const counts = this.implementationCounts(spec.implementation!);
-      return { featureName: request.featureName, phase: spec.phase as WorkflowPhase.IMPLEMENTATION | WorkflowPhase.IMPLEMENTATION_COMPLETED, ready: true, revision: spec.implementation!.revision, tasks: counts, nextAction: this.resolveNextAction(spec), handoff };
+      return { featureName: request.featureName, phase: spec.phase as WorkflowPhase.IMPLEMENTATION | WorkflowPhase.IMPLEMENTATION_COMPLETED, ready: true, revision: spec.implementation!.revision, tasks: counts, nextAction: this.resolveNextAction(spec), handoff, ...featureStartWarning(spec.review_gates) };
     });
+  }
+
+  /**
+   * The tree at the start of a gated implementation, observed outside the feature lock. It is the base of the code
+   * review. Any git problem gives an unavailable tree and never stops the start.
+   */
+  private async observeFeatureStart(request: FeatureRequest): Promise<TreeBinding | undefined> {
+    const starts = await this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ spec }) =>
+      spec.review_gates !== undefined && !spec.implementation && spec.approvals.tasks.approved);
+    return starts ? observeTree(this.git, path.resolve(request.projectRoot), this.treeDeadlineMs, { strict: true }) : undefined;
   }
 
   /**
@@ -690,10 +723,12 @@ export class WorkflowEngineService {
   private async observeForAction(request: RecordTaskProgressRequest): Promise<{ tree?: TreeBinding; unmatched?: readonly string[] }> {
     if (!TREE_ACTIONS.has(request.action)) return {};
     const projectRoot = path.resolve(request.projectRoot);
-    const start = request.action === 'complete' && this.git && this.fileSystem
-      ? await this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ spec }) => spec.implementation?.tasks[request.taskNumber]?.start_tree)
-      : undefined;
-    const { tree, changed } = await compareTree(this.git, projectRoot, start, this.treeDeadlineMs);
+    const { start, strict } = this.git && this.fileSystem
+      ? await this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ spec }) => ({
+          start: request.action === 'complete' ? spec.implementation?.tasks[request.taskNumber]?.start_tree : undefined, strict: spec.review_gates !== undefined,
+        }))
+      : { start: undefined, strict: false };
+    const { tree, changed } = await compareTree(this.git, projectRoot, start, this.treeDeadlineMs, { strict });
     if (request.action !== 'complete' || tree.status !== 'bound' || changed.status !== 'ok' || !this.fileSystem) return { tree };
     const fileSystem = this.fileSystem;
     const specsRoot = path.join(projectRoot, '.spec', 'specs');
@@ -779,7 +814,7 @@ export class WorkflowEngineService {
         task.status = 'blocked'; task.blocked_from = prior as 'in-progress' | 'red-observed' | 'green-observed'; task.blocker = request.blocker.trim();
       }
       implementation.revision += 1;
-      spec.phase = this.allComplete(implementation) ? WorkflowPhase.IMPLEMENTATION_COMPLETED : WorkflowPhase.IMPLEMENTATION;
+      spec.phase = this.implementationPhase(spec, implementation);
       spec.updated_at = new Date().toISOString();
       await commitSpec(spec);
       const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
@@ -902,8 +937,8 @@ export class WorkflowEngineService {
       request.projectRoot,
       request.featureName,
       false,
-      async ({ projectRoot, featureRoot, spec }) => ({
-        status: await this.withGateStatus(await this.buildStatus(projectRoot, request.featureName, featureRoot, spec), { projectRoot, featureRoot }, spec, withDrift),
+      async ({ projectRoot, featureRoot, spec, currentSpecBytes }) => ({
+        status: withOlderCompletion(await this.withGateStatus(await this.buildStatus(projectRoot, request.featureName, featureRoot, spec), { projectRoot, featureRoot }, spec, withDrift), currentSpecBytes()),
         anchor: withDrift ? this.latestVerification(spec) : undefined,
       }),
     );
@@ -939,24 +974,24 @@ export class WorkflowEngineService {
   }
 
   /** The completed task whose verification was observed last, with its tree when one was bound. */
-  private latestVerification(spec: WorkflowSpecV5): { taskNumber: string; tree: TreeBinding | undefined } | undefined {
+  private latestVerification(spec: WorkflowSpecV5): VerificationAnchor | undefined {
     let latest: { taskNumber: string; tree: TreeBinding | undefined; observedAt: string } | undefined;
     for (const [taskNumber, task] of Object.entries(spec.implementation?.tasks ?? {})) {
       const verification = task.evidence.verification;
       if (task.status !== 'completed' || !verification) continue;
       if (!latest || verification.observedAt > latest.observedAt) latest = { taskNumber, tree: verification.workingTree, observedAt: verification.observedAt };
     }
-    return latest && { taskNumber: latest.taskNumber, tree: latest.tree };
+    return latest && { taskNumber: latest.taskNumber, tree: latest.tree, strict: spec.review_gates !== undefined };
   }
 
   /** Compares the live tree with the latest verified one; never writes spec.json. */
   private async verificationDrift(
     projectRoot: string,
-    anchor: { taskNumber: string; tree: TreeBinding | undefined },
+    anchor: VerificationAnchor,
   ): Promise<Pick<DurableFeatureStatus, 'verificationDrift' | 'verificationBinding'>> {
     const verified = anchor.tree;
     if (verified?.status !== 'bound' || !this.git) return { verificationBinding: 'unavailable' };
-    const { tree: current, changed } = await compareTree(this.git, projectRoot, verified, this.treeDeadlineMs);
+    const { tree: current, changed } = await compareTree(this.git, projectRoot, verified, this.treeDeadlineMs, { strict: anchor.strict });
     if (current.status !== 'bound') return { verificationBinding: 'unavailable' };
     if (current.sha256 === verified.sha256) return {};
     const drift: VerificationDrift = changed.status === 'ok'
@@ -1605,6 +1640,23 @@ export class WorkflowEngineService {
   private phaseValue(phase: ApprovablePhase): WorkflowPhase { return phase === 'requirements' ? WorkflowPhase.REQUIREMENTS : phase === 'design' ? WorkflowPhase.DESIGN : WorkflowPhase.TASKS; }
   private legacyPhaseValue(value: string): WorkflowPhase { if (value.startsWith('tasks')) return WorkflowPhase.TASKS; if (value.startsWith('design')) return WorkflowPhase.DESIGN; if (value.startsWith('requirements')) return WorkflowPhase.REQUIREMENTS; return WorkflowPhase.INIT; }
   private implementationCounts(value: NonNullable<WorkflowSpecV5['implementation']>) { const tasks = Object.values(value.tasks); return { completed: tasks.filter((t) => t.status === 'completed').length, total: tasks.length, active: tasks.filter((t) => ['in-progress', 'red-observed', 'green-observed'].includes(t.status)).length, blocked: tasks.filter((t) => t.status === 'blocked').length }; }
+  /** A gated feature completes with its gates and not with its last task. */
+  private implementationPhase(spec: WorkflowSpecV5, implementation: NonNullable<WorkflowSpecV5['implementation']>): WorkflowPhase {
+    const completed = this.allComplete(implementation) && (spec.review_gates === undefined || spec.review_gates.completed !== undefined);
+    return completed ? WorkflowPhase.IMPLEMENTATION_COMPLETED : WorkflowPhase.IMPLEMENTATION;
+  }
+
+  /** Reads the completed phase of an older runtime as the phase that this runtime would store; the next write corrects it. */
+  private correctOlderCompletion(spec: WorkflowSpecV5): void {
+    if (spec.phase !== WorkflowPhase.IMPLEMENTATION_COMPLETED || !spec.implementation || !this.allComplete(spec.implementation)) return;
+    spec.phase = this.implementationPhase(spec, spec.implementation);
+  }
+
+  private assertCompletionRecord(spec: WorkflowSpecV5): void {
+    if (!spec.review_gates?.completed || (spec.implementation && this.allComplete(spec.implementation))) return;
+    throw new GovernanceError('StateInvariantViolation', 'review_gates.completed exists before every task is complete. Restore a known state of spec.json.');
+  }
+
   private allComplete(value: NonNullable<WorkflowSpecV5['implementation']>): boolean { const tasks = Object.values(value.tasks); return tasks.length > 0 && tasks.every((task) => task.status === 'completed'); }
   private invalidTransition(action: string, status: TaskStatus, observed?: ObservedEvidenceResult): never {
     if (observed) {
@@ -1741,6 +1793,7 @@ export class WorkflowEngineService {
         : this.normalizeV5Implementation(raw.implementation),
       ...('review_gates' in raw ? { review_gates: parseReviewGates(raw.review_gates) } : {}),
     } as WorkflowSpecV5;
+    this.correctOlderCompletion(spec);
     this.assertV5Invariants(spec);
     return spec;
   }
@@ -1978,10 +2031,9 @@ export class WorkflowEngineService {
       this.assertImplementationTasks(spec.implementation);
     }
 
+    this.assertCompletionRecord(spec);
     const expectedPhase = spec.implementation
-      ? this.allComplete(spec.implementation)
-        ? WorkflowPhase.IMPLEMENTATION_COMPLETED
-        : WorkflowPhase.IMPLEMENTATION
+      ? this.implementationPhase(spec, spec.implementation)
       : spec.approvals.tasks.generated
         ? WorkflowPhase.TASKS
         : spec.approvals.design.generated

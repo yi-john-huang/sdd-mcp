@@ -5,7 +5,7 @@
   "language": "en",
   "phase": "implementation",
   "created_at": "2026-12-28T15:16:38.441Z",
-  "updated_at": "2026-12-29T04:03:11.668Z",
+  "updated_at": "2026-12-29T04:12:01.064Z",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -54,7 +54,7 @@
     }
   },
   "implementation": {
-    "revision": 85,
+    "revision": 105,
     "tasks_revision": 3,
     "legacy_imported": false,
     "tasks": {
@@ -5484,8 +5484,114 @@
         "dependencies": [
           "1.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+            "exit_code": 1,
+            "summary": "  +         \"taskState\": \"pending\",\n    +       },\n          ],\n    +     \"kind\": \"select-task\",\n    +   },\n    +   \"phase\": \"implementation\",\n    +   \"ready\": true,\n    +   \"revision\": 0,\n    +   \"tasks\": Object {\n    +     \"active\": 0,\n    +     \"blocked\": 0,\n    +     \"completed\": 0,\n    +     \"total\": 2,\n    +   },\n      }\n\n  ● the starting point and the task trees of a gated feature › should start with a warning and complete a task with a failed HEAD lookup\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  2\n    + Received  + 24\n\n      Object {\n    -   \"warnings\": Array [\n    -     StringContaining \"git-failed\",\n    +   \"featureName\": \"payments\",\n    +   \"handoff\": Object {\n    +     \"fingerprint\": \"09f28a60bb563187bad9857162ae6432138ba045154ff1d1900371ef03ac2461\",\n    +     \"path\": \"/tmp/sdd-gated-tree-aeatRJ/.spec/specs/payments/context/handoff.md\",\n    +     \"payloadEstimatedTokens\": [REDACTED],\n    +     \"status\": \"published\",\n    +   },\n    +   \"nextAction\": Object {\n    +     \"candidates\": Array [\n    +       Object {\n    +         \"taskNumber\": \"1.1\",\n    +         \"taskState\": \"pending\",\n    +       },\n          ],\n    +     \"kind\": \"select-task\",\n    +   },\n    +   \"phase\": \"implementation\",\n    +   \"ready\": true,\n    +   \"revision\": 0,\n    +   \"tasks\": Object {\n    +     \"active\": 0,\n    +     \"blocked\": 0,\n    +     \"completed\": 0,\n    +     \"total\": 2,\n    +   },\n      }\n\n  ● the starting point and the task trees of a gated feature › should start and complete a task in a project folder with a backslash in its path\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  2\n    + Received  + 24\n\n      Object {\n    -   \"warnings\": Array [\n    -     StringContaining \"git-failed\",\n    +   \"featureName\": \"payments\",\n    +   \"handoff\": Object {\n    +     \"fingerprint\": \"09f28a60bb563187bad9857162ae6432138ba045154ff1d1900371ef03ac2461\",\n    +     \"path\": \"/tmp/sdd-gated-tree-8CRW27/packages/back\\\\slash/.spec/specs/payments/context/h",
+            "observed_at": "2026-12-29T04:05:02.981Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+              "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts"
+            ],
+            "output_sha256": "a83162b743e3358df06a780606c1bbd7ba4937094159fc5070954d8b468d87f1",
+            "duration_ms": 2083,
+            "output_excerpt": "  +         \"taskState\": \"pending\",\n    +       },\n          ],\n    +     \"kind\": \"select-task\",\n    +   },\n    +   \"phase\": \"implementation\",\n    +   \"ready\": true,\n    +   \"revision\": 0,\n    +   \"tasks\": Object {\n    +     \"active\": 0,\n    +     \"blocked\": 0,\n    +     \"completed\": 0,\n    +     \"total\": 2,\n    +   },\n      }\n\n  ● the starting point and the task trees of a gated feature › should start with a warning and complete a task with a failed HEAD lookup\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  2\n    + Received  + 24\n\n      Object {\n    -   \"warnings\": Array [\n    -     StringContaining \"git-failed\",\n    +   \"featureName\": \"payments\",\n    +   \"handoff\": Object {\n    +     \"fingerprint\": \"09f28a60bb563187bad9857162ae6432138ba045154ff1d1900371ef03ac2461\",\n    +     \"path\": \"/tmp/sdd-gated-tree-aeatRJ/.spec/specs/payments/context/handoff.md\",\n    +     \"payloadEstimatedTokens\": [REDACTED],\n    +     \"status\": \"published\",\n    +   },\n    +   \"nextAction\": Object {\n    +     \"candidates\": Array [\n    +       Object {\n    +         \"taskNumber\": \"1.1\",\n    +         \"taskState\": \"pending\",\n    +       },\n          ],\n    +     \"kind\": \"select-task\",\n    +   },\n    +   \"phase\": \"implementation\",\n    +   \"ready\": true,\n    +   \"revision\": 0,\n    +   \"tasks\": Object {\n    +     \"active\": 0,\n    +     \"blocked\": 0,\n    +     \"completed\": 0,\n    +     \"total\": 2,\n    +   },\n      }\n\n  ● the starting point and the task trees of a gated feature › should start and complete a task in a project folder with a backslash in its path\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  2\n    + Received  + 24\n\n      Object {\n    -   \"warnings\": Array [\n    -     StringContaining \"git-failed\",\n    +   \"featureName\": \"payments\",\n    +   \"handoff\": Object {\n    +     \"fingerprint\": \"09f28a60bb563187bad9857162ae6432138ba045154ff1d1900371ef03ac2461\",\n    +     \"path\": \"/tmp/sdd-gated-tree-8CRW27/packages/back\\\\slash/.spec/specs/payments/context/handoff.md\",\n    +     \"payloadEstimatedTokens\": [REDACTED],\n    +     \"status\": \"published\",\n    +   },\n    +   \"nextAction\": Object {\n    +     \"candidates\": Array [\n    +       Object {\n    +         \"taskNumber\": \"1.1\",\n    +         \"taskState\": \"pending\",\n    +       },\n          ],\n    +     \"kind\": \"select-task\",\n    +   },\n    +   \"phase\": \"implementation\",\n    +   \"ready\": true,\n    +   \"revision\": 0,\n    +   \"tasks\": Object {\n    +     \"active\": 0,\n    +     \"blocked\": 0,\n    +     \"completed\": 0,\n    +     \"total\": 2,\n    +   },\n      }\n\nFAIL src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts\n  ● observeTree with the strict option › should be unavailable when only the HEAD lookup fails, and keep the present result without the option\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 6\n\n      Object {\n    -   \"reason\": \"git-failed\",\n    -   \"status\": \"unavailable\",\n    +   \"dirty\": Array [],\n    +   \"dirtyTruncated\": false,\n    +   \"head\": null,\n    +   \"prefix\": \"\",\n    +   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    +   \"status\": \"bound\",\n      }\n\n  ● observeTree with the strict option › should be unavailable when the lookup fails and the branch check gives a failed status command\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 6\n\n      Object {\n    -   \"reason\": \"git-failed\",\n    -   \"status\": \"unavailable\",\n    +   \"dirty\": Array [],\n    +   \"dirtyTruncated\": false,\n    +   \"head\": null,\n    +   \"prefix\": \"\",\n    +   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    +   \"status\": \"bound\",\n      }\n\n  ● observeTree with the strict option › should be unavailable when the lookup fails and the branch check gives a branch with a commit\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 6\n\n      Object {\n    -   \"reason\": \"git-failed\",\n    -   \"status\": \"unavailable\",\n    +   \"dirty\": Array [],\n    +   \"dirtyTruncated\": false,\n    +   \"head\": null,\n    +   \"prefix\": \"\",\n    +   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    +   \"status\": \"bound\",\n      }\n\n  ● observeTree with the strict option › should be unavailable when the lookup fails and the branch check gives an empty answer\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 6\n\n      Object {\n    -   \"reason\": \"git-failed\",\n    -   \"status\": \"unavailable\",\n    +   \"dirty\": Array [],\n    +   \"dirtyTruncated\": false,\n    +   \"head\": null,\n    +   \"prefix\": \"\",\n    +   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    +   \"status\": \"bound\",\n      }\n\n  ● observeTree with the strict option › should be unavailable when the lookup fails and the branch check gives a file with the text of the mark\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 6\n\n      Object {\n    -   \"reason\": \"git-failed\",\n    -   \"status\": \"unavailable\",\n    +   \"dirty\": Array [],\n    +   \"dirtyTruncated\": false,\n    +   \"head\": null,\n    +   \"prefix\": \"\",\n    +   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    +   \"status\": \"bound\",\n      }\n\n  ● observeTree with the strict option › should keep the head and the identity and mark the list for a path of 501 characters\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 7\n\n      Object {\n    -   \"dirty\": Array [],\n    -   \"dirtyTruncated\": true,\n    +   \"dirty\": Array [\n    +     Object {\n    +       \"path\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\n    +       \"token\": [REDACTED],\n    +     },\n    +   ],\n    +   \"dirtyTruncated\": false,\n        \"head\": \"903bdd29d67e55f388d4ddb44a469fd88045c624\",\n        \"prefix\": \"\",\n        \"sha256\": \"cc5fbb6fdd2ffaac54c0a1d45682ed64f057a626a83be0cb5279f3ab0dde8720\",\n        \"status\": \"bound\",\n      }\n\n  ● observeTree with the strict option › should keep the head and the identity and mark the list for a backslash in a path\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 7\n\n      Object {\n    -   \"dirty\": Array [],\n    -   \"dirtyTruncated\": true,\n    +   \"dirty\": Array [\n    +     Object {\n    +       \"path\": \"src/back\\\\slash.ts\",\n    +       \"token\": [REDACTED],\n    +     },\n    +   ],\n    +   \"dirtyTruncated\": false,\n        \"head\": \"903bdd29d67e55f388d4ddb44a469fd88045c624\",\n        \"prefix\": \"\",\n        \"sha256\": \"8a7353cd04fc6ea649e5c3e3134d7931eccaed2abc8962541b12ee34cb2a5039\",\n        \"status\": \"bound\",\n      }\n\n  ● observeTree with the strict option › should be unavailable when the path of the project folder does not fit\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  -  2\n    + Received  + 11\n\n      Object {\n    -   \"reason\": \"git-failed\",\n    -   \"status\": \"unavailable\",\n    +   \"dirty\": Array [\n    +     Object {\n    +       \"path\": \"a.ts\",\n    +       \"token\": [REDACTED],\n    +     },\n    +   ],\n    +   \"dirtyTruncated\": false,\n    +   \"head\": \"903bdd29d67e55f388d4ddb44a469fd88045c624\",\n    +   \"prefix\": \"packages/back\\\\slash/\",\n    +   \"sha256\": \"0ef1c4cda8890b020805ab752729b369b68af3c0ea07edd3f3ff113949018abf\",\n    +   \"status\": \"bound\",\n      }\n\nTest Suites: 2 failed, 2 total\nTests:       15 failed, 45 passed, 60 total\nSnapshots:   0 total\nTime:        1.779 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/WorkingTreeFingerprint.test.ts|src\\/__tests__\\/unit\\/workflow\\/WorkflowEngineService.tree-binding.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 6,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "d553dc1d962f0c43552acbe0f470c9a8c0c13f4b14b8d02270827210c4796a7e",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts\nPASS src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       60 passed, 60 total\nSnapshots:   0 total\nTime:        1.968 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/WorkingTreeFingerprint.test.ts|src\\/__tests__\\/unit\\/workflow\\/WorkflowEngineService.tree-binding.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:05:53.587Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+              "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts"
+            ],
+            "output_sha256": "f72d254bc629560080fba976c6d8aa223ad69278a5a033e82328522e20c0a67e",
+            "duration_ms": 2194,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts\nPASS src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       60 passed, 60 total\nSnapshots:   0 total\nTime:        1.968 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/WorkingTreeFingerprint.test.ts|src\\/__tests__\\/unit\\/workflow\\/WorkflowEngineService.tree-binding.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "f59ad16bad2097815090a8c50e93a70ea8d31e636b5261fd27cf1d64271a8ee8",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts\nPASS src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       60 passed, 60 total\nSnapshots:   0 total\nTime:        2.208 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/WorkingTreeFingerprint.test.ts|src\\/__tests__\\/unit\\/workflow\\/WorkflowEngineService.tree-binding.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:06:15.637Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+              "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts"
+            ],
+            "output_sha256": "40e4c75fc0fd100911ea999f067ef3ba4ccf04b1471dc14d5cdf0d567f532c87",
+            "duration_ms": 2521,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts\nPASS src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       60 passed, 60 total\nSnapshots:   0 total\nTime:        2.208 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/WorkingTreeFingerprint.test.ts|src\\/__tests__\\/unit\\/workflow\\/WorkflowEngineService.tree-binding.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "f59ad16bad2097815090a8c50e93a70ea8d31e636b5261fd27cf1d64271a8ee8",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+                  "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+                  "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+                },
+                {
+                  "path": "src/application/services/TreeBindingCodec.ts",
+                  "token": "410f479f29a185ad322368858d9f6478184db425"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/WorkingTreeFingerprint.ts",
           "src/application/services/TreeBindingCodec.ts",
@@ -5493,7 +5599,21 @@
           "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
           "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/WorkingTreeFingerprint.ts",
+          "src/application/services/TreeBindingCodec.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+          "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "f2f9b7bbbb1fe18a139c3b4e861a4882c38b92aeaf44d4dd4800c397b4242e06",
+          "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+          "prefix": "",
+          "dirty": [],
+          "dirty_truncated": false
+        }
       },
       "5.2": {
         "title": "Subject key, observation, and epoch",
@@ -5502,13 +5622,163 @@
           "4.3",
           "5.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ChangeIdentity.test.ts",
+            "exit_code": 1,
+            "summary": "  \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a git failure of one call\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    -   \"unavailable#1\",\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a change during a git failure\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    -   \"unavailable#1\",\n    -   \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a command that is changed and restored\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#2\",\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a changed command with no tree\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"unavailable#1\",\n    -   \"unavailable#2\",\n    -   \"unavailable#3\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a changed tree and command together\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    ",
+            "observed_at": "2026-12-29T04:06:57.935Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ChangeIdentity.test.ts"
+            ],
+            "output_sha256": "9fec0a320636a017d2abad0d00680523554fc8873399db579ff0f94807e4a01e",
+            "duration_ms": 1070,
+            "output_excerpt": "  \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a git failure of one call\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    -   \"unavailable#1\",\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a change during a git failure\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    -   \"unavailable#1\",\n    -   \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a command that is changed and restored\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#2\",\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a changed command with no tree\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   \"unavailable#1\",\n    -   \"unavailable#2\",\n    -   \"unavailable#3\",\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a changed tree and command together\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1\",\n    -   \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2\",\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should follow a first tree after no tree\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   \"unavailable#1\",\n    -   \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#2\",\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the epoch and the subject key › should keep the saved identity while there is no tree\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"changed\": true, \"observed\": {\"command_sha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"epoch\": 5, \"identity\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"subject\": \"unavailable#5\", \"tree\": {\"reason\": \"git-failed\", \"status\": \"unavailable\"}}\n    Received: undefined\n\n  ● the epoch and the subject key › should save only a changed observation, after every task and before the completion\n\n    TypeError: Cannot destructure property 'observed' of 'undefined' as it is undefined.\n\n  ● the change identity of a repository › should treat an edit correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should treat an edit in .spec/steering correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should treat an edit of the project config correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should treat an untracked file correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should treat an edit in .spec/specs correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should treat an edit in .spec/reviews correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should treat an ignored file correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should treat an edit and its undo between two looks correctly\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should not change when the same content is committed\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the change identity of a repository › should change neither the identity nor the epoch with no git port\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"changed\": false, \"observed\": {\"command_sha256\": \"10fd6bce95196abcbe5620afcfee6954b132262bf36f8ce081c9a9b2eced4402\", \"epoch\": 3, \"identity\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"subject\": \"unavailable#3\", \"tree\": {\"reason\": \"git-unavailable\", \"status\": \"unavailable\"}}\n    Received: undefined\n\n  ● the change identity of a repository › should change neither the identity nor the epoch with no repository\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"changed\": false, \"observed\": {\"command_sha256\": \"10fd6bce95196abcbe5620afcfee6954b132262bf36f8ce081c9a9b2eced4402\", \"epoch\": 3, \"identity\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"subject\": \"unavailable#3\", \"tree\": {\"reason\": \"not-a-git-repo\", \"status\": \"unavailable\"}}\n    Received: undefined\n\n  ● the change identity of a repository › should change neither the identity nor the epoch with a failed HEAD lookup\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"changed\": false, \"observed\": {\"command_sha256\": \"10fd6bce95196abcbe5620afcfee6954b132262bf36f8ce081c9a9b2eced4402\", \"epoch\": 3, \"identity\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"subject\": \"unavailable#3\", \"tree\": {\"reason\": \"git-failed\", \"status\": \"unavailable\"}}\n    Received: undefined\n\n  ● the change identity of a repository › should change neither the identity nor the epoch with the deadline\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"changed\": false, \"observed\": {\"command_sha256\": \"10fd6bce95196abcbe5620afcfee6954b132262bf36f8ce081c9a9b2eced4402\", \"epoch\": 3, \"identity\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"subject\": \"unavailable#3\", \"tree\": {\"reason\": \"timeout\", \"status\": \"unavailable\"}}\n    Received: undefined\n\n  ● the change identity of a repository › should change neither the identity nor the epoch with too many files\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"changed\": false, \"observed\": {\"command_sha256\": \"10fd6bce95196abcbe5620afcfee6954b132262bf36f8ce081c9a9b2eced4402\", \"epoch\": 3, \"identity\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"subject\": \"unavailable#3\", \"tree\": {\"reason\": \"too-many-changes\", \"status\": \"unavailable\"}}\n    Received: undefined\n\nTest Suites: 1 failed, 1 total\nTests:       24 failed, 24 total\nSnapshots:   0 total\nTime:        0.827 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeIdentity.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "079d3328e4332845b1a1abdd52986824953b749b82ebc4cc2ac8e6960d7a9e2a",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ChangeIdentity.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeIdentity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       24 passed, 24 total\nSnapshots:   0 total\nTime:        0.983 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeIdentity.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:07:19.811Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ChangeIdentity.test.ts"
+            ],
+            "output_sha256": "ec617af1f29212b33d75da765433d53d3a0359911b0093519d44ef6b69c52c17",
+            "duration_ms": 1312,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeIdentity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       24 passed, 24 total\nSnapshots:   0 total\nTime:        0.983 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeIdentity.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "3cd89a932fc3e62b6da59859587baf73cc329abebcaa64eec5914affe1fd1de7",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ChangeIdentity.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeIdentity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       24 passed, 24 total\nSnapshots:   0 total\nTime:        1.478 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeIdentity.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:08:30.634Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ChangeIdentity.test.ts"
+            ],
+            "output_sha256": "bf92622d78d698742e6f248c47da41092e9081123ee9b254b7a469fafc7157f3",
+            "duration_ms": 1823,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeIdentity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       24 passed, 24 total\nSnapshots:   0 total\nTime:        1.478 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeIdentity.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "3cd89a932fc3e62b6da59859587baf73cc329abebcaa64eec5914affe1fd1de7",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+                  "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+                  "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+                  "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+                },
+                {
+                  "path": "src/application/services/ChangeIdentity.ts",
+                  "token": "24142e822f1ca9615be4254d751a037e54bf37bd"
+                },
+                {
+                  "path": "src/application/services/TreeBindingCodec.ts",
+                  "token": "410f479f29a185ad322368858d9f6478184db425"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ChangeIdentity.ts",
           "src/__tests__/unit/review/ChangeIdentity.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ChangeIdentity.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "079d3328e4332845b1a1abdd52986824953b749b82ebc4cc2ac8e6960d7a9e2a",
+          "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+              "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+            },
+            {
+              "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+              "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+            },
+            {
+              "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+              "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+            },
+            {
+              "path": "src/application/services/ChangeIdentity.ts",
+              "token": "90e133802de752f39bbcb2cfe4b328dd123ce761"
+            },
+            {
+              "path": "src/application/services/TreeBindingCodec.ts",
+              "token": "410f479f29a185ad322368858d9f6478184db425"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+            },
+            {
+              "path": "src/application/services/WorkingTreeFingerprint.ts",
+              "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "5.3": {
         "title": "Feature change list",
@@ -5517,13 +5787,168 @@
           "1.4",
           "5.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ChangeList.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ChangeList.test.ts\n  ● the feature change list › should hold committed, uncommitted, new, and deleted files, and no workflow record\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the feature change list › should hold a file that was uncommitted at the start and is now reverted\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the feature change list › should be complete for a clean start and 500 uncommitted files now\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the feature change list › should fail when the starting commit no longer exists, and name it\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeCoverageUnavailable\",\n    -   \"details\": Object {\n    -     \"startCommit\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    -   },\n    -   \"message\": StringContaining \"human review\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should fail when the starting point is missing, also for unchanged content\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeCoverageUnavailable\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should fail when the starting point had no tree, also for unchanged content\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1",
+            "observed_at": "2026-12-29T04:08:39.982Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ChangeList.test.ts"
+            ],
+            "output_sha256": "4ea8b71bffe56d9e228218e9bfcf7dafe81e926ba84020aa6217043d8cd1c4e9",
+            "duration_ms": 1803,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ChangeList.test.ts\n  ● the feature change list › should hold committed, uncommitted, new, and deleted files, and no workflow record\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the feature change list › should hold a file that was uncommitted at the start and is now reverted\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the feature change list › should be complete for a clean start and 500 uncommitted files now\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● the feature change list › should fail when the starting commit no longer exists, and name it\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeCoverageUnavailable\",\n    -   \"details\": Object {\n    -     \"startCommit\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    -   },\n    -   \"message\": StringContaining \"human review\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should fail when the starting point is missing, also for unchanged content\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeCoverageUnavailable\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should fail when the starting point had no tree, also for unchanged content\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeCoverageUnavailable\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should fail when the starting point did not fit the format, also for unchanged content\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeCoverageUnavailable\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should give the reason when the current tree is unavailable: no git port\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeIdentityUnavailable\",\n    -   \"details\": Object {\n    -     \"reason\": \"git-unavailable\",\n    -   },\n    -   \"message\": StringContaining \"git-unavailable\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should give the reason when the current tree is unavailable: no repository\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeIdentityUnavailable\",\n    -   \"details\": Object {\n    -     \"reason\": \"not-a-git-repo\",\n    -   },\n    -   \"message\": StringContaining \"not-a-git-repo\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should give the reason when the current tree is unavailable: a git failure\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeIdentityUnavailable\",\n    -   \"details\": Object {\n    -     \"reason\": \"git-failed\",\n    -   },\n    -   \"message\": StringContaining \"git-failed\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should give the reason when the current tree is unavailable: the deadline\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeIdentityUnavailable\",\n    -   \"details\": Object {\n    -     \"reason\": \"timeout\",\n    -   },\n    -   \"message\": StringContaining \"timeout\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should give the reason when the current tree is unavailable: more than 2,000 uncommitted files\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ChangeIdentityUnavailable\",\n    -   \"details\": Object {\n    -     \"reason\": \"too-many-changes\",\n    -   },\n    -   \"message\": StringContaining \"too-many-changes\",\n    +   \"value\": undefined,\n      }\n\n  ● the feature change list › should accept 5,000 files and refuse 5,001\n\n    expect(received).toHaveLength(expected)\n\n    Matcher error: received value must have a length property whose value must be a number\n\n    Received has value: undefined\n\n  ● the feature change list › should refuse a list above 4 MiB, and each accepted list should fit one event file\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 2090\n    Received length: 0\n    Received array:  []\n\nTest Suites: 1 failed, 1 total\nTests:       14 failed, 14 total\nSnapshots:   0 total\nTime:        1.427 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeList.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "cdbacbb740dc0eccfa3eba2f9e132261ab5be72c2cb78be17497f60467886b78",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ChangeList.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeList.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        1.063 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeList.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:08:52.309Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ChangeList.test.ts"
+            ],
+            "output_sha256": "f657b8a045c3997b651f249e9d7b80161e5cc0fb5e39f7e02961d3c767bae079",
+            "duration_ms": 1358,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeList.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        1.063 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeList.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "c2a58e61c8511f3cdad87545a86b3c2197d373de951da4eb417d5408c5c046f6",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ChangeList.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeList.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        1.076 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeList.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:08:57.212Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ChangeList.test.ts"
+            ],
+            "output_sha256": "4ba161c2220d743abf651167d96a4f83ad64deb2f1819a16b6e82a779900d1b7",
+            "duration_ms": 1339,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ChangeList.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        1.076 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ChangeList.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "c2a58e61c8511f3cdad87545a86b3c2197d373de951da4eb417d5408c5c046f6",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+                  "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+                  "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ChangeList.test.ts",
+                  "token": "016d773c10e956b7d40527582181a1347f8bc579"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+                  "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+                },
+                {
+                  "path": "src/application/services/ChangeIdentity.ts",
+                  "token": "361e0025d3bf87d1ed2ae38a5da3b904d61cde42"
+                },
+                {
+                  "path": "src/application/services/TreeBindingCodec.ts",
+                  "token": "410f479f29a185ad322368858d9f6478184db425"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ChangeIdentity.ts",
           "src/__tests__/unit/review/ChangeList.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ChangeIdentity.ts",
+          "src/__tests__/unit/review/ChangeList.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "3cd89a932fc3e62b6da59859587baf73cc329abebcaa64eec5914affe1fd1de7",
+          "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+              "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+            },
+            {
+              "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+              "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+            },
+            {
+              "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+              "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+            },
+            {
+              "path": "src/application/services/ChangeIdentity.ts",
+              "token": "24142e822f1ca9615be4254d751a037e54bf37bd"
+            },
+            {
+              "path": "src/application/services/TreeBindingCodec.ts",
+              "token": "410f479f29a185ad322368858d9f6478184db425"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+            },
+            {
+              "path": "src/application/services/WorkingTreeFingerprint.ts",
+              "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "5.4": {
         "title": "Validity rule for a regression pass and a confirmation",
@@ -5531,13 +5956,177 @@
         "dependencies": [
           "5.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/GateValidity.test.ts",
+            "exit_code": 1,
+            "summary": "ld follow the order fix, confirm, pass, task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, task, fix, confirm\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, task, confirm, fix\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, fix, task, confirm\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, fix, confirm, task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, confirm, task, fix\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation ",
+            "observed_at": "2026-12-29T04:09:19.182Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/GateValidity.test.ts"
+            ],
+            "output_sha256": "abd026d5fbb396e3d2ff07c68e204fcc86456c05b3e38e5c2205f30c8b23569b",
+            "duration_ms": 2185,
+            "output_excerpt": "ld follow the order fix, confirm, pass, task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, task, fix, confirm\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, task, confirm, fix\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, fix, task, confirm\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, fix, confirm, task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, confirm, task, fix\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order pass, confirm, fix, task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order confirm, task, fix, pass\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order confirm, task, pass, fix\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order confirm, fix, task, pass\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order confirm, fix, pass, task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order confirm, pass, task, fix\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › with no git repository and zero e2e cases › should follow the order confirm, pass, fix, task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should need a pass before a confirmation with no tree, only when the regression gate applies\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should reject every record with no tree when the tree is available again\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should reject a pass, and not a confirmation, with no command\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should reject a pass, and not a confirmation, with another command\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should reject a pass, and not a confirmation, with a longer command\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should count each kind of fix run of each cycle, and use the confirmation of the current cycle\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   false,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should give the right result after nothing\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should give the right result after an edit, a status call, an undo, and a restart\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should give the right result after a command that is changed and restored\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should give the right result after a command that is changed and restored with no git repository\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● the validity of a regression pass and a confirmation › should give the right result after a git failure that ends\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   true,\n    -   true,\n    +   undefined,\n    +   undefined,\n      ]\n\nTest Suites: 1 failed, 1 total\nTests:       83 failed, 83 total\nSnapshots:   0 total\nTime:        1.731 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateValidity.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "25c91b939667284862deb6029bfab7237bc6cfde3baaaedbaed38e03cd2a9995",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/GateValidity.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateValidity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       83 passed, 83 total\nSnapshots:   0 total\nTime:        1.783 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateValidity.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:09:45.394Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/GateValidity.test.ts"
+            ],
+            "output_sha256": "8b06336832ed53f12c55359f5778014f9db10eedeba1442248f219162d256604",
+            "duration_ms": 2165,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateValidity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       83 passed, 83 total\nSnapshots:   0 total\nTime:        1.783 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateValidity.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "9e214d545a3367369614d560a1c1f95d0ecb178398c026b995ea7b27c6621155",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/GateValidity.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateValidity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       83 passed, 83 total\nSnapshots:   0 total\nTime:        0.983 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateValidity.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:09:50.213Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/GateValidity.test.ts"
+            ],
+            "output_sha256": "063bcc8351ac6debf4c8f25da2740dc8be5a2d03a87d4848864f9a8e98046537",
+            "duration_ms": 1336,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateValidity.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       83 passed, 83 total\nSnapshots:   0 total\nTime:        0.983 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateValidity.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "9e214d545a3367369614d560a1c1f95d0ecb178398c026b995ea7b27c6621155",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+                  "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+                  "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ChangeList.test.ts",
+                  "token": "016d773c10e956b7d40527582181a1347f8bc579"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateValidity.test.ts",
+                  "token": "2785a6b7cc5116f0e49befdf22495ac1f2be058b"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+                  "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+                },
+                {
+                  "path": "src/application/services/ChangeIdentity.ts",
+                  "token": "361e0025d3bf87d1ed2ae38a5da3b904d61cde42"
+                },
+                {
+                  "path": "src/application/services/GateValidity.ts",
+                  "token": "07abb893f59e5137f143a2161117e164bd020cf2"
+                },
+                {
+                  "path": "src/application/services/TreeBindingCodec.ts",
+                  "token": "410f479f29a185ad322368858d9f6478184db425"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/GateValidity.ts",
           "src/__tests__/unit/review/GateValidity.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateValidity.ts",
+          "src/__tests__/unit/review/GateValidity.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "c2a58e61c8511f3cdad87545a86b3c2197d373de951da4eb417d5408c5c046f6",
+          "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+              "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+            },
+            {
+              "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+              "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+            },
+            {
+              "path": "src/__tests__/unit/review/ChangeList.test.ts",
+              "token": "016d773c10e956b7d40527582181a1347f8bc579"
+            },
+            {
+              "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+              "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+            },
+            {
+              "path": "src/application/services/ChangeIdentity.ts",
+              "token": "361e0025d3bf87d1ed2ae38a5da3b904d61cde42"
+            },
+            {
+              "path": "src/application/services/TreeBindingCodec.ts",
+              "token": "410f479f29a185ad322368858d9f6478184db425"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+            },
+            {
+              "path": "src/application/services/WorkingTreeFingerprint.ts",
+              "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "5.5": {
         "title": "Phase of a gated feature after the last task",
@@ -5545,15 +6134,207 @@
         "dependencies": [
           "3.5"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/PhaseInvariant.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/PhaseInvariant.test.ts\n  ● the phase of a feature after the last task › should be right after the last record (gated: true): implementation\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"implementation\"\n    Received: \"implementation-completed\"\n\n  ● the phase of a feature after the last task › should read gated, open task, record, implementation correctly and write nothing\n\n    expect(received).rejects.toMatchObject()\n\n    Received promise resolved instead of rejected\n    Resolved to value: {\"blockers\": [], \"checkpoint\": {\"required\": false, \"reviewed\": false, \"reviewedArtifactSha256\": undefined, \"reviewedRevision\": undefined}, \"currentPhase\": \"implementation\", \"evidenceMode\": \"self-reported\", \"featureName\": \"payments\", \"gates\": {\"design\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}, \"gateRevision\": 1, \"requirements\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}, \"tasks\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}}, \"guide\": \"Read \\\"Implementation\\\" in ../sdd-model-setup/references/review-rounds.md. Continue with the task that status names.\", \"implementation\": {\"active\": 1, \"blocked\": 0, \"completed\": 1, \"revision\": 5, \"tasks\": {\"1.1\": {\"binding\": \"unbound\", \"evidence\": {\"green\": \"caller\", \"red\": \"caller\", \"verification\": \"caller\"}, \"status\": \"completed\"}, \"1.2\": {\"binding\": \"unbound\", \"evidence\": {}, \"status\": \"in-progress\"}}, \"total\": 2}, \"nextAction\": {\"kind\": \"continue-task\", \"taskNumber\": \"1.2\", \"taskSta",
+            "observed_at": "2026-12-29T04:10:34.095Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/PhaseInvariant.test.ts"
+            ],
+            "output_sha256": "d4669eccd76df66a4e5eadca5a969c4e3a000bc3bb793c13b938afaf3196c5b3",
+            "duration_ms": 2617,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/PhaseInvariant.test.ts\n  ● the phase of a feature after the last task › should be right after the last record (gated: true): implementation\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"implementation\"\n    Received: \"implementation-completed\"\n\n  ● the phase of a feature after the last task › should read gated, open task, record, implementation correctly and write nothing\n\n    expect(received).rejects.toMatchObject()\n\n    Received promise resolved instead of rejected\n    Resolved to value: {\"blockers\": [], \"checkpoint\": {\"required\": false, \"reviewed\": false, \"reviewedArtifactSha256\": undefined, \"reviewedRevision\": undefined}, \"currentPhase\": \"implementation\", \"evidenceMode\": \"self-reported\", \"featureName\": \"payments\", \"gates\": {\"design\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}, \"gateRevision\": 1, \"requirements\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}, \"tasks\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}}, \"guide\": \"Read \\\"Implementation\\\" in ../sdd-model-setup/references/review-rounds.md. Continue with the task that status names.\", \"implementation\": {\"active\": 1, \"blocked\": 0, \"completed\": 1, \"revision\": 5, \"tasks\": {\"1.1\": {\"binding\": \"unbound\", \"evidence\": {\"green\": \"caller\", \"red\": \"caller\", \"verification\": \"caller\"}, \"status\": \"completed\"}, \"1.2\": {\"binding\": \"unbound\", \"evidence\": {}, \"status\": \"in-progress\"}}, \"total\": 2}, \"nextAction\": {\"kind\": \"continue-task\", \"taskNumber\": \"1.2\", \"taskState\": \"in-progress\"}, \"phase\": \"implementation\", \"phases\": {\"design\": {\"approved\": true, \"artifactSha256\": \"0d381884cc76d2636317e53e69daa0429701f00a251a5569820ba349751b2711\", \"generated\": true, \"observedArtifactSha256\": undefined, \"revision\": 1, \"validation\": {\"blockers\": [], \"checkedAt\": \"2026-12-29T04:10:33.165Z\", \"status\": \"passed\"}}, \"requirements\": {\"approved\": true, \"artifactSha256\": \"131af20876232b2e62d025b6b00f2e172c81610b82544aef97fb9f839d998905\", \"generated\": true, \"observedArtifactSha256\": undefined, \"revision\": 1, \"validation\": {\"blockers\": [], \"checkedAt\": \"2026-12-29T04:10:33.156Z\", \"status\": \"passed\"}}, \"tasks\": {\"approved\": true, \"artifactSha256\": \"01786a92bd2ef191773e27d9fb84a555022db0d872aae5b1255f8a2958ab7d19\", \"generated\": true, \"observedArtifactSha256\": undefined, \"revision\": 1, \"validation\": {\"blockers\": [], \"checkedAt\": \"2026-12-29T04:10:33.174Z\", \"status\": \"passed\"}}}, \"verificationBinding\": \"unavailable\"}\n\n  ● the phase of a feature after the last task › should read gated, all tasks, implementation correctly and write nothing\n\n    GovernanceError: Phase implementation disagrees with durable records (implementation-completed)\n\n  ● the phase of a feature after the last task › should read gated, all tasks, completed phase of 7.1.0 correctly and write nothing\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 3\n\n      Object {\n    -   \"blockers\": Array [\n    -     \"completed without gates by an older runtime\",\n    -   ],\n    -   \"currentPhase\": \"implementation\",\n    -   \"phase\": \"implementation\",\n    +   \"blockers\": Array [],\n    +   \"currentPhase\": \"implementation-completed\",\n    +   \"phase\": \"implementation-completed\",\n      }\n\n  ● the phase of a feature after the last task › should store the corrected phase at the next gate write\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 3\n    + Received  + 1\n\n      Object {\n    -   \"blockers\": Array [\n    -     \"completed without gates by an older runtime\",\n    -   ],\n    +   \"blockers\": Array [],\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       5 failed, 11 passed, 16 total\nSnapshots:   0 total\nTime:        2.151 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/PhaseInvariant.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "39cefa523a3e63ab7824aad8df622ac39e717b785e653bf6f9888078244267d7",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/PhaseInvariant.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/PhaseInvariant.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       16 passed, 16 total\nSnapshots:   0 total\nTime:        1.09 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/PhaseInvariant.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:11:56.397Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/PhaseInvariant.test.ts"
+            ],
+            "output_sha256": "472502fc230ecdb5519ee71b33de7183cfe928de5ef208941f2a23a1557d180d",
+            "duration_ms": 1340,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/PhaseInvariant.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       16 passed, 16 total\nSnapshots:   0 total\nTime:        1.09 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/PhaseInvariant.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "52bdfed9d1a51107b2d93c5e74cfd6d3d69e61044d577cd04c0e147f75a3dc72",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/PhaseInvariant.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/PhaseInvariant.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       16 passed, 16 total\nSnapshots:   0 total\nTime:        1.087 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/PhaseInvariant.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:12:01.064Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/PhaseInvariant.test.ts"
+            ],
+            "output_sha256": "bac56d9fd94600795349ada55357aa28bed75ff0858577f32e93bb94e79aa0b0",
+            "duration_ms": 1344,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/PhaseInvariant.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       16 passed, 16 total\nSnapshots:   0 total\nTime:        1.087 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/PhaseInvariant.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "52bdfed9d1a51107b2d93c5e74cfd6d3d69e61044d577cd04c0e147f75a3dc72",
+              "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+                  "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+                  "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ChangeList.test.ts",
+                  "token": "016d773c10e956b7d40527582181a1347f8bc579"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.command.test.ts",
+                  "token": "00c51241689af090bec808247f399adfe365b956"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateValidity.test.ts",
+                  "token": "2785a6b7cc5116f0e49befdf22495ac1f2be058b"
+                },
+                {
+                  "path": "src/__tests__/unit/review/PhaseInvariant.test.ts",
+                  "token": "660b9ed3522007203264bf0fb077c6c1c50f3ed0"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewGateState.test.ts",
+                  "token": "e2f825121bdfc2deec10675a6ddd5f0aa3e6f66c"
+                },
+                {
+                  "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+                  "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+                },
+                {
+                  "path": "src/application/services/ChangeIdentity.ts",
+                  "token": "361e0025d3bf87d1ed2ae38a5da3b904d61cde42"
+                },
+                {
+                  "path": "src/application/services/GateStatus.ts",
+                  "token": "fd16ecfcc6c7042e765b579ca389dd85d3085314"
+                },
+                {
+                  "path": "src/application/services/GateValidity.ts",
+                  "token": "07abb893f59e5137f143a2161117e164bd020cf2"
+                },
+                {
+                  "path": "src/application/services/TreeBindingCodec.ts",
+                  "token": "410f479f29a185ad322368858d9f6478184db425"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "8509c8b0495f36a7f46e6f6ea2e87464f9b85648"
+                },
+                {
+                  "path": "src/application/services/WorkingTreeFingerprint.ts",
+                  "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/WorkflowEngineService.ts",
           "src/application/services/GateStatus.ts",
           "src/__tests__/unit/review/PhaseInvariant.test.ts",
           "src/__tests__/unit/workflow/WorkflowEngineService.evidence.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/WorkflowEngineService.ts",
+          "src/application/services/GateStatus.ts",
+          "src/__tests__/unit/review/PhaseInvariant.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "9e214d545a3367369614d560a1c1f95d0ecb178398c026b995ea7b27c6621155",
+          "head": "99465c1c5a5f676f72f7751f4609eab97e1e5786",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/evidence/WorkingTreeFingerprint.test.ts",
+              "token": "8d1b3542922ec21b100c0887e7685cba2d8c7476"
+            },
+            {
+              "path": "src/__tests__/unit/review/ChangeIdentity.test.ts",
+              "token": "74c05637f8bcd01ea97ba0c04a5bcab19439abec"
+            },
+            {
+              "path": "src/__tests__/unit/review/ChangeList.test.ts",
+              "token": "016d773c10e956b7d40527582181a1347f8bc579"
+            },
+            {
+              "path": "src/__tests__/unit/review/GateValidity.test.ts",
+              "token": "2785a6b7cc5116f0e49befdf22495ac1f2be058b"
+            },
+            {
+              "path": "src/__tests__/unit/workflow/WorkflowEngineService.tree-binding.test.ts",
+              "token": "0bbcac1b9f3166f079625190c59f5cdfa470d3b8"
+            },
+            {
+              "path": "src/application/services/ChangeIdentity.ts",
+              "token": "361e0025d3bf87d1ed2ae38a5da3b904d61cde42"
+            },
+            {
+              "path": "src/application/services/GateValidity.ts",
+              "token": "07abb893f59e5137f143a2161117e164bd020cf2"
+            },
+            {
+              "path": "src/application/services/TreeBindingCodec.ts",
+              "token": "410f479f29a185ad322368858d9f6478184db425"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "c697d1b78bc8efd843538cee28a5abf33ee17997"
+            },
+            {
+              "path": "src/application/services/WorkingTreeFingerprint.ts",
+              "token": "4d9bb3a09c7824769dd40a8127015baa8001e949"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "6.1": {
         "title": "Regression run",

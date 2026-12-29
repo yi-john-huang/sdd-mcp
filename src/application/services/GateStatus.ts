@@ -38,6 +38,9 @@ export const gateDetails = (requirements: string, command: readonly string[] | u
   regressionCommand: command ? JSON.stringify(command) : 'not configured',
 });
 
+/** A runtime of version 7.1.0 stores the completed phase with the last task and knows no gates. */
+export const COMPLETED_BY_OLDER_RUNTIME = 'completed without gates by an older runtime';
+
 /** The next actions that only a review cycle has. */
 export type ReviewNextAction = { readonly kind: 'review-round' | 'review-choice' | 'review-decision'; readonly phase: SpecPhase };
 

@@ -1,0 +1,124 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { observationOf, observationToSave, observeChange, type ChangeObservation, type SavedObservation } from '../../../application/services/ChangeIdentity';
+import { regressionCommandSha256, resolveEvidenceSettings } from '../../../application/services/EvidenceSettings';
+import { initialReviewGates, type ReviewGates } from '../../../application/services/ReviewGateState';
+import type { GitPort, GitResult } from '../../../domain/ports';
+import type { TreeBinding } from '../../../domain/types';
+import { NodeGitAdapter } from '../../../infrastructure/adapters/NodeGitAdapter';
+
+const [A, B] = ['a'.repeat(64), 'b'.repeat(64)];
+const [C1, C2] = ['1'.repeat(64), '2'.repeat(64)];
+const bound = (sha256: string): TreeBinding => ({ status: 'bound', sha256, head: null, prefix: '' });
+const lost: TreeBinding = { status: 'unavailable', reason: 'git-failed' };
+
+describe('the epoch and the subject key', () => {
+  /** Each step looks at a tree and a command, and saves the result as status does. */
+  const keys = (...steps: Array<[TreeBinding, string?]>): string[] => {
+    let saved: SavedObservation | undefined;
+    return steps.map(([tree, command = C1]) => {
+      const observation = observationOf(saved, tree, command);
+      saved = observation?.observed;
+      return observation?.subject;
+    });
+  };
+
+  it.each<[string, Array<[TreeBinding, string?]>, string[]]>([
+    ['an edit from A to B and back to A', [[bound(A)], [bound(B)], [bound(A)]], [`${A}#1`, `${B}#2`, `${A}#3`]],
+    ['the same content', [[bound(A)], [bound(A)]], [`${A}#1`, `${A}#1`]],
+    ['a git failure of one call', [[bound(A)], [lost], [bound(A)]], [`${A}#1`, 'unavailable#1', `${A}#1`]],
+    ['a change during a git failure', [[bound(A)], [lost], [bound(B)]], [`${A}#1`, 'unavailable#1', `${B}#2`]],
+    ['a command that is changed and restored', [[bound(A)], [bound(A), C2], [bound(A), C1]], [`${A}#1`, `${A}#2`, `${A}#3`]],
+    ['a changed command with no tree', [[lost], [lost, C2], [lost, C1]], ['unavailable#1', 'unavailable#2', 'unavailable#3']],
+    ['a changed tree and command together', [[bound(A)], [bound(B), C2]], [`${A}#1`, `${B}#2`]],
+    ['a first tree after no tree', [[lost], [bound(A)]], ['unavailable#1', `${A}#2`]],
+  ])('should follow %s', (_name, steps, expected) => {
+    expect(keys(...steps)).toEqual(expected);
+  });
+
+  it('should keep the saved identity while there is no tree', () => {
+    expect(observationOf({ identity: A, command_sha256: C1, epoch: 4 }, lost, C2)).toEqual({ tree: lost, subject: 'unavailable#5', observed: { identity: A, command_sha256: C2, epoch: 5 }, changed: true });
+  });
+
+  it('should save only a changed observation, after every task and before the completion', () => {
+    const gates = initialReviewGates();
+    const completed: ReviewGates = { ...gates, completed: { identity: A, regression: 'passed', code_review: 'consensus' } };
+    const first = observationOf(undefined, bound(A), C1);
+    const observed = { identity: A, command_sha256: C1, epoch: 1 };
+    expect(observationToSave(gates, true, first)).toEqual(observed);
+    expect(observationToSave(gates, false, first)).toBeUndefined();
+    expect(observationToSave(completed, true, first)).toBeUndefined();
+    expect(observationToSave({ ...gates, observed }, true, observationOf(observed, bound(A), C1))).toBeUndefined();
+    expect(gates).toEqual(initialReviewGates());
+  });
+});
+
+describe('the change identity of a repository', () => {
+  const adapter = new NodeGitAdapter();
+  const settings = resolveEvidenceSettings({}, { evidence: { regressionCommand: ['npm', 'test'], regressionCommandChanges: 1 } });
+  let repo: string;
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' } });
+  const write = (file: string, content: string) => {
+    mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    writeFileSync(path.join(repo, file), content);
+  };
+  const look = (gates: ReviewGates = initialReviewGates(), port: GitPort | undefined = adapter, deadlineMs = 10_000): Promise<ChangeObservation> =>
+    observeChange({ git: port, projectRoot: repo, deadlineMs }, gates, settings);
+
+  beforeEach(() => {
+    repo = mkdtempSync(path.join(os.tmpdir(), 'sdd-identity-'));
+    git('init', '-q');
+    git('config', 'user.email', 't@example.com');
+    git('config', 'user.name', 'T');
+    git('config', 'commit.gpgsign', 'false');
+    write('src/a.ts', 'one');
+    write('.gitignore', 'ignored/\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+  });
+  afterEach(() => rmSync(repo, { recursive: true, force: true }));
+
+  it.each<[string, () => void, boolean]>([
+    ['an edit', () => write('src/a.ts', 'two'), true],
+    ['an edit in .spec/steering', () => write('.spec/steering/tech.md', 'x'), true],
+    ['an edit of the project config', () => write('.spec/sdd-config.json', '{}'), true],
+    ['an untracked file', () => write('src/new.ts', 'x'), true],
+    ['an edit in .spec/specs', () => write('.spec/specs/one/spec.json', '{}'), false],
+    ['an edit in .spec/reviews', () => write('.spec/reviews/one.json', '{}'), false],
+    ['an ignored file', () => write('ignored/a', 'x'), false],
+    ['an edit and its undo between two looks', () => { write('src/a.ts', 'two'); write('src/a.ts', 'one'); }, false],
+  ])('should treat %s correctly', async (_name, change, differs) => {
+    const first = await look();
+    expect(first).toMatchObject({ subject: expect.stringMatching(/^[a-f0-9]{64}#1$/), observed: { command_sha256: regressionCommandSha256(settings), epoch: 1 }, changed: true });
+    change();
+    const second = await look({ ...initialReviewGates(), observed: first.observed });
+    expect(second.changed).toBe(differs);
+    expect(second.observed.epoch).toBe(differs ? 2 : 1);
+    expect(second.subject === first.subject).toBe(!differs);
+  });
+
+  it('should not change when the same content is committed', async () => {
+    write('src/a.ts', 'two');
+    const first = await look();
+    expect(first).toMatchObject({ changed: true });
+    git('commit', '-qam', 'two');
+    expect(await look({ ...initialReviewGates(), observed: first.observed })).toMatchObject({ subject: first.subject, changed: false });
+  });
+
+  it.each<[string, () => GitPort | undefined, number, string]>([
+    ['no git port', () => undefined, 10_000, 'git-unavailable'],
+    ['no repository', () => ({ run: async (): Promise<GitResult> => ({ ok: false }) }), 10_000, 'not-a-git-repo'],
+    ['a failed HEAD lookup', () => ({ run: (args, cwd, input) => (args.includes('HEAD') ? Promise.resolve({ ok: false }) : adapter.run(args, cwd, input)) }), 10_000, 'git-failed'],
+    ['the deadline', () => ({ run: () => new Promise<GitResult>(() => undefined) }), 50, 'timeout'],
+    ['too many files', () => { for (let index = 0; index < 2_001; index += 1) write(`many/${index}`, 'x'); return adapter; }, 10_000, 'too-many-changes'],
+  ])('should change neither the identity nor the epoch with %s', async (_name, port, deadlineMs, reason) => {
+    const observed = { identity: A, command_sha256: regressionCommandSha256(settings), epoch: 3 };
+    const gates = { ...initialReviewGates(), observed };
+    const git_ = port();
+    const result = await observeChange({ git: git_, projectRoot: repo, deadlineMs }, gates, settings);
+    expect(result).toEqual({ tree: { status: 'unavailable', reason }, subject: 'unavailable#3', observed, changed: false });
+    expect(gates).toEqual({ ...initialReviewGates(), observed });
+  });
+});
