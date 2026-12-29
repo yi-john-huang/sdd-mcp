@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { observationOf, observationToSave, observeChange, type ChangeObservation, type SavedObservation } from '../../../application/services/ChangeIdentity';
@@ -142,6 +142,16 @@ describe('the change identity of a repository', () => {
     expect((await look()).tree).toEqual({ status: 'unavailable', reason: 'git-failed' });
     // A feature that is not gated keeps the earlier result.
     expect(await observeTree(adapter, repo)).toMatchObject({ status: 'bound' });
+  });
+
+  (process.platform === 'linux' ? it : it.skip)('should have no identity in a folder with a name that is not UTF-8', async () => {
+    const folder = Buffer.concat([Buffer.from(`${repo}/caf`), Buffer.from([0xe9])]);
+    mkdirSync(folder);
+    writeFileSync(Buffer.concat([folder, Buffer.from('/order.ts')]), 'one');
+    symlinkSync(folder, path.join(repo, 'cafe'));
+    expect(await observeTree(adapter, path.join(repo, 'cafe'), 10_000, { strict: true })).toEqual({ status: 'unavailable', reason: 'git-failed' });
+    git('init', '-q', 'cafe');
+    expect(await observeTree(adapter, path.join(repo, 'cafe'), 10_000, { strict: true })).toEqual({ status: 'unavailable', reason: 'git-failed' });
   });
 
   it('should not change when the same content is committed', async () => {

@@ -43,7 +43,7 @@ const valueEnd = (delimiters: string): SecretForm['end'] => {
     // An opening quote with no partner is a character of the value.
     if (close === undefined) return indexFrom(text, stop, start + 1);
     // In `"abc"def` and `"$A"-def`, the value goes on after the quote.
-    if (!/^(?:$|[\s,;:)\]}&|<>]|[.!?](?:\s|$))/.test(text.slice(close + 1, close + 3))) return indexFrom(text, stop, close + 1);
+    if (!/^(?:$|[\s,;)\]}&|<>]|[.:!?](?:\s|$))/.test(text.slice(close + 1, close + 3))) return indexFrom(text, stop, close + 1);
     return close === start + 1 ? start : close + 1;
   };
 };
@@ -82,12 +82,15 @@ const FORMS: readonly SecretForm[] = [
   { rule: 'secret-pattern', head: /((?:api[_-]?key|secret|token|passw(?:or)?d)[\w.-]{0,40})["']?\s{0,3}[:=]\s{0,3}/gi, end: valueEnd(',;'), secret: () => true },
 ];
 
-/** The value was replaced before, so a second redaction of the same text changes nothing. In a URL, the rest can be a password. */
-const isRedacted = (text: string, start: number, stop: number, rule: SecretRule): boolean =>
-  text.startsWith(REDACTED, start) && (start + REDACTED.length === stop || (rule !== 'url-credentials' && /[,;)\]}]/.test(text[start + REDACTED.length] as string)));
+/**
+ * The value was replaced before, so a second redaction of the same text changes nothing. The rest can still be
+ * secret in a URL, or when this call hid a token at the start of the value: both need an `exact` match.
+ */
+const isRedacted = (text: string, start: number, stop: number, exact: boolean): boolean =>
+  text.startsWith(REDACTED, start) && (start + REDACTED.length === stop || (!exact && /[,;)\]}]/.test(text[start + REDACTED.length] as string)));
 
 /** Replaces the values of one form and calls `onMatch` for each of them. */
-function applyForm({ rule, head, end, secret = isSecretName }: SecretForm, text: string, onMatch: () => void): string {
+function applyForm({ rule, head, end, secret = isSecretName }: SecretForm, text: string, onMatch: () => void, exact = false): string {
   const search = new RegExp(head.source, head.flags);
   let result = '';
   let copied = 0;
@@ -96,7 +99,7 @@ function applyForm({ rule, head, end, secret = isSecretName }: SecretForm, text:
     // Without a value, the search goes on directly after the name: a value can hold another form.
     if (!secret(match[1] as string)) continue;
     const stop = end(text, start);
-    if (stop === start || isRedacted(text, start, stop, rule)) continue;
+    if (stop === start || isRedacted(text, start, stop, exact || rule === 'url-credentials')) continue;
     onMatch();
     result += text.slice(copied, start) + REDACTED;
     copied = stop;
@@ -109,7 +112,8 @@ function applyForm({ rule, head, end, secret = isSecretName }: SecretForm, text:
 export function redactGateText(value: string): RedactionResult {
   // A token can have spaces, so it goes first. The names of `redactSecrets` go last: it reads less of a value than the forms.
   let { text, count } = redactTokens(value);
-  for (const form of FORMS) text = applyForm(form, text, () => { count += 1; });
+  const exact = count > 0;
+  for (const form of FORMS) text = applyForm(form, text, () => { count += 1; }, exact);
   const rest = redactSecrets(text);
   return { text: rest.text, count: count + rest.count };
 }
@@ -120,7 +124,8 @@ export function redactGateText(value: string): RedactionResult {
  */
 export function redactIdentifier(value: string): RedactionResult {
   let { text, count } = redactTokens(value);
-  for (const form of FORMS) if (form.rule !== 'secret-pattern') text = applyForm(form, text, () => { count += 1; });
+  const exact = count > 0;
+  for (const form of FORMS) if (form.rule !== 'secret-pattern') text = applyForm(form, text, () => { count += 1; }, exact);
   return { text, count };
 }
 

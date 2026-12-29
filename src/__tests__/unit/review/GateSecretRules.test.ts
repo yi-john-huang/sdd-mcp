@@ -92,6 +92,7 @@ describe('GateSecretRules', () => {
     ['--token "secret",expected=403', '--token [REDACTED],expected=403'],
     ['--token "abc"def next', '--token [REDACTED] next'],
     ['--token "$PREFIX"-ass55 next', '--token [REDACTED] next'],
+    ['--token "$PREFIX":ass55 next', '--token [REDACTED] next'],
     ['--signing-key= --verbose', '--signing-key= --verbose'],
     ['{"token": "abc", "note": "x"}', '{"token": [REDACTED], "note": "x"}'],
     ['{"args":["--deploy-pat=abc123","--verbose"]}', '{"args":["--deploy-pat=[REDACTED]","--verbose"]}'],
@@ -107,6 +108,7 @@ describe('GateSecretRules', () => {
     ['--token -----BEGIN PRIVATE KEY-----\nabcdefgh12', 'abcdefgh12'],
     [`https://user:ghp_${'a1'.repeat(12)}@example.invalid/`, 'a1a1'],
     ['https://AKIA1234567890ABCDEF:passw7@example.invalid/api', 'passw7'],
+    ['--token=AKIA1234567890ABCDEF,passw7 next', 'passw7'],
   ])('keeps no part of a known token after a secret name, in the text %#', (text, secret) => {
     expect(redactGateText(text).text).not.toContain(secret);
   });

@@ -46,9 +46,15 @@ interface Location {
 }
 
 async function locate(git: GitPort, projectRoot: string, strict: boolean): Promise<Location> {
-  const read = strict ? pathLine : trimmed;
-  const top = read(await required(git, ['rev-parse', '--show-toplevel'], projectRoot, 'not-a-git-repo'));
-  const prefix = read(await required(git, ['rev-parse', '--show-prefix'], projectRoot, 'not-a-git-repo'));
+  const read = async (option: string): Promise<string> => {
+    const stdout = await required(git, ['rev-parse', option], projectRoot, 'not-a-git-repo');
+    if (!strict) return trimmed(stdout);
+    // A wrong folder name matches no file, and the project would look empty.
+    if (!isUtf8(stdout)) throw new Unavailable('git-failed');
+    return pathLine(stdout);
+  };
+  const top = await read('--show-toplevel');
+  const prefix = await read('--show-prefix');
   return { top, prefix };
 }
 
@@ -146,7 +152,7 @@ async function observe(git: GitPort, projectRoot: string, strict: boolean): Prom
 export interface ObserveOptions {
   /**
    * For a gated feature: a failed `HEAD` lookup is not a branch with no commit, a folder name is never a pattern, a
-   * file name that is not UTF-8 makes the tree unavailable, and the tree always fits the stored format.
+   * file or folder name that is not UTF-8 makes the tree unavailable, and the tree always fits the stored format.
    */
   readonly strict?: boolean;
 }

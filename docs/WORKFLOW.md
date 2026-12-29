@@ -153,7 +153,7 @@ The compact context and `context/gates.md` show the complete list of criteria an
 - The credential check finds known forms only. Pass a secret through `evidence.passEnv` and never in the command.
 - An edit and its undo between two looks at the project are not visible.
 - The runtime sees the content that `git add -A` would store. An ignored file, an uncommitted edit in a submodule, and a file with the git mark `assume-unchanged` or `skip-worktree` are not a part of it.
-- With a file name that is not UTF-8 in the project, the change has no identity, so the human reviews and confirms.
+- With a file or folder name that is not UTF-8 in the project, the change has no identity, so the human reviews and confirms.
 - For a downgrade to 7.1.0, remove `codeReview` from `model-roles.yaml` and run `setup-global` again. No migration command exists in either direction.
 - A 7.1.0 runtime rejects a gated feature between the last task and its completion. If it records the last task itself, the new runtime shows that the feature was completed without gates and names the open gate.
 
