@@ -1,6 +1,7 @@
 import {
   DEFAULT_ALLOWED_COMMANDS,
   DEFAULT_EVIDENCE_TIMEOUT_MS,
+  regressionCommandSha256,
   resolveEvidenceSettings,
 } from '../../../application/services/EvidenceSettings';
 
@@ -160,6 +161,65 @@ describe('resolveEvidenceSettings', () => {
     it('should not be overridden by any environment variable', () => {
       const settings = resolve({ SDD_EVIDENCE_VERIFY_COMMAND: 'node -e 1', SDD_VERIFY_COMMAND: 'x' }, { evidence: { verifyCommand: ['npm', 'test'] } });
       expect(settings.verifyCommand).toEqual(['npm', 'test']);
+    });
+  });
+
+  describe('regression command', () => {
+    const evidence = (fields: Record<string, unknown>) => resolve({}, { evidence: fields });
+
+    it('should resolve a valid argv, the default time limit, and the change count 0', () => {
+      const settings = evidence({ regressionCommand: ['npm', 'run', 'test:e2e'] });
+      expect(settings).toMatchObject({ regressionCommand: ['npm', 'run', 'test:e2e'], regressionTimeoutMs: 600_000, regressionCommandChanges: 0, warnings: [] });
+      expect(settings.timeoutMs).toBe(120_000);
+      expect(resolve()).toMatchObject({ regressionTimeoutMs: 600_000, regressionCommandChanges: 0, warnings: [] });
+      expect(resolve().regressionCommand).toBeUndefined();
+    });
+
+    it.each<[string, unknown]>([
+      ['a string', 'npm test'],
+      ['an empty array', []],
+      ['an element with a line break', ['npm', 'te\nst']],
+      ['a program outside the allowlist', ['sh', 'run.sh']],
+      ['inline eval', ['node', '-e', 'process.exit(0)']],
+      ['an option with a secret', ['npm', 'test', '--', '--token', 'abc123']],
+      ['an option with a secret after an equals sign', ['npm', 'test', '--', '--token=abc123']],
+      ['a variable with a secret', ['npx', 'cross-env', 'API_KEY=abc123', 'jest']],
+      ['a query parameter with a secret', ['npx', 'playwright', 'test', 'https://example.invalid/?token=abc123']],
+      ['a URL with a password', ['npx', 'playwright', 'test', '--base-url', 'https://user:abc123@example.invalid/']],
+    ])('should ignore %s with one warning that does not show the value', (...[, value]) => {
+      const settings = evidence({ regressionCommand: value });
+      expect(settings.regressionCommand).toBeUndefined();
+      expect(settings.warnings).toEqual([expect.stringContaining('evidence.regressionCommand')]);
+      expect(settings.warnings[0]).not.toContain('abc123');
+    });
+
+    it('should keep the time limit inside 5000 to 600000 and away from the task time limit', () => {
+      const limit = (value: unknown) => evidence({ regressionTimeoutMs: value }).regressionTimeoutMs;
+      expect([limit(4_999), limit(5_000), limit(90_000), limit(600_000), limit(600_001)]).toEqual([5_000, 5_000, 90_000, 600_000, 600_000]);
+      expect(evidence({ timeoutMs: 5_000, regressionTimeoutMs: 90_000 })).toMatchObject({ timeoutMs: 5_000, regressionTimeoutMs: 90_000 });
+      expect(evidence({ regressionTimeoutMs: 'fast' })).toMatchObject({ regressionTimeoutMs: 600_000, warnings: [expect.stringContaining('evidence.regressionTimeoutMs')] });
+    });
+
+    it('should read the change count as an integer of 0 or more', () => {
+      expect(evidence({ regressionCommandChanges: 7 })).toMatchObject({ regressionCommandChanges: 7, warnings: [] });
+      for (const value of [-1, 1.5, '3', null]) expect(evidence({ regressionCommandChanges: value })).toMatchObject({ regressionCommandChanges: 0, warnings: [expect.stringContaining('evidence.regressionCommandChanges')] });
+    });
+
+    it('should give another command hash for another argv and for another change count', () => {
+      const hash = (regressionCommand: string[] | undefined, regressionCommandChanges = 0) => regressionCommandSha256(evidence({ ...(regressionCommand ? { regressionCommand } : {}), regressionCommandChanges }));
+      const base = hash(['npm', 'test']);
+      expect(base).toMatch(/^[a-f0-9]{64}$/);
+      expect(hash(['npm', 'test'])).toBe(base);
+      expect(new Set([base, hash(['npm', 'test'], 1), hash(['npm', 'test x']), hash(['npm', 'test', 'x']), hash(undefined), hash(undefined, 1)]).size).toBe(6);
+    });
+
+    it('should not be changed by an environment variable', () => {
+      const settings = resolve({ SDD_EVIDENCE_REGRESSION_COMMAND: 'x', SDD_EVIDENCE_TIMEOUT_MS: '7000', SDD_EVIDENCE_REGRESSION_TIMEOUT_MS: '7000' }, { evidence: { regressionCommand: ['npm', 'test'] } });
+      expect(settings).toMatchObject({ regressionCommand: ['npm', 'test'], regressionTimeoutMs: 600_000, timeoutMs: 7_000 });
+    });
+
+    it('should keep the earlier rules of verifyCommand', () => {
+      expect(evidence({ verifyCommand: ['npm', 'test', '--', '--token', 'abc123'] })).toMatchObject({ verifyCommand: ['npm', 'test', '--', '--token', 'abc123'], warnings: [] });
     });
   });
 

@@ -167,6 +167,10 @@
       "description": "Run bounded review rounds with independent reviewers"
     },
     {
+      "name": "sdd-gate",
+      "description": "Check or set the regression command of the project"
+    },
+    {
       "name": "sdd-jev-check",
       "description": "Run an opt-in advisory JEV check"
     }

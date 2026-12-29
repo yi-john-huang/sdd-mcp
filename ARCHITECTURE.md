@@ -9,7 +9,7 @@ SDD-MCP combines one packaged MCP runtime with user-level Skills and agents for 
 
 ```mermaid
 graph TB
-    Claude[Claude Code] --> Runtime[Canonical 13-tool MCP runtime]
+    Claude[Claude Code] --> Runtime[Canonical 14-tool MCP runtime]
     Codex[Codex] --> Runtime
     OMP[Oh My Pi] --> Runtime
     AGY[Antigravity CLI] --> Runtime
@@ -62,11 +62,11 @@ Both `sdd-entry.js` and the documented `mcp-server.js` launcher call the compile
 
 ## Canonical MCP surface
 
-The runtime defines 13 tools on every surface (12 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). `tools/list` publishes slim schemas. The server checks every call against the strict schemas in `sddToolDefinitions.ts`, and both come from one definition. Object results are compact JSON, and text results stay raw text.
+The runtime defines 14 tools on every surface (13 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). `tools/list` publishes slim schemas. The server checks every call against the strict schemas in `sddToolDefinitions.ts`, and both come from one definition. Object results are compact JSON, and text results stay raw text.
 
 ```mermaid
 flowchart LR
-    Host["MCP host"] -->|"tools/list"| Slim["Slim schemas (4,506 B default)"]
+    Host["MCP host"] -->|"tools/list"| Slim["Slim schemas (at most 7,200 B by default)"]
     Host -->|"tools/call"| Strict["Strict AJV validation"]
     Strict -->|Valid| Engine["Workflow engine"]
     Strict -->|Invalid| Err["InvalidParams (no write)"]
@@ -83,7 +83,7 @@ See [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md) for the v7.0.0 optimizati
 | `sdd-design` | `sdd-approve` |  |
 | `sdd-tasks` | `sdd-review-test-cases` |  |
 | `sdd-implement` | `sdd-review-round` |  |
-| `sdd-spec-impl` |  |  |
+| `sdd-spec-impl` | `sdd-gate` |  |
 
 `sdd-jev-check` is opt-in and advisory. `JevAdvisoryService` reads a read-only snapshot from the workflow engine. It reaches JEV through an injected HTTPS port and `git` through an injected read-only port. It saves results as sidecar files bound to the artifact hash. It never writes `spec.json` and never affects approval. See [docs/WORKFLOW.md](docs/WORKFLOW.md#optional-jev-advisory).
 

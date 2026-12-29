@@ -8,6 +8,7 @@ import {
   ExecutionEvidence, PhaseRecord, Project, TaskStatus, WorkflowPhase, type EvidenceClassification, type EvidenceSource, type TreeBinding,
 } from '../../domain/types.js';
 import type { EvidenceRunner, ObservedEvidence } from './EvidenceRunner.js';
+import { ciReport, type CiReport } from './CiReport.js';
 import { resolveEvidenceSettings, type EvidenceMode, type EvidenceSettings } from './EvidenceSettings.js';
 import { readProjectConfig } from './ProjectConfig.js';
 import { resolveApprovalSettings, reviewSidecarPath } from './ApprovalSettings.js';
@@ -23,6 +24,7 @@ import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowVal
 import { GovernanceError } from './WorkflowErrors.js';
 import { gatesStatus, reviewNextAction, statusGuide, type GatesStatus, type ReviewNextAction } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
+import { acceptanceSummary, parseAcceptanceMap, type AcceptanceSummary } from './AcceptanceMap.js';
 import { activeReviewers, applyCycleEvent, openFindings, requiredFixes, settle, type CycleContext } from './ReviewCycle.js';
 import { prepareEvent, ReviewEventStore } from './ReviewEventStore.js';
 import { currentCycle, initialReviewGates, mutateGates, parseReviewGates, requireReviewGates, REVIEW_TYPES, type ReviewCycleRecord, type ReviewGates } from './ReviewGateState.js';
@@ -109,6 +111,10 @@ export interface PhaseSubmissionResult {
   readonly approvalRequired: boolean;
   /** For a gated feature only: the section of the review rules for the next step. */
   readonly guide?: string;
+  /** For a tasks revision of a gated feature only: every e2e case and each criterion with no test. */
+  readonly acceptance?: AcceptanceSummary;
+  /** For a tasks revision of a gated feature only: whether a CI configuration contains the regression command. */
+  readonly ciReport?: CiReport;
 }
 /** The locked view of a gated feature that the review and gate tools work on. */
 export interface GatedFeature {
@@ -119,6 +125,8 @@ export interface GatedFeature {
   readonly approvals: Readonly<Record<ApprovablePhase, PhaseRecord>>;
   /** The text of a phase artifact; an artifact that differs from its record gives `ArtifactDrift`. */
   readArtifact(phase: ApprovablePhase): Promise<string>;
+  /** The settings of the project config file and the environment, as they are now. */
+  evidenceSettings(): Promise<EvidenceSettings>;
   /** Writes the next gates, inside the lock and with a compare-and-swap on the file. */
   commitGates(next: ReviewGates): Promise<void>;
 }
@@ -374,7 +382,7 @@ export class WorkflowEngineService {
         if (persisted !== null && persisted !== request.reviewTestCases) throw new GovernanceError('StateInvariantViolation', 'reviewTestCases cannot be changed for this feature');
       }
       const upstream = await this.readUpstream(featureRoot, request.phase);
-      const validation = this.validate(request.phase, request.content, upstream.requirements, upstream.design);
+      const validation = this.validate(request.phase, request.content, { ...upstream, gated: spec.review_gates !== undefined });
       const artifactSha256 = sha256(request.content);
       const nextSpec: WorkflowSpecV5 = structuredClone(spec);
       nextSpec.phase = this.phaseValue(request.phase);
@@ -403,9 +411,18 @@ export class WorkflowEngineService {
         featureName: request.featureName, phase: request.phase, revision: record.revision + 1,
         artifact: { path: path.relative(request.projectRoot, artifactPath), sha256: artifactSha256 },
         validation, approvalRequired: validation.status === 'passed',
-        ...(spec.review_gates ? { guide: guide(validation.status === 'passed' ? 'round' : 'revise') } : {}),
+        ...(spec.review_gates ? await this.gatedSubmissionFields(request, validation.status, upstream.requirements ?? '') : {}),
       };
     });
+  }
+
+  /** What a submission of a gated feature adds: the next step, and for tasks the cases that the human reviews and the CI report. */
+  private async gatedSubmissionFields({ projectRoot, phase, content }: SubmitPhaseArtifactRequest, status: 'passed' | 'failed', requirements: string): Promise<Pick<PhaseSubmissionResult, 'guide' | 'acceptance' | 'ciReport'>> {
+    const next = { guide: guide(status === 'passed' ? 'round' : 'revise') };
+    if (phase !== 'tasks') return next;
+    const root = path.resolve(projectRoot);
+    const { regressionCommand } = await this.evidenceSettings(root);
+    return { ...next, acceptance: acceptanceSummary(content, requirements), ciReport: await ciReport(root, regressionCommand, this.fileSystem!) };
   }
 
   /** Gives a review or gate tool the locked state of a gated feature. Every other feature gets `GateNotApplicable` and no write. */
@@ -420,6 +437,7 @@ export class WorkflowEngineService {
           if (sha256(content) !== spec.approvals[phase].artifactSha256) throw new GovernanceError('ArtifactDrift', `${phase}.md differs from the submitted artifact. Inspect the changed artifact, then revise it in its phase Skill.`);
           return content;
         },
+        evidenceSettings: () => this.evidenceSettings(projectRoot),
         commitGates: async (next) => {
           spec.review_gates = next;
           spec.updated_at = new Date().toISOString();
@@ -427,6 +445,15 @@ export class WorkflowEngineService {
         },
       });
     });
+  }
+
+  /** Tasks with an e2e case need the command that proves the acceptance criteria before the implementation starts. */
+  private async assertRegressionCommand({ projectRoot, phase }: ApprovalRequest, spec: WorkflowSpecV5, artifact: string): Promise<void> {
+    if (phase !== 'tasks' || !spec.review_gates || spec.approvals.tasks.approved || parseAcceptanceMap(artifact).cases.length === 0) return;
+    const { regressionCommand } = await this.evidenceSettings(path.resolve(projectRoot));
+    if (regressionCommand === undefined) {
+      throw new GovernanceError('RegressionCommandMissing', 'The tasks have e2e cases, but evidence.regressionCommand of .spec/sdd-config.json is missing or not valid. Select a command with sdd-gate, then approve again.');
+    }
   }
 
   async approve(request: ApprovalRequest): Promise<ApprovalResult> {
@@ -442,7 +469,7 @@ export class WorkflowEngineService {
       if (record.validation.status !== 'passed' && record.validation.status !== 'legacy-accepted') throw new GovernanceError('PhaseValidationFailed', `${request.phase} did not pass validation. Fix the listed blockers and submit the phase again.`, { blockers: record.validation.blockers });
       if (record.validation.status === 'passed') {
         const upstream = await this.readUpstream(featureRoot, request.phase);
-        const validation = this.validate(request.phase, artifact, upstream.requirements, upstream.design);
+        const validation = this.validate(request.phase, artifact, { ...upstream, gated: spec.review_gates !== undefined });
         if (validation.status !== 'passed') throw new GovernanceError('PhaseValidationFailed', `${request.phase} no longer validates. Fix the listed blockers and submit the phase again.`, { blockers: validation.blockers });
       }
       const checkpoint = spec.checkpoints.test_cases;
@@ -450,6 +477,7 @@ export class WorkflowEngineService {
           (!checkpoint.reviewed || checkpoint.reviewed_revision !== record.revision || checkpoint.reviewed_artifact_sha256 !== record.artifactSha256)) {
         throw new GovernanceError('PhaseNotApproved', 'The current tasks revision requires explicit test-case review. Record the test-case review decision before approving tasks.');
       }
+      await this.assertRegressionCommand(request, spec, artifact);
       const commitApproval = await this.approveReviewCycle(request, featureRoot, spec, () => commitSpec(spec));
       const delegation = await this.resolveDelegatedApproval(request, featureRoot, record);
       if (!record.approved) {
@@ -875,7 +903,7 @@ export class WorkflowEngineService {
       request.featureName,
       false,
       async ({ projectRoot, featureRoot, spec }) => ({
-        status: await this.withGateStatus(await this.buildStatus(projectRoot, request.featureName, featureRoot, spec), featureRoot, spec, withDrift),
+        status: await this.withGateStatus(await this.buildStatus(projectRoot, request.featureName, featureRoot, spec), { projectRoot, featureRoot }, spec, withDrift),
         anchor: withDrift ? this.latestVerification(spec) : undefined,
       }),
     );
@@ -886,12 +914,13 @@ export class WorkflowEngineService {
    * Adds the review cycles of a gated feature. The status of one feature also checks the stored review records;
    * the list view shows the stored state only. Every other feature keeps its status unchanged.
    */
-  private async withGateStatus(status: DurableFeatureStatus, featureRoot: string, spec: WorkflowSpecV5, checkRecords: boolean): Promise<DurableFeatureStatus> {
+  private async withGateStatus(status: DurableFeatureStatus, { projectRoot, featureRoot }: { projectRoot: string; featureRoot: string }, spec: WorkflowSpecV5, checkRecords: boolean): Promise<DurableFeatureStatus> {
     const gates = spec.review_gates;
     if (!gates) return status;
     const nextAction = reviewNextAction(status.nextAction, gates, spec.approvals);
     const conflicts = checkRecords ? await this.reviewRecordConflicts(featureRoot, gates) : [];
-    return { ...status, nextAction, blockers: [...status.blockers, ...conflicts], gates: gatesStatus(gates, spec.approvals), guide: statusGuide(nextAction, gates, spec.approvals) };
+    const { regressionCommand } = await this.evidenceSettings(projectRoot);
+    return { ...status, nextAction, blockers: [...status.blockers, ...conflicts], gates: gatesStatus(gates, spec.approvals, regressionCommand), guide: statusGuide(nextAction, gates, spec.approvals) };
   }
 
   /** One line for each review type whose current records are missing or changed. The runtime repairs nothing. */
@@ -1138,7 +1167,7 @@ export class WorkflowEngineService {
       const content = this.readOptionalSync(path.join(featureRoot, `${phase}.md`)) ?? '';
       const requirementsContent = this.readOptionalSync(path.join(featureRoot, 'requirements.md')) ?? '';
       const designContent = this.readOptionalSync(path.join(featureRoot, 'design.md')) ?? '';
-      const validation = this.validate(phase, content, requirementsContent, designContent);
+      const validation = this.validate(phase, content, { requirements: requirementsContent, design: designContent });
       approvals[phase] = {
         ...approvals[phase],
         validation: {
@@ -1262,10 +1291,10 @@ export class WorkflowEngineService {
     return { kind: 'select-task', candidates: ready.map(([taskNumber, task]) => ({ taskNumber, taskState: task.status })) };
   }
 
-  private validate(phase: ApprovablePhase, content: string, requirements?: string, design?: string) {
-    if (phase === 'requirements') return this.validator.validateRequirements(content);
+  private validate(phase: ApprovablePhase, content: string, { requirements, design, gated = false }: { requirements?: string; design?: string; gated?: boolean }) {
+    if (phase === 'requirements') return this.validator.validateRequirements(content, { gated });
     if (phase === 'design') return this.validator.validateDesign(content, requirements ?? '');
-    return this.validator.validateTasks(content, requirements ?? '', design ?? '');
+    return this.validator.validateTasks(content, requirements ?? '', design ?? '', { gated });
   }
 
   private async readUpstream(featureRoot: string, phase: ApprovablePhase): Promise<{ requirements?: string; design?: string }> {
@@ -2277,7 +2306,7 @@ export class WorkflowEngineService {
     try {
       const next = this.normalizeV5(this.parseSpecBytes(nextSpecBytes));
       const upstream = await this.readUpstream(featureRoot, phase);
-      const observed = this.validate(phase, nextArtifact, upstream.requirements, upstream.design);
+      const observed = this.validate(phase, nextArtifact, { ...upstream, gated: next.review_gates !== undefined });
       const recorded = next.approvals[phase].validation;
       if (
         observed.status !== recorded.status

@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { inlineEvalFlag, programName, runnerRelativePath } from './EvidenceCommandPolicy.js';
 import { validateArgv } from './EvidenceRunner.js';
+import { findArgvCredential } from './GateSecretRules.js';
 import type { ProjectConfig } from './ProjectConfig.js';
 
 export type EvidenceMode = 'verified' | 'self-reported';
@@ -11,6 +13,11 @@ export interface EvidenceSettings {
   readonly passEnv: ReadonlySet<string>;
   /** The project's fixed completion command, from `.spec/sdd-config.json` `evidence.verifyCommand`. */
   readonly verifyCommand?: readonly string[];
+  /** The regression command of the project, from `evidence.regressionCommand`; it proves the acceptance criteria. */
+  readonly regressionCommand?: readonly string[];
+  readonly regressionTimeoutMs: number;
+  /** How often `set-command` changed the regression command, so that a change and its undo stay visible. */
+  readonly regressionCommandChanges: number;
   /** Invalid configuration values, one line each, for the caller to report once. */
   readonly warnings: readonly string[];
 }
@@ -18,6 +25,7 @@ export interface EvidenceSettings {
 export const DEFAULT_EVIDENCE_TIMEOUT_MS = 120_000;
 export const MIN_EVIDENCE_TIMEOUT_MS = 5_000;
 export const MAX_EVIDENCE_TIMEOUT_MS = 600_000;
+export const DEFAULT_REGRESSION_TIMEOUT_MS = 600_000;
 export const DEFAULT_ALLOWED_COMMANDS: readonly string[] = [
   'node', 'npm', 'npx', 'pnpm', 'yarn', 'bun', 'jest', 'vitest', 'tsc',
   'pytest', 'python', 'python3', 'go', 'cargo', 'make', 'mvn', 'gradle', 'dotnet',
@@ -84,29 +92,61 @@ function resolveNameList(
   return new Set(fallback);
 }
 
-/** A fixed completion argv: valid argv, an allowed program, and no inline evaluation; anything else is ignored with one warning. */
-function resolveVerifyCommand(value: unknown, allowedCommands: ReadonlySet<string>, out: Resolution): readonly string[] | undefined {
-  if (value === undefined) return undefined;
-  const reject = (reason: string): undefined => {
-    out.warnings.push(`evidence.verifyCommand ${reason}; ignoring it`);
-    return undefined;
-  };
-  if (!Array.isArray(value) || !value.every((entry) => typeof entry === 'string')) return reject('must be a list of strings');
+/** Why a value is not a fixed command argv: valid argv, an allowed program, and no inline evaluation. */
+function argvProblem(value: unknown, allowedCommands: ReadonlySet<string>): string | undefined {
+  if (!Array.isArray(value) || !value.every((entry) => typeof entry === 'string')) return 'must be a list of strings';
   const argv = value as string[];
   try {
     validateArgv(argv);
   } catch {
-    return reject('must have 1 to 64 elements of 1 to 4096 bytes without NUL or line breaks');
+    return 'must have 1 to 64 elements of 1 to 4096 bytes without NUL or line breaks';
   }
   try {
     runnerRelativePath(argv[0]);
   } catch {
-    return reject('must name a bare program or one in a project runner directory');
+    return 'must name a bare program or one in a project runner directory';
   }
   const program = programName(argv[0]);
-  if (!allowedCommands.has(program)) return reject(`runs "${program}", which is not an allowed evidence command`);
-  if (inlineEvalFlag(argv) !== undefined) return reject('evaluates inline code');
-  return Object.freeze([...argv]);
+  if (!allowedCommands.has(program)) return `runs "${program}", which is not an allowed evidence command`;
+  return inlineEvalFlag(argv) === undefined ? undefined : 'evaluates inline code';
+}
+
+/** A fixed completion argv; anything else is ignored with one warning. */
+function resolveVerifyCommand(value: unknown, allowedCommands: ReadonlySet<string>, out: Resolution): readonly string[] | undefined {
+  if (value === undefined) return undefined;
+  const problem = argvProblem(value, allowedCommands);
+  if (problem === undefined) return Object.freeze([...(value as string[])]);
+  out.warnings.push(`evidence.verifyCommand ${problem}; ignoring it`);
+  return undefined;
+}
+
+/**
+ * Why a value is not a regression command, or undefined when it is one. It has the rules of the verify command and
+ * no credential, because the runtime shows it in status and stores it. The text never contains a part of the value.
+ */
+export function regressionCommandProblem(value: unknown, allowedCommands: ReadonlySet<string>): string | undefined {
+  // A credential can be in the first element, so this check comes before any reason that shows a program name.
+  const strings = Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+  const credential = findArgvCredential(strings);
+  if (credential) return `contains a credential at argument ${credential.position} (rule ${credential.rule}); pass it through evidence.passEnv`;
+  const problem = argvProblem(value, allowedCommands);
+  return problem?.startsWith('runs ') ? 'runs a program that is not an allowed evidence command' : problem;
+}
+
+function resolveRegressionCommand(value: unknown, allowedCommands: ReadonlySet<string>, out: Resolution): readonly string[] | undefined {
+  if (value === undefined) return undefined;
+  const problem = regressionCommandProblem(value, allowedCommands);
+  if (problem === undefined) return Object.freeze([...(value as string[])]);
+  out.warnings.push(`evidence.regressionCommand ${problem}; ignoring it`);
+  return undefined;
+}
+
+/** An integer setting; another value is ignored with one warning that does not contain it. */
+function resolveInteger(value: unknown, key: string, fallback: number, isValid: (candidate: number) => boolean, out: Resolution): number {
+  if (value === undefined) return fallback;
+  if (typeof value === 'number' && Number.isInteger(value) && isValid(value)) return value;
+  out.warnings.push(`${key} is not a valid integer; using ${fallback}`);
+  return fallback;
 }
 
 export function resolveEvidenceSettings(env: Env, projectConfig: ProjectConfig | undefined): EvidenceSettings {
@@ -114,16 +154,25 @@ export function resolveEvidenceSettings(env: Env, projectConfig: ProjectConfig |
   const out: Resolution = { warnings: [] };
   const allowedCommands = resolveNameList(section.allowedCommands, 'evidence.allowedCommands', BARE_PROGRAM_NAME, DEFAULT_ALLOWED_COMMANDS, out);
   const verifyCommand = resolveVerifyCommand(section.verifyCommand, allowedCommands, out);
+  const regressionCommand = resolveRegressionCommand(section.regressionCommand, allowedCommands, out);
   const settings = {
     mode: resolveMode(env, section, out),
     timeoutMs: resolveTimeout(env, section, out),
     allowedCommands,
     passEnv: resolveNameList(section.passEnv, 'evidence.passEnv', ENV_NAME, [], out),
     ...(verifyCommand ? { verifyCommand } : {}),
+    ...(regressionCommand ? { regressionCommand } : {}),
+    regressionTimeoutMs: clampTimeout(resolveInteger(section.regressionTimeoutMs, 'evidence.regressionTimeoutMs', DEFAULT_REGRESSION_TIMEOUT_MS, () => true, out)),
+    regressionCommandChanges: resolveInteger(section.regressionCommandChanges, 'evidence.regressionCommandChanges', 0, (count) => count >= 0, out),
     warnings: Object.freeze([...out.warnings]),
   };
   // Keep only the two scalar fields in logs and serialized results.
   Object.defineProperty(settings, 'toJSON', { value: () => ({ mode: settings.mode, timeoutMs: settings.timeoutMs }), enumerable: false });
   Object.defineProperty(settings, 'toString', { value: () => '[EvidenceSettings]', enumerable: false });
   return Object.freeze(settings);
+}
+
+/** Identifies the configured command. The change count makes a change and its undo visible to every feature. */
+export function regressionCommandSha256({ regressionCommand, regressionCommandChanges }: Pick<EvidenceSettings, 'regressionCommand' | 'regressionCommandChanges'>): string {
+  return createHash('sha256').update(JSON.stringify([regressionCommand ?? null, regressionCommandChanges])).digest('hex');
 }

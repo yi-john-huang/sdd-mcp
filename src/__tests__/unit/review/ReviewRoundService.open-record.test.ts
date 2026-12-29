@@ -197,7 +197,7 @@ describe('guides', () => {
     const fileSystem = new NodeFileSystemAdapter();
     const engine = createEngine(fileSystem);
     try {
-      const contents = { requirements, design, tasks: (await import('../workflow/evidence-harness')).tasks };
+      const contents = { requirements, design, tasks: `${(await import('../workflow/evidence-harness')).tasks}\n### Not applicable\n- FR-1.1: not-applicable — sample data.` };
       for (const gated of [true, false]) {
         const featureName = gated ? 'gated' : 'older';
         if (gated) await engine.initializeFeature({ projectRoot, featureName, description: 'Govern checkout', language: 'en' });

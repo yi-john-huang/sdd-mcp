@@ -9,6 +9,7 @@ import { CodebaseAnalysisService } from "../../application/services/CodebaseAnal
 import { RequirementsClarificationService } from "../../application/services/RequirementsClarificationService.js";
 import type { ContextLoadMode } from "../../application/services/ContextCompactionService.js";
 import { WorkflowEngineService } from "../../application/services/WorkflowEngineService.js";
+import { GateService, type GateRequest } from "../../application/services/GateService.js";
 import { ReviewRoundService, type ReviewRoundRequest } from "../../application/services/ReviewRoundService.js";
 import { GovernanceError } from "../../application/services/WorkflowErrors.js";
 import type { JevAdvisoryService } from "../../application/services/JevAdvisoryService.js";
@@ -54,6 +55,8 @@ export class SDDToolAdapter {
     private readonly env: Readonly<Record<string, string | undefined>>,
     @inject(ReviewRoundService) @optional()
     private readonly reviewRounds?: ReviewRoundService,
+    @inject(GateService) @optional()
+    private readonly gateService?: GateService,
   ) { }
 
   private resolveWorkspaceRoot(): string {
@@ -87,6 +90,7 @@ export class SDDToolAdapter {
       "sdd-steering": this.handleSteering.bind(this),
       "sdd-spec-impl": this.handleSpecImplementation.bind(this),
       "sdd-review-round": this.handleReviewRound.bind(this),
+      "sdd-gate": this.handleGate.bind(this),
       "sdd-jev-check": this.handleJevCheck.bind(this),
     };
 
@@ -274,7 +278,6 @@ export class SDDToolAdapter {
   }
 
 
-  /** Advisory only: never touches workflow state, and throws only InvalidParams for a caller mistake. */
   /** The strict schema checked the arguments, and the service owns every rule of a round. */
   private async handleReviewRound(args: Record<string, unknown>): Promise<unknown> {
     const service = this.reviewRounds ?? new ReviewRoundService(this.workflowEngineService, this.fileSystem);
@@ -285,6 +288,16 @@ export class SDDToolAdapter {
     } as ReviewRoundRequest);
   }
 
+  private async handleGate(args: Record<string, unknown>): Promise<unknown> {
+    const service = this.gateService ?? new GateService(this.workflowEngineService, this.fileSystem);
+    return service.execute({
+      ...args,
+      projectRoot: this.resolveWorkspaceRoot(),
+      featureName: this.requireFeatureName(args.featureName),
+    } as GateRequest);
+  }
+
+  /** Advisory only: never touches workflow state, and throws only InvalidParams for a caller mistake. */
   private async handleJevCheck(args: Record<string, unknown>): Promise<unknown> {
     return this.jevService.check({
       check: args.check as JevCheckKind,

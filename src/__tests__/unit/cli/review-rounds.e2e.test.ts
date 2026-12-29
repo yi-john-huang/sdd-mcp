@@ -542,7 +542,7 @@ describe('spec review rounds: approval', () => {
     await approve(first);
     const texts = {
       design: ['# Design', '## Requirements Traceability', 'FR-1', '## Architecture and Data Flow', 'x', '## Components and Interfaces', 'x', '## Failure Handling', 'x', '## Verification', 'x', '### D-1: Order', '**Covers:** FR-1', '**Decision:** x', '**Failure behavior:** x', '**Verification:** x'].join('\n'),
-      tasks: ['# Tasks', '### 1.1 Create the order', '**Covers:** FR-1, D-1', '**Dependencies:** none', '**TDD:** required', '**Affected artifacts:** src/order.ts', '**Acceptance criteria:** 1. It works.', '**Verification:** Run the test.'].join('\n'),
+      tasks: ['# Tasks', '### 1.1 Create the order', '**Covers:** FR-1, D-1', '**Dependencies:** none', '**TDD:** required', '**Affected artifacts:** src/order.ts', '**Acceptance criteria:** 1. It works.', '**Verification:** Run the test.', '### Not applicable', '- FR-1.1: not-applicable — the test needs no case.'].join('\n'),
     };
     const design: Json = await session.call('sdd-design', { featureName: first.name, content: texts.design, expectedRevision: 0, expectedArtifactSha256: null });
     expect(await session.call('sdd-approve', { featureName: first.name, phase: 'design', expectedRevision: 1, expectedArtifactSha256: design.artifact.sha256 })).toMatchObject({ approved: true });

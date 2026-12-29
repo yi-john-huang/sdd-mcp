@@ -1,4 +1,5 @@
 import type { PhaseRecord } from '../../domain/types.js';
+import { acceptanceCriterionIds, criterionRanges } from './AcceptanceCriteria.js';
 import { cycleGuide, guide, type GuideKey } from './GuideCatalog.js';
 import { newCycle, openFindings, requiredFixes, ROUND_LIMIT, settle } from './ReviewCycle.js';
 import { currentCycle, type ReviewCycleRecord, type ReviewGates } from './ReviewGateState.js';
@@ -18,7 +19,24 @@ export interface CycleStatus {
   readonly requiredFixes: number;
 }
 
-export type GatesStatus = Readonly<Record<SpecPhase, CycleStatus>> & { readonly gateRevision: number };
+export type GatesStatus = Readonly<Record<SpecPhase, CycleStatus>> & {
+  readonly gateRevision: number;
+  /** The complete regression command; absent when the project has no valid one. */
+  readonly regressionCommand?: readonly string[];
+};
+
+/** The two texts that the tasks Skill and the implementation need in full. They are never cut. */
+export interface GateDetails {
+  /** Every acceptance criterion in the range form, for example `FR-1.1-10, FR-2.1-6`. */
+  readonly criteria: string;
+  /** The argv as a JSON array. */
+  readonly regressionCommand: string;
+}
+
+export const gateDetails = (requirements: string, command: readonly string[] | undefined): GateDetails => ({
+  criteria: criterionRanges(acceptanceCriterionIds(requirements)),
+  regressionCommand: command ? JSON.stringify(command) : 'not configured',
+});
 
 /** The next actions that only a review cycle has. */
 export type ReviewNextAction = { readonly kind: 'review-round' | 'review-choice' | 'review-decision'; readonly phase: SpecPhase };
@@ -36,9 +54,9 @@ const describeCycle = (cycle: ReviewCycleRecord): CycleStatus => ({
   openFindings: openFindings(cycle).length, requiredFixes: requiredFixes(cycle).length,
 });
 
-export function gatesStatus(gates: ReviewGates, approvals: Readonly<Record<SpecPhase, PhaseRecord>>): GatesStatus {
+export function gatesStatus(gates: ReviewGates, approvals: Readonly<Record<SpecPhase, PhaseRecord>>, regressionCommand?: readonly string[]): GatesStatus {
   const status = (phase: SpecPhase): CycleStatus => describeCycle(specCycle(gates, phase, approvals[phase]));
-  return { requirements: status('requirements'), design: status('design'), tasks: status('tasks'), gateRevision: gates.revision };
+  return { requirements: status('requirements'), design: status('design'), tasks: status('tasks'), gateRevision: gates.revision, ...(regressionCommand ? { regressionCommand } : {}) };
 }
 
 /** A fix that the human required needs a revision after the decision, before the approval question. */

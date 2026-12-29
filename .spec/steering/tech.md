@@ -10,7 +10,7 @@
 - **Package manager:** npm with `package-lock.json`
 
 ### Core Frameworks and Protocols
-- **Model Context Protocol SDK:** One compiled stdio server with an exact 13-tool integrator contract: 13 tools are defined, and 12 are registered by default. The advisory `sdd-jev-check` is registered only when JEV is enabled. The server has only the `tools` and `logging` capabilities.
+- **Model Context Protocol SDK:** One compiled stdio server with an exact 14-tool integrator contract: 14 tools are defined, and 13 are registered by default. The advisory `sdd-jev-check` is registered only when JEV is enabled. The server has only the `tools` and `logging` capabilities.
 - **Inversify:** Dependency injection container for clean architecture wiring.
 - **AJV and Zod:** Runtime validation for schemas and structured input.
 - **Jest and ts-jest:** Unit testing for TypeScript ESM modules.

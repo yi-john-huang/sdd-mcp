@@ -42,7 +42,7 @@ describe('packed Skill-governed workflow distribution', () => {
   it('publishes the canonical governed schemas from packed stdio runtime', async () => {
     const session = new RuntimeSession({ entrypoint, cwd: sandbox });
     const tools = await session.listTools().finally(() => session.close());
-    expect(tools).toHaveLength(12);
+    expect(tools).toHaveLength(13);
     expect(tools.map(({ name }) => name)).not.toContain('sdd-jev-check');
     const submit = tools.find(({ name }) => name === 'sdd-requirements')!;
     expect(submit.inputSchema.required).toEqual(['featureName', 'content', 'expectedRevision', 'expectedArtifactSha256']);

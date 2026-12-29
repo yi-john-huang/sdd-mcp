@@ -5,7 +5,7 @@
   "language": "en",
   "phase": "implementation",
   "created_at": "2026-12-28T15:16:38.441Z",
-  "updated_at": "2026-12-29T03:32:31.459Z",
+  "updated_at": "2026-12-29T04:03:11.668Z",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -54,7 +54,7 @@
     }
   },
   "implementation": {
-    "revision": 61,
+    "revision": 85,
     "tasks_revision": 3,
     "legacy_imported": false,
     "tasks": {
@@ -4114,8 +4114,110 @@
         "dependencies": [
           "3.5"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+            "exit_code": 1,
+            "summary": "916.6\",\n    -   \"FR-917.1\",\n    -   \"FR-917.2\",\n    -   \"FR-917.3\",\n    -   \"FR-917.4\",\n    -   \"FR-917.5\",\n    -   \"FR-917.6\",\n    -   \"FR-917.7\",\n    -   \"FR-918.1\",\n    -   \"NFR-919.1\",\n    -   \"NFR-919.2\",\n    -   \"FR-920.1\",\n    -   \"FR-920.2\",\n    -   \"FR-920.3\",\n    -   \"FR-921.1\",\n    -   \"FR-921.2\",\n    -   \"FR-921.3\",\n    -   \"FR-921.4\",\n    -   \"NFR-922.1\",\n    -   \"NFR-922.2\",\n    -   \"NFR-922.3\",\n    -   \"NFR-922.4\",\n    -   \"NFR-922.5\",\n    -   \"FR-923.1\",\n    -   \"FR-923.2\",\n    -   \"FR-923.3\",\n    -   \"FR-923.4\",\n    -   \"FR-923.5\",\n    -   \"FR-923.6\",\n    -   \"FR-924.1\",\n    -   \"FR-924.2\",\n    -   \"FR-924.3\",\n    -   \"FR-924.4\",\n    -   \"FR-924.5\",\n    -   \"FR-924.6\",\n    -   \"FR-924.7\",\n    -   \"NFR-925.1\",\n    -   \"FR-926.1\",\n    -   \"FR-926.2\",\n    -   \"FR-927.1\",\n    -   \"FR-927.2\",\n    -   \"FR-927.3\",\n    -   \"NFR-928.1\",\n    -   \"NFR-928.2\",\n    -   \"NFR-928.3\",\n    -   \"NFR-928.4\",\n    -   \"FR-929.1\",\n    -   \"FR-929.2\",\n    -   \"FR-929.3\",\n    -   \"FR-929.4\",\n    -   \"FR-929.5\",\n    -   \"FR-930.1\",\n    -   \"FR-930.2\",\n    -   \"FR-930.3\",\n    -   \"FR-930.4\",\n    -   \"FR-930.5\",\n    -   \"FR-930.6\",\n    -   \"NFR-931.1\",\n    -   \"NFR-931.2\",\n    -   \"NFR-931.3\",\n    -   \"NFR-931.4\",\n    -   \"NFR-931.5\",\n    -   \"NFR-931.6\",\n    -   \"NFR-931.7\",\n    -   \"FR-932.1\",\n    -   \"FR-933.1\",\n    -   \"FR-933.2\",\n    -   \"NFR-934.1\",\n    -   \"NFR-934.2\",\n    -   \"NFR-934.3\",\n    -   \"FR-935.1\",\n    -   \"FR-935.2\",\n    -   \"FR-935.3\",\n    -   \"FR-935.4\",\n    -   \"FR-936.1\",\n    -   \"FR-936.2\",\n    -   \"FR-936.3\",\n    -   \"FR-936.4\",\n    -   \"FR-936.5\",\n    -   \"NFR-937.1\",\n    -   \"NFR-937.2\",\n    -   \"NFR-937.3\",\n    -   \"NFR-937.4\",\n    -   \"NFR-937.5\",\n    -   \"NFR-937.6\",\n    -   \"FR-938.1\",\n    -   \"FR-938.2\",\n    -   \"FR-938.3\",\n    -   \"FR-938.4\",\n    -   \"FR-938.5\",\n    -   \"FR-938.6\",\n    -   \"FR-938.7\",\n    -   \"FR-939.1\",\n    -   \"NFR-940.1\",\n    -   \"NFR-940.2\",\n    -   \"FR-941.1\",\n    -   \"FR-941.2\",\n    -   \"FR-941.3\",\n    -   \"FR-942.1\",\n  ",
+            "observed_at": "2026-12-29T03:33:23.568Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/AcceptanceCriteria.test.ts"
+            ],
+            "output_sha256": "e68a9c9f486f3923c2463d63fcd5006baeddc540c4d3a5508c65ce220ac28d6f",
+            "duration_ms": 966,
+            "output_excerpt": "916.6\",\n    -   \"FR-917.1\",\n    -   \"FR-917.2\",\n    -   \"FR-917.3\",\n    -   \"FR-917.4\",\n    -   \"FR-917.5\",\n    -   \"FR-917.6\",\n    -   \"FR-917.7\",\n    -   \"FR-918.1\",\n    -   \"NFR-919.1\",\n    -   \"NFR-919.2\",\n    -   \"FR-920.1\",\n    -   \"FR-920.2\",\n    -   \"FR-920.3\",\n    -   \"FR-921.1\",\n    -   \"FR-921.2\",\n    -   \"FR-921.3\",\n    -   \"FR-921.4\",\n    -   \"NFR-922.1\",\n    -   \"NFR-922.2\",\n    -   \"NFR-922.3\",\n    -   \"NFR-922.4\",\n    -   \"NFR-922.5\",\n    -   \"FR-923.1\",\n    -   \"FR-923.2\",\n    -   \"FR-923.3\",\n    -   \"FR-923.4\",\n    -   \"FR-923.5\",\n    -   \"FR-923.6\",\n    -   \"FR-924.1\",\n    -   \"FR-924.2\",\n    -   \"FR-924.3\",\n    -   \"FR-924.4\",\n    -   \"FR-924.5\",\n    -   \"FR-924.6\",\n    -   \"FR-924.7\",\n    -   \"NFR-925.1\",\n    -   \"FR-926.1\",\n    -   \"FR-926.2\",\n    -   \"FR-927.1\",\n    -   \"FR-927.2\",\n    -   \"FR-927.3\",\n    -   \"NFR-928.1\",\n    -   \"NFR-928.2\",\n    -   \"NFR-928.3\",\n    -   \"NFR-928.4\",\n    -   \"FR-929.1\",\n    -   \"FR-929.2\",\n    -   \"FR-929.3\",\n    -   \"FR-929.4\",\n    -   \"FR-929.5\",\n    -   \"FR-930.1\",\n    -   \"FR-930.2\",\n    -   \"FR-930.3\",\n    -   \"FR-930.4\",\n    -   \"FR-930.5\",\n    -   \"FR-930.6\",\n    -   \"NFR-931.1\",\n    -   \"NFR-931.2\",\n    -   \"NFR-931.3\",\n    -   \"NFR-931.4\",\n    -   \"NFR-931.5\",\n    -   \"NFR-931.6\",\n    -   \"NFR-931.7\",\n    -   \"FR-932.1\",\n    -   \"FR-933.1\",\n    -   \"FR-933.2\",\n    -   \"NFR-934.1\",\n    -   \"NFR-934.2\",\n    -   \"NFR-934.3\",\n    -   \"FR-935.1\",\n    -   \"FR-935.2\",\n    -   \"FR-935.3\",\n    -   \"FR-935.4\",\n    -   \"FR-936.1\",\n    -   \"FR-936.2\",\n    -   \"FR-936.3\",\n    -   \"FR-936.4\",\n    -   \"FR-936.5\",\n    -   \"NFR-937.1\",\n    -   \"NFR-937.2\",\n    -   \"NFR-937.3\",\n    -   \"NFR-937.4\",\n    -   \"NFR-937.5\",\n    -   \"NFR-937.6\",\n    -   \"FR-938.1\",\n    -   \"FR-938.2\",\n    -   \"FR-938.3\",\n    -   \"FR-938.4\",\n    -   \"FR-938.5\",\n    -   \"FR-938.6\",\n    -   \"FR-938.7\",\n    -   \"FR-939.1\",\n    -   \"NFR-940.1\",\n    -   \"NFR-940.2\",\n    -   \"FR-941.1\",\n    -   \"FR-941.2\",\n    -   \"FR-941.3\",\n    -   \"FR-942.1\",\n    -   \"FR-942.2\",\n    -   \"FR-942.3\",\n    -   \"FR-942.4\",\n    -   \"NFR-943.1\",\n    -   \"NFR-943.2\",\n    -   \"NFR-943.3\",\n    -   \"NFR-943.4\",\n    -   \"NFR-943.5\",\n    -   \"FR-944.1\",\n    -   \"FR-944.2\",\n    -   \"FR-944.3\",\n    -   \"FR-944.4\",\n    -   \"FR-944.5\",\n    -   \"FR-944.6\",\n    -   \"FR-945.1\",\n    -   \"FR-945.2\",\n    -   \"FR-945.3\",\n    -   \"FR-945.4\",\n    -   \"FR-945.5\",\n    -   \"FR-945.6\",\n    -   \"FR-945.7\",\n    -   \"NFR-946.1\",\n    -   \"FR-947.1\",\n    -   \"FR-947.2\",\n    -   \"FR-948.1\",\n    -   \"FR-948.2\",\n    -   \"FR-948.3\",\n    -   \"NFR-949.1\",\n    -   \"NFR-949.2\",\n    -   \"NFR-949.3\",\n    -   \"NFR-949.4\",\n    -   \"FR-950.1\",\n    -   \"FR-950.2\",\n    -   \"FR-950.3\",\n    -   \"FR-950.4\",\n    -   \"FR-950.5\",\n    -   \"FR-951.1\",\n    -   \"FR-951.2\",\n    -   \"FR-951.3\",\n    -   \"FR-951.4\",\n    -   \"FR-951.5\",\n    -   \"FR-951.6\",\n    -   \"NFR-952.1\",\n    -   \"NFR-952.2\",\n    -   \"NFR-952.3\",\n    -   \"NFR-952.4\",\n    -   \"NFR-952.5\",\n    -   \"NFR-952.6\",\n    -   \"NFR-952.7\",\n    -   \"FR-953.1\",\n    -   \"FR-954.1\",\n    -   \"FR-954.2\",\n    -   \"NFR-955.1\",\n    -   \"NFR-955.2\",\n    -   \"NFR-955.3\",\n    -   \"FR-956.1\",\n    -   \"FR-956.2\",\n    -   \"FR-956.3\",\n    -   \"FR-956.4\",\n    -   \"FR-957.1\",\n    -   \"FR-957.2\",\n    -   \"FR-957.3\",\n    -   \"FR-957.4\",\n    -   \"FR-957.5\",\n    -   \"NFR-958.1\",\n    -   \"NFR-958.2\",\n    -   \"NFR-958.3\",\n    -   \"NFR-958.4\",\n    -   \"NFR-958.5\",\n    -   \"NFR-958.6\",\n    -   \"FR-959.1\",\n    -   \"FR-959.2\",\n    -   \"FR-959.3\",\n    -   \"FR-959.4\",\n    -   \"FR-959.5\",\n    -   \"FR-959.6\",\n    -   \"FR-959.7\",\n    -   \"FR-960.1\",\n    -   \"NFR-961.1\",\n    -   \"NFR-961.2\",\n    -   \"FR-962.1\",\n    -   \"FR-962.2\",\n    -   \"FR-962.3\",\n    -   \"FR-963.1\",\n    -   \"FR-963.2\",\n    -   \"FR-963.3\",\n    -   \"FR-963.4\",\n    -   \"NFR-964.1\",\n    -   \"NFR-964.2\",\n    -   \"NFR-964.3\",\n    -   \"NFR-964.4\",\n    -   \"NFR-964.5\",\n    -   \"FR-965.1\",\n    -   \"FR-965.2\",\n    -   \"FR-965.3\",\n    -   \"FR-965.4\",\n    -   \"FR-965.5\",\n    -   \"FR-965.6\",\n    -   \"FR-966.1\",\n    -   \"FR-966.2\",\n    -   \"FR-966.3\",\n    -   \"FR-966.4\",\n    -   \"FR-966.5\",\n    -   \"FR-966.6\",\n    -   \"FR-966.7\",\n    -   \"NFR-967.1\",\n    -   \"FR-968.1\",\n    -   \"FR-968.2\",\n    -   \"FR-969.1\",\n    -   \"FR-969.2\",\n    -   \"FR-969.3\",\n    -   \"NFR-970.1\",\n    -   \"NFR-970.2\",\n    -   \"NFR-970.3\",\n    -   \"NFR-970.4\",\n    -   \"FR-971.1\",\n    -   \"FR-971.2\",\n    -   \"FR-971.3\",\n    -   \"FR-971.4\",\n    -   \"FR-971.5\",\n    -   \"FR-972.1\",\n    -   \"FR-972.2\",\n    -   \"FR-972.3\",\n    -   \"FR-972.4\",\n    -   \"FR-972.5\",\n    -   \"FR-972.6\",\n    -   \"NFR-973.1\",\n    -   \"NFR-973.2\",\n    -   \"NFR-973.3\",\n    -   \"NFR-973.4\",\n    -   \"NFR-973.5\",\n    -   \"NFR-973.6\",\n    -   \"NFR-973.7\",\n    -   \"FR-974.1\",\n    -   \"FR-975.1\",\n    -   \"FR-975.2\",\n    -   \"NFR-976.1\",\n    -   \"NFR-976.2\",\n    -   \"NFR-976.3\",\n    -   \"FR-977.1\",\n    -   \"FR-977.2\",\n    -   \"FR-977.3\",\n    -   \"FR-977.4\",\n    -   \"FR-978.1\",\n    -   \"FR-978.2\",\n    -   \"FR-978.3\",\n    -   \"FR-978.4\",\n    -   \"FR-978.5\",\n    -   \"NFR-979.1\",\n    -   \"NFR-979.2\",\n    -   \"NFR-979.3\",\n    -   \"NFR-979.4\",\n    -   \"NFR-979.5\",\n    -   \"NFR-979.6\",\n    -   \"FR-980.1\",\n    -   \"FR-980.2\",\n    -   \"FR-980.3\",\n    -   \"FR-980.4\",\n    -   \"FR-980.5\",\n    -   \"FR-980.6\",\n    -   \"FR-980.7\",\n    -   \"FR-981.1\",\n    -   \"NFR-982.1\",\n    -   \"NFR-982.2\",\n    -   \"FR-983.1\",\n    -   \"FR-983.2\",\n    -   \"FR-983.3\",\n    -   \"FR-984.1\",\n    -   \"FR-984.2\",\n    -   \"FR-984.3\",\n    -   \"FR-984.4\",\n    -   \"NFR-985.1\",\n    -   \"NFR-985.2\",\n    -   \"NFR-985.3\",\n    -   \"NFR-985.4\",\n    -   \"NFR-985.5\",\n    -   \"FR-986.1\",\n    -   \"FR-986.2\",\n    -   \"FR-986.3\",\n    -   \"FR-986.4\",\n    -   \"FR-986.5\",\n    -   \"FR-986.6\",\n    -   \"FR-987.1\",\n    -   \"FR-987.2\",\n    -   \"FR-987.3\",\n    -   \"FR-987.4\",\n    -   \"FR-987.5\",\n    -   \"FR-987.6\",\n    -   \"FR-987.7\",\n    -   \"NFR-988.1\",\n    -   \"FR-989.1\",\n    -   \"FR-989.2\",\n    -   \"FR-990.1\",\n    -   \"FR-990.2\",\n    -   \"FR-990.3\",\n    -   \"NFR-991.1\",\n    -   \"NFR-991.2\",\n    -   \"NFR-991.3\",\n    -   \"NFR-991.4\",\n    -   \"FR-992.1\",\n    -   \"FR-992.2\",\n    -   \"FR-992.3\",\n    -   \"FR-992.4\",\n    -   \"FR-992.5\",\n    -   \"FR-993.1\",\n    -   \"FR-993.2\",\n    -   \"FR-993.3\",\n    -   \"FR-993.4\",\n    -   \"FR-993.5\",\n    -   \"FR-993.6\",\n    -   \"NFR-994.1\",\n    -   \"NFR-994.2\",\n    -   \"NFR-994.3\",\n    -   \"NFR-994.4\",\n    -   \"NFR-994.5\",\n    -   \"NFR-994.6\",\n    -   \"NFR-994.7\",\n    -   \"FR-995.1\",\n    -   \"FR-996.1\",\n    -   \"FR-996.2\",\n    -   \"NFR-997.1\",\n    -   \"NFR-997.2\",\n    -   \"NFR-997.3\",\n    -   \"FR-998.1\",\n    -   \"FR-998.2\",\n    -   \"FR-998.3\",\n    -   \"FR-998.4\",\n    -   \"FR-999.1\",\n    -   \"FR-999.2\",\n    -   \"FR-999.3\",\n    -   \"FR-999.4\",\n    -   \"FR-999.5\",\n    -   \"NFR-1000.1\",\n    -   \"NFR-1000.2\",\n    -   \"NFR-1000.3\",\n    -   \"NFR-1000.4\",\n    -   \"NFR-1000.5\",\n    -   \"NFR-1000.6\",\n    - ]\n    + Array []\n\n  ● criterionRanges › writes a range for each section\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"FR-1.1-3, FR-2.1, NFR-1.1-2\"\n    Received: \"\"\n\n  ● AcceptanceNumberingInvalid › is a blocker only when the caller asks for the check\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 7\n    + Received  + 2\n\n      Object {\n    -   \"blockers\": Array [\n    -     Object {\n    -       \"code\": \"AcceptanceNumberingInvalid\",\n    -       \"reference\": \"FR-2\",\n    -     },\n    -   ],\n    -   \"status\": \"failed\",\n    +   \"blockers\": Array [],\n    +   \"status\": \"passed\",\n      }\n\n  ● AcceptanceNumberingInvalid › applies to a gated feature at the submission and at the approval, and to no other feature\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 7\n    + Received  + 2\n\n      Object {\n    -   \"blockers\": Array [\n    -     Object {\n    -       \"code\": \"AcceptanceNumberingInvalid\",\n    -       \"reference\": \"FR-2\",\n    -     },\n    -   ],\n    -   \"status\": \"failed\",\n    +   \"blockers\": Array [],\n    +   \"status\": \"passed\",\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       22 failed, 1 passed, 23 total\nSnapshots:   0 total\nTime:        0.632 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceCriteria.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "280d0d397ae9b1a50657cf42d38511909737494c22c69efe0acb61134c3d3073",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/AcceptanceCriteria.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       23 passed, 23 total\nSnapshots:   0 total\nTime:        0.769 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceCriteria.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:34:08.878Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/AcceptanceCriteria.test.ts"
+            ],
+            "output_sha256": "f30240127d6f14224d8672e576192fe5fa1f623a02c0f657de1cb5e20cc70102",
+            "duration_ms": 1145,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/AcceptanceCriteria.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       23 passed, 23 total\nSnapshots:   0 total\nTime:        0.769 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceCriteria.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "141aa3dc38c9a95db5a5bae212cc917a8503e65296b280bfad849ab8a1d2d035",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/AcceptanceCriteria.test.ts src/__tests__/unit/workflow/WorkflowValidationService.test.ts src/__tests__/unit/workflow/message",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/workflow/WorkflowValidationService.test.ts\nPASS src/__tests__/unit/workflow/message-clarity.test.ts\nPASS src/__tests__/unit/review/AcceptanceCriteria.test.ts\nPASS src/__tests__/unit/workflow/message-contract.test.ts\nPASS src/__tests__/unit/workflow/message-clarity-bounds.test.ts\n\nTest Suites: 5 passed, 5 total\nTests:       71 passed, 71 total\nSnapshots:   0 total\nTime:        1.506 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceCriteria.test.ts|src\\/__tests__\\/unit\\/workflow\\/WorkflowValidationService.test.ts|s",
+            "observed_at": "2026-12-29T03:34:10.698Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+              "src/__tests__/unit/workflow/WorkflowValidationService.test.ts",
+              "src/__tests__/unit/workflow/message"
+            ],
+            "output_sha256": "c882ba6b88024424eda07bd6935ea48247570774ca3dc3c64e4bb0063fd8792f",
+            "duration_ms": 1762,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/workflow/WorkflowValidationService.test.ts\nPASS src/__tests__/unit/workflow/message-clarity.test.ts\nPASS src/__tests__/unit/review/AcceptanceCriteria.test.ts\nPASS src/__tests__/unit/workflow/message-contract.test.ts\nPASS src/__tests__/unit/workflow/message-clarity-bounds.test.ts\n\nTest Suites: 5 passed, 5 total\nTests:       71 passed, 71 total\nSnapshots:   0 total\nTime:        1.506 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceCriteria.test.ts|src\\/__tests__\\/unit\\/workflow\\/WorkflowValidationService.test.ts|src\\/__tests__\\/unit\\/workflow\\/message/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "141aa3dc38c9a95db5a5bae212cc917a8503e65296b280bfad849ab8a1d2d035",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+                  "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+                },
+                {
+                  "path": "src/application/services/AcceptanceCriteria.ts",
+                  "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "e1a895e0ba390244334b48ac4ee64748e1001da6"
+                },
+                {
+                  "path": "src/application/services/WorkflowValidationService.ts",
+                  "token": "dd7c4edaa7a0af31514dcb4c0a119d7ae885715d"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/AcceptanceCriteria.ts",
           "src/application/services/WorkflowValidationService.ts",
@@ -4123,7 +4225,21 @@
           "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
           "src/__tests__/unit/workflow/WorkflowValidationService.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/AcceptanceCriteria.ts",
+          "src/application/services/WorkflowValidationService.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+          "src/__tests__/fixtures/message-contract-baseline.json"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "3ee1409b33a9c8b0af6773bc5c69d57e980e5392cdf04afb1fd98c93c4ff5551",
+          "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+          "prefix": "",
+          "dirty": [],
+          "dirty_truncated": false
+        }
       },
       "4.2": {
         "title": "Acceptance regression map validation",
@@ -4131,8 +4247,125 @@
         "dependencies": [
           "4.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/AcceptanceMap.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/AcceptanceMap.test.ts\n  ● acceptance regression map › accepts a case that covers three criteria and a reason for the fourth\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 19\n    + Received  +  2\n\n      Object {\n    -   \"cases\": Array [\n    -     Object {\n    -       \"covers\": Array [\n    -         \"FR-1.1\",\n    -         \"FR-1.2\",\n    -         \"FR-1.3\",\n    -       ],\n    -       \"id\": \"E2E-1\",\n    -       \"ownerTask\": \"1.1\",\n    -       \"testFile\": \"src/checkout.e2e.test.ts\",\n    -       \"title\": \"Order\",\n    -     },\n    -   ],\n    -   \"notApplicable\": Array [\n    -     Object {\n    -       \"id\": \"NFR-1.1\",\n    -       \"reason\": \"a unit test measures it.\",\n    -     },\n    -   ],\n    +   \"cases\": Array [],\n    +   \"notApplicable\": Array [],\n      }\n\n  ● acceptance regression map › reports a criterion with no case and no entry\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"NFR-1.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports no map\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 18\n    + Received  +  1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"FR-1.1\",\n    -   ],\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"FR-1.2\",\n    -   ],\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"FR-1.3\",\n    -   ],\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"NFR-1.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports an unknown criterion",
+            "observed_at": "2026-12-29T03:51:06.482Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/AcceptanceMap.test.ts"
+            ],
+            "output_sha256": "5382576e4bd02aac2fe744e10ea24587e213751b013b6fa6b4b5d20542664e1e",
+            "duration_ms": 968,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/AcceptanceMap.test.ts\n  ● acceptance regression map › accepts a case that covers three criteria and a reason for the fourth\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 19\n    + Received  +  2\n\n      Object {\n    -   \"cases\": Array [\n    -     Object {\n    -       \"covers\": Array [\n    -         \"FR-1.1\",\n    -         \"FR-1.2\",\n    -         \"FR-1.3\",\n    -       ],\n    -       \"id\": \"E2E-1\",\n    -       \"ownerTask\": \"1.1\",\n    -       \"testFile\": \"src/checkout.e2e.test.ts\",\n    -       \"title\": \"Order\",\n    -     },\n    -   ],\n    -   \"notApplicable\": Array [\n    -     Object {\n    -       \"id\": \"NFR-1.1\",\n    -       \"reason\": \"a unit test measures it.\",\n    -     },\n    -   ],\n    +   \"cases\": Array [],\n    +   \"notApplicable\": Array [],\n      }\n\n  ● acceptance regression map › reports a criterion with no case and no entry\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"NFR-1.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports no map\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 18\n    + Received  +  1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"FR-1.1\",\n    -   ],\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"FR-1.2\",\n    -   ],\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"FR-1.3\",\n    -   ],\n    -   Array [\n    -     \"AcceptanceCoverageMissing\",\n    -     \"NFR-1.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports an unknown criterion in a case\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"UnknownAcceptanceId\",\n    -     \"FR-1.4\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports an unknown criterion in the list\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"UnknownAcceptanceId\",\n    -     \"FR-9.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports an unknown task\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"UnknownTaskId\",\n    -     \"E2E-1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports a criterion with a case and an entry\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceMapConflict\",\n    -     \"FR-1.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports a missing label\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceCaseInvalid\",\n    -     \"E2E-1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports a text of 501 characters\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceCaseInvalid\",\n    -     \"E2E-1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports a case that is declared twice\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"AcceptanceCaseInvalid\",\n    -     \"E2E-1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports an absolute test file\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"InvalidTestFilePath\",\n    -     \"E2E-1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports a test file above the project\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"InvalidTestFilePath\",\n    -     \"E2E-1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports a test file that its task does not plan\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"TestFileNotPlanned\",\n    -     \"E2E-1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports a reason of spaces only\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"NotApplicableReasonMissing\",\n    -     \"NFR-1.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › reports an entry with no dash and reason\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 1\n\n    - Array [\n    -   Array [\n    -     \"NotApplicableReasonMissing\",\n    -     \"NFR-1.1\",\n    -   ],\n    - ]\n    + Array []\n\n  ● acceptance regression map › is part of the tasks validation only for a gated feature\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"status\": \"failed\",\n    +   \"status\": \"passed\",\n      }\n\n  ● acceptance regression map › accepts the map of this feature\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 3\n\n      Array [\n    -   149,\n    -   57,\n    -   9,\n    +   0,\n    +   0,\n    +   0,\n      ]\n\n  ● acceptance regression map › gives the cases with the submission of a gated feature, and nothing new for another feature\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"cases\": [{\"covers\": [\"FR-1.1\"], \"id\": \"E2E-1\", \"title\": \"Order\"}], \"notApplicable\": [], \"total\": 1}\n    Received: undefined\n\nTest Suites: 1 failed, 1 total\nTests:       18 failed, 2 passed, 20 total\nSnapshots:   0 total\nTime:        0.635 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceMap.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "2a84187f088fe2fcc4419ed3dc22f3aa1072315790989c11af86efb9da4f9354",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/AcceptanceMap.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/AcceptanceMap.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       20 passed, 20 total\nSnapshots:   0 total\nTime:        0.659 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceMap.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:52:03.195Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/AcceptanceMap.test.ts"
+            ],
+            "output_sha256": "02404a736957f9bfa9a86436b87f2aeb833b6600993ef75ace360815eeaadd86",
+            "duration_ms": 1009,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/AcceptanceMap.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       20 passed, 20 total\nSnapshots:   0 total\nTime:        0.659 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceMap.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "27b75d92cd858c1b97236f6d220afa297689f0ffd871a6378699479b783f34bf",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/AcceptanceMap.test.ts src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/AcceptanceMap.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       45 passed, 45 total\nSnapshots:   0 total\nTime:        4.633 s, estimated 7 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceMap.test.ts|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:52:08.182Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/AcceptanceMap.test.ts",
+              "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+            ],
+            "output_sha256": "d9d0e08ec5b3201cf70875ba039fe3e9e34a6719c2b32b3a43e4a57b8abd4008",
+            "duration_ms": 4933,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/AcceptanceMap.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       45 passed, 45 total\nSnapshots:   0 total\nTime:        4.633 s, estimated 7 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/AcceptanceMap.test.ts|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "27b75d92cd858c1b97236f6d220afa297689f0ffd871a6378699479b783f34bf",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+                  "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+                  "token": "72bd3c75325b84777557812e191343c8b121e394"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+                },
+                {
+                  "path": "src/application/services/AcceptanceCriteria.ts",
+                  "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+                },
+                {
+                  "path": "src/application/services/AcceptanceMap.ts",
+                  "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "0251fb8952abe0f620cc31880edd27b28bdd9947"
+                },
+                {
+                  "path": "src/application/services/WorkflowValidationService.ts",
+                  "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/AcceptanceMap.ts",
           "src/application/services/WorkflowValidationService.ts",
@@ -4140,7 +4373,43 @@
           "src/__tests__/unit/review/AcceptanceMap.test.ts",
           "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/AcceptanceMap.ts",
+          "src/application/services/WorkflowValidationService.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/__tests__/unit/review/AcceptanceMap.test.ts",
+          "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+          "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "141aa3dc38c9a95db5a5bae212cc917a8503e65296b280bfad849ab8a1d2d035",
+          "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/fixtures/message-contract-baseline.json",
+              "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+              "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+            },
+            {
+              "path": "src/application/services/AcceptanceCriteria.ts",
+              "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "e1a895e0ba390244334b48ac4ee64748e1001da6"
+            },
+            {
+              "path": "src/application/services/WorkflowValidationService.ts",
+              "token": "dd7c4edaa7a0af31514dcb4c0a119d7ae885715d"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "4.3": {
         "title": "Regression command settings",
@@ -4148,13 +4417,185 @@
         "dependencies": [
           "1.3"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/evidence/EvidenceSettings.test.ts\n  ● resolveEvidenceSettings › regression command › should resolve a valid argv, the default time limit, and the change count 0\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 6\n    + Received  + 1\n\n      Object {\n    -   \"regressionCommand\": Array [\n    -     \"npm\",\n    -     \"run\",\n    -     \"test:e2e\",\n    -   ],\n        \"regressionCommandChanges\": 0,\n    -   \"regressionTimeoutMs\": 600000,\n    +   \"regressionTimeoutMs\": 0,\n        \"warnings\": Array [],\n      }\n\n  ● resolveEvidenceSettings › regression command › should ignore a string with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore an empty array with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore an element with a line break with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore a program outside the allowlist with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expe",
+            "observed_at": "2026-12-29T03:52:46.855Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/evidence/EvidenceSettings.test.ts"
+            ],
+            "output_sha256": "f50b7d62cadc776d7192476974779394e73afe3d1281ae475723c41078449b62",
+            "duration_ms": 801,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/evidence/EvidenceSettings.test.ts\n  ● resolveEvidenceSettings › regression command › should resolve a valid argv, the default time limit, and the change count 0\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 6\n    + Received  + 1\n\n      Object {\n    -   \"regressionCommand\": Array [\n    -     \"npm\",\n    -     \"run\",\n    -     \"test:e2e\",\n    -   ],\n        \"regressionCommandChanges\": 0,\n    -   \"regressionTimeoutMs\": 600000,\n    +   \"regressionTimeoutMs\": 0,\n        \"warnings\": Array [],\n      }\n\n  ● resolveEvidenceSettings › regression command › should ignore a string with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore an empty array with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore an element with a line break with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore a program outside the allowlist with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore inline eval with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore an option with a secret with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore an option with a secret after an equals sign with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore a variable with a secret with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore a query parameter with a secret with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should ignore a URL with a password with one warning that does not show the value\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 3\n    + Received  + 1\n\n    - Array [\n    -   StringContaining \"evidence.regressionCommand\",\n    - ]\n    + Array []\n\n  ● resolveEvidenceSettings › regression command › should keep the time limit inside 5000 to 600000 and away from the task time limit\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 5\n    + Received  + 5\n\n      Array [\n    -   5000,\n    -   5000,\n    -   90000,\n    -   600000,\n    -   600000,\n    +   0,\n    +   0,\n    +   0,\n    +   0,\n    +   0,\n      ]\n\n  ● resolveEvidenceSettings › regression command › should read the change count as an integer of 0 or more\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"regressionCommandChanges\": 7,\n    +   \"regressionCommandChanges\": 0,\n        \"warnings\": Array [],\n      }\n\n  ● resolveEvidenceSettings › regression command › should give another command hash for another argv and for another change count\n\n    expect(received).toMatch(expected)\n\n    Expected pattern: /^[a-f0-9]{64}$/\n    Received string:  \"\"\n\n  ● resolveEvidenceSettings › regression command › should not be changed by an environment variable\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 1\n\n      Object {\n    -   \"regressionCommand\": Array [\n    -     \"npm\",\n    -     \"test\",\n    -   ],\n    -   \"regressionTimeoutMs\": 600000,\n    +   \"regressionTimeoutMs\": 0,\n        \"timeoutMs\": 7000,\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       15 failed, 40 passed, 55 total\nSnapshots:   0 total\nTime:        0.571 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/EvidenceSettings.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "3cf7eeb2937679bca58d216a3f86db9aa016750af21e5ef96ea2c3a342ff7185",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/EvidenceSettings.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       55 passed, 55 total\nSnapshots:   0 total\nTime:        0.576 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/EvidenceSettings.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:54:11.174Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/evidence/EvidenceSettings.test.ts"
+            ],
+            "output_sha256": "34fb5618172b7f22e8e8f8b560bb1893d3fa156986b33eb25fc365b8e812d69e",
+            "duration_ms": 807,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/EvidenceSettings.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       55 passed, 55 total\nSnapshots:   0 total\nTime:        0.576 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/EvidenceSettings.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "9fc37a2ba356d29d70df82108fb7b282a12153c7f0f67644e8c0b77ebf2058da",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/EvidenceSettings.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       55 passed, 55 total\nSnapshots:   0 total\nTime:        0.576 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/EvidenceSettings.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:54:15.013Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/evidence/EvidenceSettings.test.ts"
+            ],
+            "output_sha256": "bbd316d477dfd5313008e045af944eef693d5dc06ab9c39d666b3df7ceb9108f",
+            "duration_ms": 808,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/evidence/EvidenceSettings.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       55 passed, 55 total\nSnapshots:   0 total\nTime:        0.576 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/evidence\\/EvidenceSettings.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "9fc37a2ba356d29d70df82108fb7b282a12153c7f0f67644e8c0b77ebf2058da",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+                },
+                {
+                  "path": "src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+                  "token": "ce3a33a6ad628060eceb8bccefac224920b7218d"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+                  "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+                  "token": "72bd3c75325b84777557812e191343c8b121e394"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+                },
+                {
+                  "path": "src/application/services/AcceptanceCriteria.ts",
+                  "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+                },
+                {
+                  "path": "src/application/services/AcceptanceMap.ts",
+                  "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+                },
+                {
+                  "path": "src/application/services/EvidenceSettings.ts",
+                  "token": "82649c198e7b98c40470443dd26e6346a1d68136"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "0251fb8952abe0f620cc31880edd27b28bdd9947"
+                },
+                {
+                  "path": "src/application/services/WorkflowValidationService.ts",
+                  "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/EvidenceSettings.ts",
           "src/__tests__/unit/evidence/EvidenceSettings.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/EvidenceSettings.ts",
+          "src/__tests__/unit/evidence/EvidenceSettings.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "27b75d92cd858c1b97236f6d220afa297689f0ffd871a6378699479b783f34bf",
+          "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/fixtures/message-contract-baseline.json",
+              "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+              "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+              "token": "72bd3c75325b84777557812e191343c8b121e394"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+            },
+            {
+              "path": "src/application/services/AcceptanceCriteria.ts",
+              "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+            },
+            {
+              "path": "src/application/services/AcceptanceMap.ts",
+              "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "0251fb8952abe0f620cc31880edd27b28bdd9947"
+            },
+            {
+              "path": "src/application/services/WorkflowValidationService.ts",
+              "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "4.4": {
         "title": "CI report",
@@ -4163,14 +4604,203 @@
           "4.2",
           "4.3"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/CiReport.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/CiReport.test.ts\n  ● CI report › should find the command in .github/workflows/ci.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".github/workflows/ci.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in .github/workflows/ci.yaml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".github/workflows/ci.yaml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in .gitlab-ci.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".gitlab-ci.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in .circleci/config.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".circleci/config.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in azure-pipelines.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"azure-pipelines.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in bitbucket-pipelines.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"bitbucket-pipelines.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in Jenkinsfile\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"Jenkinsfile\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command as an item of a YAML list\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".gitlab-ci.yml\", \"status\": \"found\"}\n ",
+            "observed_at": "2026-12-29T03:55:20.103Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/CiReport.test.ts"
+            ],
+            "output_sha256": "b9f8be5eeb5e3aef4e2fdbf01c5403370ee562bd9dd57705fb5202ea9c205f82",
+            "duration_ms": 1330,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/CiReport.test.ts\n  ● CI report › should find the command in .github/workflows/ci.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".github/workflows/ci.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in .github/workflows/ci.yaml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".github/workflows/ci.yaml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in .gitlab-ci.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".gitlab-ci.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in .circleci/config.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".circleci/config.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in azure-pipelines.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"azure-pipelines.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in bitbucket-pipelines.yml\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"bitbucket-pipelines.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command in Jenkinsfile\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"Jenkinsfile\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should find the command as an item of a YAML list\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".gitlab-ci.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should give the first path when two files contain the command\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \".github/workflows/a.yml\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should give not-found when no configuration contains the command or no command is configured\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"status\": \"not-found\"}\n    Received: undefined\n\n  ● CI report › should give no-ci-config when no known file exists\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"status\": \"no-ci-config\"}\n    Received: undefined\n\n  ● CI report › should search only the first 256 KiB of a large file\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"Jenkinsfile\", \"status\": \"found\"}\n    Received: undefined\n\n  ● CI report › should read at most 50 files\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"status\": \"not-found\"}\n    Received: undefined\n\n  ● CI report › should treat a file with a read error as a file with no match\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"status\": \"not-found\"}\n    Received: undefined\n\n  ● CI report in a tasks submission › should be in the result of a gated feature only, with no process call, and should not change the validation\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"path\": \"Jenkinsfile\", \"status\": \"found\"}\n    Received: undefined\n\nTest Suites: 1 failed, 1 total\nTests:       15 failed, 15 total\nSnapshots:   0 total\nTime:        0.957 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/CiReport.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "d708670a24a684cd19eb04d288364731d7f8704bdec6a3db2f71d172183bc83f",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/CiReport.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/CiReport.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        0.66 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/CiReport.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:55:44.658Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/CiReport.test.ts"
+            ],
+            "output_sha256": "17d541bd125b9050ffdddcf59edd33a77f9bfd0c04028e16e5fd702de8dae7ae",
+            "duration_ms": 996,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/CiReport.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        0.66 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/CiReport.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "82b2a06eac69636be1208a23f88b6e5c5dcc32e9b07d5feef6b5c9b359aa807f",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/CiReport.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/CiReport.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        0.645 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/CiReport.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:55:51.527Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/CiReport.test.ts"
+            ],
+            "output_sha256": "19e54cc2c70162ac376a0192ae1d3782e6a1ba8b0245a0936c8217e95dade5ba",
+            "duration_ms": 975,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/CiReport.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        0.645 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/CiReport.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "82b2a06eac69636be1208a23f88b6e5c5dcc32e9b07d5feef6b5c9b359aa807f",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+                },
+                {
+                  "path": "src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+                  "token": "ce3a33a6ad628060eceb8bccefac224920b7218d"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+                  "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+                  "token": "72bd3c75325b84777557812e191343c8b121e394"
+                },
+                {
+                  "path": "src/__tests__/unit/review/CiReport.test.ts",
+                  "token": "e2899447f8599aa77ebc8683fb7c7a67b23544d4"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+                },
+                {
+                  "path": "src/application/services/AcceptanceCriteria.ts",
+                  "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+                },
+                {
+                  "path": "src/application/services/AcceptanceMap.ts",
+                  "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+                },
+                {
+                  "path": "src/application/services/CiReport.ts",
+                  "token": "6461a2ccb017eb25d3a09b235a3e3f485a931040"
+                },
+                {
+                  "path": "src/application/services/EvidenceSettings.ts",
+                  "token": "82649c198e7b98c40470443dd26e6346a1d68136"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "7c8a384c5155aaebdbcd5d1e89683e75ac955d5c"
+                },
+                {
+                  "path": "src/application/services/WorkflowValidationService.ts",
+                  "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/CiReport.ts",
           "src/application/services/WorkflowEngineService.ts",
           "src/__tests__/unit/review/CiReport.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/CiReport.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/__tests__/unit/review/CiReport.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "9fc37a2ba356d29d70df82108fb7b282a12153c7f0f67644e8c0b77ebf2058da",
+          "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/fixtures/message-contract-baseline.json",
+              "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+            },
+            {
+              "path": "src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+              "token": "ce3a33a6ad628060eceb8bccefac224920b7218d"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+              "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+              "token": "72bd3c75325b84777557812e191343c8b121e394"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+            },
+            {
+              "path": "src/application/services/AcceptanceCriteria.ts",
+              "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+            },
+            {
+              "path": "src/application/services/AcceptanceMap.ts",
+              "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+            },
+            {
+              "path": "src/application/services/EvidenceSettings.ts",
+              "token": "82649c198e7b98c40470443dd26e6346a1d68136"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "0251fb8952abe0f620cc31880edd27b28bdd9947"
+            },
+            {
+              "path": "src/application/services/WorkflowValidationService.ts",
+              "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "4.5": {
         "title": "`sdd-gate` tool: check-command, set-command, and the command at the tasks approval",
@@ -4179,8 +4809,207 @@
           "3.5",
           "4.4"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=10000 src/__tests__/unit/review/GateService.command.test.ts",
+            "exit_code": 1,
+            "summary": "ith a secret after an equals sign in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should reject a variable with a secret in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should reject a query parameter with a secret in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should reject a URL with a password in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should write a new config file that the runtime reads\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: check-command and set-command › should keep every other key and the indentation\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 0\n\n    @@ -7,16 +7,10 @@\n        ],\n        \"evidence\": Object {\n          \"passEnv\": Array [\n            \"BASE_URL\",\n          ],\n    -     \"regressionCommand\": Array [\n    -       \"npm\",\n    -       \"run\",\n    -       \"test:e2e\",\n    -     ],\n    -     \"regressionCommandChanges\": 1,\n          \"verifyCommand\": Array [\n            \"npm\",\n            \"test\",\n          ],\n        },\n\n  ● GateService: check-command and set-command › should count each change of the argv and change nothing for the same ",
+            "observed_at": "2026-12-29T03:58:17.299Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=10000",
+              "src/__tests__/unit/review/GateService.command.test.ts"
+            ],
+            "output_sha256": "f63b1f39d9d45de5f1f3491555d13ef09f0d4999f13d3e5a5fcc88573d28fa91",
+            "duration_ms": 1369,
+            "output_excerpt": "ith a secret after an equals sign in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should reject a variable with a secret in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should reject a query parameter with a secret in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should reject a URL with a password in both actions and never show the value\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should write a new config file that the runtime reads\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: check-command and set-command › should keep every other key and the indentation\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 0\n\n    @@ -7,16 +7,10 @@\n        ],\n        \"evidence\": Object {\n          \"passEnv\": Array [\n            \"BASE_URL\",\n          ],\n    -     \"regressionCommand\": Array [\n    -       \"npm\",\n    -       \"run\",\n    -       \"test:e2e\",\n    -     ],\n    -     \"regressionCommandChanges\": 1,\n          \"verifyCommand\": Array [\n            \"npm\",\n            \"test\",\n          ],\n        },\n\n  ● GateService: check-command and set-command › should count each change of the argv and change nothing for the same argv\n\n    ENOENT: no such file or directory, open '/tmp/sdd-gate-CFMu2E/.spec/sdd-config.json'\n\n  ● GateService: check-command and set-command › should give InvalidParams for a config file with invalid JSON and not change it\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should give InvalidParams for a config file with a JSON array and not change it\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should give InvalidParams for a config file with a key evidence that is not an object and not change it\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should give InvalidParams for a config file with a file above the size limit and not change it\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should give InvalidParams for a config file with a symlink and not change it\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should give InvalidParams for a config file with a symlink to a missing file and not change it\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should give InvalidParams for a config file with a directory and not change it\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should accept a result of 16,384 bytes and reject a result of 16,385 bytes\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › should count both changes of two concurrent calls from two features\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 6\n    + Received  + 2\n\n      Array [\n    -   ObjectContaining {\n    -     \"changed\": true,\n    -   },\n    -   ObjectContaining {\n    -     \"changed\": true,\n    -   },\n    +   undefined,\n    +   undefined,\n      ]\n\n  ● GateService: check-command and set-command › should reject the change when another program edits the config file during the call\n\n    expect(received).rejects.toMatchObject()\n\n    Received promise resolved instead of rejected\n    Resolved to value: undefined\n\n  ● GateService: check-command and set-command › should remove the stored pass of the calling feature only, and only for a changed argv\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: check-command and set-command › should set the command and keep the final gate results of a complete feature\n\n    expect(received).toMatchObject(expected)\n\n    Matcher error: received value must be a non-null object\n\n    Received has value: undefined\n\n  ● GateService: check-command and set-command › should refuse a stale or missing gate revision, an unknown action, and a feature that is not gated\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● GateService: check-command and set-command › the approval of the tasks phase › should need a valid regression command when the map has an e2e case\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● the advertised definitions of the review and gate tools › should have at most 2,600 bytes together\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 2\n    Received length: 1\n    Received array:  [{\"description\": \"Run the review rounds of a gated feature. Follow the guide of the last result for the fields of each action. Pass the final message of a reviewer unchanged as verdict.\", \"inputSchema\": {\"properties\": {\"action\": {\"enum\": [\"open\", \"record\", \"choose\", \"stop\", \"decide\", \"respond\", \"start-cycle\", \"summary\"], \"type\": \"string\"}, \"authors\": {\"description\": \"{model,source: session|orchestrator|configured|human}\", \"items\": {\"type\": \"object\"}, \"type\": \"array\"}, \"choice\": {\"enum\": [\"continue\", \"decide\"], \"type\": \"string\"}, \"decisions\": {\"description\": \"{finding,decision: overruled|must-change,reason}\", \"items\": {\"type\": \"object\"}, \"type\": \"array\"}, \"directed\": {\"items\": {\"type\": \"string\"}, \"type\": \"array\"}, \"entries\": {\"description\": \"{reviewer,action: keep|replace|drop,replacement}\", \"items\": {\"type\": \"object\"}, \"type\": \"array\"}, \"expectedGateRevision\": {\"type\": \"integer\"}, \"featureName\": {\"type\": \"string\"}, \"instruction\": {\"type\": \"string\"}, \"responses\": {\"description\": \"{finding,response: fixed|disputed|applied|declined|listed,reason,cites}\", \"items\": {\"type\": \"object\"}, \"type\": \"array\"}, \"reviewers\": {\"description\": \"{name,provider,model}\", \"items\": {\"type\": \"object\"}, \"type\": \"array\"}, \"type\": {\"enum\": [\"requirements\", \"design\", \"tasks\"], \"type\": \"string\"}, \"verdicts\": {\"description\": \"{reviewer,verdict or unavailable}\", \"items\": {\"type\": \"object\"}, \"type\": \"array\"}}, \"required\": [\"featureName\", \"type\", \"action\"], \"type\": \"object\"}, \"name\": \"sdd-review-round\"}]\n\nTest Suites: 1 failed, 1 total\nTests:       29 failed, 1 passed, 30 total\nSnapshots:   0 total\nTime:        1.06 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.command.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "960ba1bb3295351e9e68d3ddef6c4e381106e22dcdc41382ef90fa49d4cb2c9e",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=10000 src/__tests__/unit/review/GateService.command.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.command.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       30 passed, 30 total\nSnapshots:   0 total\nTime:        0.785 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.command.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:00:16.425Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=10000",
+              "src/__tests__/unit/review/GateService.command.test.ts"
+            ],
+            "output_sha256": "f659bd7864219895acc77dcbb61e555361d44e5bfcddaba9285e4b66e62bf934",
+            "duration_ms": 1118,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.command.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       30 passed, 30 total\nSnapshots:   0 total\nTime:        0.785 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.command.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "a817afd78808d9ac0c07a3bb6ea82f1844628682cb59935c60347d3d47bb857c",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=10000 src/__tests__/unit/review/GateService.command.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.command.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       30 passed, 30 total\nSnapshots:   0 total\nTime:        0.77 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.command.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:00:23.352Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=10000",
+              "src/__tests__/unit/review/GateService.command.test.ts"
+            ],
+            "output_sha256": "e473930a1e764851bd0e7f6c72bec6df75ab5a33c4fc9a485148e8911831a988",
+            "duration_ms": 1105,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.command.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       30 passed, 30 total\nSnapshots:   0 total\nTime:        0.77 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.command.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "a817afd78808d9ac0c07a3bb6ea82f1844628682cb59935c60347d3d47bb857c",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".claude-plugin/plugin.json",
+                  "token": "5cc571c8fd4a72a58c64058934292323ef3cf50f"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "1d9651edbff68bf8fdcb85efc3a5f03993fe7632"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "6ce732d90843c016c7b351b8b2e0f061b7ff129f"
+                },
+                {
+                  "path": "README.md",
+                  "token": "a31dd46f2207fd51100d2555e3d246e84f61e30a"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "87a208886d827331c5d0fbbae8c623990104bb0c"
+                },
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "089ec6c5a82dc8110ca4ce597a80a70d1f1a0a83"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "851be72a0bdc833eead2a7a0cbab2a5b1cb280eb"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+                  "token": "9a32cf0dbc83149d07d37e7d376d04778e115ea5"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "173315487ff9397043bf58eb6cdf22dedf31f2c9"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+                },
+                {
+                  "path": "src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+                  "token": "ce3a33a6ad628060eceb8bccefac224920b7218d"
+                },
+                {
+                  "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+                  "token": "41405c50781267abe8328dd76b36d26ea2b9f9e4"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+                  "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+                  "token": "72bd3c75325b84777557812e191343c8b121e394"
+                },
+                {
+                  "path": "src/__tests__/unit/review/CiReport.test.ts",
+                  "token": "e2899447f8599aa77ebc8683fb7c7a67b23544d4"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.command.test.ts",
+                  "token": "63e1c929284e3480d91ae99dd7af152b0af33094"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+                  "token": "98a42c85c8981b58015d6b2ba4e36a1271aeff88"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+                  "token": "ffcfdbb5ea7c49966231adfb2ce813f8b1d7a2fe"
+                },
+                {
+                  "path": "src/adapters/cli/SDDToolAdapter.ts",
+                  "token": "638f7e1c95735734c3fec6ce41bceb23b2ceab17"
+                },
+                {
+                  "path": "src/application/services/AcceptanceCriteria.ts",
+                  "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+                },
+                {
+                  "path": "src/application/services/AcceptanceMap.ts",
+                  "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+                },
+                {
+                  "path": "src/application/services/CiReport.ts",
+                  "token": "6461a2ccb017eb25d3a09b235a3e3f485a931040"
+                },
+                {
+                  "path": "src/application/services/EvidenceSettings.ts",
+                  "token": "82649c198e7b98c40470443dd26e6346a1d68136"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "400d0ac9aa846d5fa7cd134597a6eafc91af5c19"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "cd3bfd016d3c83c5c6eb1e87413b3318a61bb9d7"
+                },
+                {
+                  "path": "src/application/services/WorkflowValidationService.ts",
+                  "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+                },
+                {
+                  "path": "src/infrastructure/di/container.ts",
+                  "token": "c6f4f49dcb2c1630cf9375f35ea794563a16cf90"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "76e072c752392976aa6e2d13312d2d1ff0cded2d"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/GateService.ts",
           "src/application/services/WorkflowEngineService.ts",
@@ -4200,7 +5029,86 @@
           "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
           "src/__tests__/unit/runtime/entrypoints.stdio.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateService.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/adapters/cli/SDDToolAdapter.ts",
+          "src/infrastructure/di/container.ts",
+          "src/__tests__/unit/review/GateService.command.test.ts",
+          "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+          "src/__tests__/unit/cli/documentation-consistency.test.ts",
+          "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+          "README.md",
+          "docs/WORKFLOW.md",
+          "ARCHITECTURE.md",
+          ".claude-plugin/plugin.json",
+          ".spec/steering/tech.md",
+          "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+          "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+          "src/__tests__/unit/runtime/entrypoints.stdio.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "82b2a06eac69636be1208a23f88b6e5c5dcc32e9b07d5feef6b5c9b359aa807f",
+          "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/fixtures/message-contract-baseline.json",
+              "token": "9503ef55d55d455a99170c2ff2cb5977e8e64e72"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+            },
+            {
+              "path": "src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+              "token": "ce3a33a6ad628060eceb8bccefac224920b7218d"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+              "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+              "token": "72bd3c75325b84777557812e191343c8b121e394"
+            },
+            {
+              "path": "src/__tests__/unit/review/CiReport.test.ts",
+              "token": "e2899447f8599aa77ebc8683fb7c7a67b23544d4"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+            },
+            {
+              "path": "src/application/services/AcceptanceCriteria.ts",
+              "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+            },
+            {
+              "path": "src/application/services/AcceptanceMap.ts",
+              "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+            },
+            {
+              "path": "src/application/services/CiReport.ts",
+              "token": "6461a2ccb017eb25d3a09b235a3e3f485a931040"
+            },
+            {
+              "path": "src/application/services/EvidenceSettings.ts",
+              "token": "82649c198e7b98c40470443dd26e6346a1d68136"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "7c8a384c5155aaebdbcd5d1e89683e75ac955d5c"
+            },
+            {
+              "path": "src/application/services/WorkflowValidationService.ts",
+              "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "4.6": {
         "title": "Gate details in status and in the compact context",
@@ -4208,8 +5116,226 @@
         "dependencies": [
           "4.5"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=10000 src/__tests__/unit/context/ContextCompactionService.test.ts src/__tests__/unit/review/GateStatus.details.test.ts",
+            "exit_code": 1,
+            "summary": ",\n    -   \"FR-944.2\",\n    -   \"FR-945.1\",\n    -   \"FR-945.2\",\n    -   \"FR-945.3\",\n    -   \"FR-946.1\",\n    -   \"FR-947.1\",\n    -   \"FR-947.2\",\n    -   \"FR-948.1\",\n    -   \"FR-948.2\",\n    -   \"FR-948.3\",\n    -   \"FR-949.1\",\n    -   \"FR-950.1\",\n    -   \"FR-950.2\",\n    -   \"FR-951.1\",\n    -   \"FR-951.2\",\n    -   \"FR-951.3\",\n    -   \"FR-952.1\",\n    -   \"FR-953.1\",\n    -   \"FR-953.2\",\n    -   \"FR-954.1\",\n    -   \"FR-954.2\",\n    -   \"FR-954.3\",\n    -   \"FR-955.1\",\n    -   \"FR-956.1\",\n    -   \"FR-956.2\",\n    -   \"FR-957.1\",\n    -   \"FR-957.2\",\n    -   \"FR-957.3\",\n    -   \"FR-958.1\",\n    -   \"FR-959.1\",\n    -   \"FR-959.2\",\n    -   \"FR-960.1\",\n    -   \"FR-960.2\",\n    -   \"FR-960.3\",\n    -   \"FR-961.1\",\n    -   \"FR-962.1\",\n    -   \"FR-962.2\",\n    -   \"FR-963.1\",\n    -   \"FR-963.2\",\n    -   \"FR-963.3\",\n    -   \"FR-964.1\",\n    -   \"FR-965.1\",\n    -   \"FR-965.2\",\n    -   \"FR-966.1\",\n    -   \"FR-966.2\",\n    -   \"FR-966.3\",\n    -   \"FR-967.1\",\n    -   \"FR-968.1\",\n    -   \"FR-968.2\",\n    -   \"FR-969.1\",\n    -   \"FR-969.2\",\n    -   \"FR-969.3\",\n    -   \"FR-970.1\",\n    -   \"FR-971.1\",\n    -   \"FR-971.2\",\n    -   \"FR-972.1\",\n    -   \"FR-972.2\",\n    -   \"FR-972.3\",\n    -   \"FR-973.1\",\n    -   \"FR-974.1\",\n    -   \"FR-974.2\",\n    -   \"FR-975.1\",\n    -   \"FR-975.2\",\n    -   \"FR-975.3\",\n    -   \"FR-976.1\",\n    -   \"FR-977.1\",\n    -   \"FR-977.2\",\n    -   \"FR-978.1\",\n    -   \"FR-978.2\",\n    -   \"FR-978.3\",\n    -   \"FR-979.1\",\n    -   \"FR-980.1\",\n    -   \"FR-980.2\",\n    -   \"FR-981.1\",\n    -   \"FR-981.2\",\n    -   \"FR-981.3\",\n    -   \"FR-982.1\",\n    -   \"FR-983.1\",\n    -   \"FR-983.2\",\n    -   \"FR-984.1\",\n    -   \"FR-984.2\",\n    -   \"FR-984.3\",\n    -   \"FR-985.1\",\n    -   \"FR-986.1\",\n    -   \"FR-986.2\",\n    -   \"FR-987.1\",\n    -   \"FR-987.2\",\n    -   \"FR-987.3\",\n    -   \"FR-988.1\",\n    -   \"FR-989.1\",\n    -   \"FR-989.2\",\n    -   \"FR-990.1\",\n    -   \"FR-990.2\",\n    -   \"FR-990.3\",\n    -   \"FR-991.1\",\n    -   \"FR-992.1\",\n    -   \"FR-992.2\",\n    -   \"FR-993.1\",\n    -   \"FR-993.2\",\n    -   \"FR-993.3\"",
+            "observed_at": "2026-12-29T04:02:03.691Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=10000",
+              "src/__tests__/unit/context/ContextCompactionService.test.ts",
+              "src/__tests__/unit/review/GateStatus.details.test.ts"
+            ],
+            "output_sha256": "cf7d0958d1dcd2ef2852017205c707082dbf1740b66f37d9728aceeed96003f6",
+            "duration_ms": 1093,
+            "output_excerpt": ",\n    -   \"FR-944.2\",\n    -   \"FR-945.1\",\n    -   \"FR-945.2\",\n    -   \"FR-945.3\",\n    -   \"FR-946.1\",\n    -   \"FR-947.1\",\n    -   \"FR-947.2\",\n    -   \"FR-948.1\",\n    -   \"FR-948.2\",\n    -   \"FR-948.3\",\n    -   \"FR-949.1\",\n    -   \"FR-950.1\",\n    -   \"FR-950.2\",\n    -   \"FR-951.1\",\n    -   \"FR-951.2\",\n    -   \"FR-951.3\",\n    -   \"FR-952.1\",\n    -   \"FR-953.1\",\n    -   \"FR-953.2\",\n    -   \"FR-954.1\",\n    -   \"FR-954.2\",\n    -   \"FR-954.3\",\n    -   \"FR-955.1\",\n    -   \"FR-956.1\",\n    -   \"FR-956.2\",\n    -   \"FR-957.1\",\n    -   \"FR-957.2\",\n    -   \"FR-957.3\",\n    -   \"FR-958.1\",\n    -   \"FR-959.1\",\n    -   \"FR-959.2\",\n    -   \"FR-960.1\",\n    -   \"FR-960.2\",\n    -   \"FR-960.3\",\n    -   \"FR-961.1\",\n    -   \"FR-962.1\",\n    -   \"FR-962.2\",\n    -   \"FR-963.1\",\n    -   \"FR-963.2\",\n    -   \"FR-963.3\",\n    -   \"FR-964.1\",\n    -   \"FR-965.1\",\n    -   \"FR-965.2\",\n    -   \"FR-966.1\",\n    -   \"FR-966.2\",\n    -   \"FR-966.3\",\n    -   \"FR-967.1\",\n    -   \"FR-968.1\",\n    -   \"FR-968.2\",\n    -   \"FR-969.1\",\n    -   \"FR-969.2\",\n    -   \"FR-969.3\",\n    -   \"FR-970.1\",\n    -   \"FR-971.1\",\n    -   \"FR-971.2\",\n    -   \"FR-972.1\",\n    -   \"FR-972.2\",\n    -   \"FR-972.3\",\n    -   \"FR-973.1\",\n    -   \"FR-974.1\",\n    -   \"FR-974.2\",\n    -   \"FR-975.1\",\n    -   \"FR-975.2\",\n    -   \"FR-975.3\",\n    -   \"FR-976.1\",\n    -   \"FR-977.1\",\n    -   \"FR-977.2\",\n    -   \"FR-978.1\",\n    -   \"FR-978.2\",\n    -   \"FR-978.3\",\n    -   \"FR-979.1\",\n    -   \"FR-980.1\",\n    -   \"FR-980.2\",\n    -   \"FR-981.1\",\n    -   \"FR-981.2\",\n    -   \"FR-981.3\",\n    -   \"FR-982.1\",\n    -   \"FR-983.1\",\n    -   \"FR-983.2\",\n    -   \"FR-984.1\",\n    -   \"FR-984.2\",\n    -   \"FR-984.3\",\n    -   \"FR-985.1\",\n    -   \"FR-986.1\",\n    -   \"FR-986.2\",\n    -   \"FR-987.1\",\n    -   \"FR-987.2\",\n    -   \"FR-987.3\",\n    -   \"FR-988.1\",\n    -   \"FR-989.1\",\n    -   \"FR-989.2\",\n    -   \"FR-990.1\",\n    -   \"FR-990.2\",\n    -   \"FR-990.3\",\n    -   \"FR-991.1\",\n    -   \"FR-992.1\",\n    -   \"FR-992.2\",\n    -   \"FR-993.1\",\n    -   \"FR-993.2\",\n    -   \"FR-993.3\",\n    -   \"FR-994.1\",\n    -   \"FR-995.1\",\n    -   \"FR-995.2\",\n    -   \"FR-996.1\",\n    -   \"FR-996.2\",\n    -   \"FR-996.3\",\n    -   \"FR-997.1\",\n    -   \"FR-998.1\",\n    -   \"FR-998.2\",\n    -   \"FR-999.1\",\n    -   \"FR-999.2\",\n    -   \"FR-999.3\",\n    -   \"FR-1000.1\",\n    - ]\n    + Array []\n\n  ● gate details › should give the command as a JSON array, complete for two arguments of 4,096 characters\n\n    SyntaxError: Unexpected end of JSON input\n        at JSON.parse (<anonymous>)\n\n  ● gate details › should show the complete command in the gates of the status\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 5\n    + Received  + 0\n\n      Object {\n        \"gateRevision\": 0,\n    -   \"regressionCommand\": Array [\n    -     \"npm\",\n    -     \"run\",\n    -     \"test:e2e\",\n    -   ],\n      }\n\n  ● gate details › should come from the project config in the status of a gated feature only\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  -  4\n    + Received  + 28\n\n      Object {\n    -   \"regressionCommand\": Array [\n    -     \"npm\",\n    -     \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n    -   ],\n    +   \"design\": Object {\n    +     \"cycle\": 1,\n    +     \"limit\": 5,\n    +     \"openFindings\": 0,\n    +     \"requiredFixes\": 0,\n    +     \"round\": 0,\n    +     \"roundOpen\": false,\n    +     \"state\": \"not-started\",\n    +   },\n    +   \"gateRevision\": 0,\n    +   \"requirements\": Object {\n    +     \"cycle\": 1,\n    +     \"limit\": 5,\n    +     \"openFindings\": 0,\n    +     \"requiredFixes\": 0,\n    +     \"round\": 0,\n    +     \"roundOpen\": false,\n    +     \"state\": \"not-started\",\n    +   },\n    +   \"tasks\": Object {\n    +     \"cycle\": 1,\n    +     \"limit\": 5,\n    +     \"openFindings\": 0,\n    +     \"requiredFixes\": 0,\n    +     \"round\": 0,\n    +     \"roundOpen\": false,\n    +     \"state\": \"not-started\",\n    +   },\n      }\n\nTest Suites: 2 failed, 2 total\nTests:       15 failed, 16 passed, 31 total\nSnapshots:   0 total\nTime:        0.87 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/context\\/ContextCompactionService.test.ts|src\\/__tests__\\/unit\\/review\\/GateStatus.details.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 3,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "43ccb0dca4fc80d9a16ca6c792ce48a20daf898e932355e77e9b7e36ff563b3e",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=10000 src/__tests__/unit/context/ContextCompactionService.test.ts src/__tests__/unit/review/GateStatus.details.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.details.test.ts\nPASS src/__tests__/unit/context/ContextCompactionService.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       31 passed, 31 total\nSnapshots:   0 total\nTime:        0.707 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/context\\/ContextCompactionService.test.ts|src\\/__tests__\\/unit\\/review\\/GateStatus.details.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:03:06.929Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=10000",
+              "src/__tests__/unit/context/ContextCompactionService.test.ts",
+              "src/__tests__/unit/review/GateStatus.details.test.ts"
+            ],
+            "output_sha256": "fc7301f2d23610c18578b46423b6ae7a1897a0d1f0ca791658fcb9ec604bdc08",
+            "duration_ms": 971,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.details.test.ts\nPASS src/__tests__/unit/context/ContextCompactionService.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       31 passed, 31 total\nSnapshots:   0 total\nTime:        0.707 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/context\\/ContextCompactionService.test.ts|src\\/__tests__\\/unit\\/review\\/GateStatus.details.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "f2f9b7bbbb1fe18a139c3b4e861a4882c38b92aeaf44d4dd4800c397b4242e06",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=10000 src/__tests__/unit/context/ContextCompactionService.test.ts src/__tests__/unit/review/GateStatus.details.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.details.test.ts\nPASS src/__tests__/unit/context/ContextCompactionService.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       31 passed, 31 total\nSnapshots:   0 total\nTime:        0.7 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/context\\/ContextCompactionService.test.ts|src\\/__tests__\\/unit\\/review\\/GateStatus.details.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:03:11.668Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=10000",
+              "src/__tests__/unit/context/ContextCompactionService.test.ts",
+              "src/__tests__/unit/review/GateStatus.details.test.ts"
+            ],
+            "output_sha256": "939948f2db81dfcb76d0a238cdead630884409b5c3d27b98b09865b1ac823337",
+            "duration_ms": 960,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.details.test.ts\nPASS src/__tests__/unit/context/ContextCompactionService.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       31 passed, 31 total\nSnapshots:   0 total\nTime:        0.7 s, estimated 1 s\nRan all test suites matching /src\\/__tests__\\/unit\\/context\\/ContextCompactionService.test.ts|src\\/__tests__\\/unit\\/review\\/GateStatus.details.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "f2f9b7bbbb1fe18a139c3b4e861a4882c38b92aeaf44d4dd4800c397b4242e06",
+              "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".claude-plugin/plugin.json",
+                  "token": "5cc571c8fd4a72a58c64058934292323ef3cf50f"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "1d9651edbff68bf8fdcb85efc3a5f03993fe7632"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "6ce732d90843c016c7b351b8b2e0f061b7ff129f"
+                },
+                {
+                  "path": "README.md",
+                  "token": "a31dd46f2207fd51100d2555e3d246e84f61e30a"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "87a208886d827331c5d0fbbae8c623990104bb0c"
+                },
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "089ec6c5a82dc8110ca4ce597a80a70d1f1a0a83"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "851be72a0bdc833eead2a7a0cbab2a5b1cb280eb"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+                  "token": "9a32cf0dbc83149d07d37e7d376d04778e115ea5"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "1e730bccb147d9d2d281901d154208c86a0701b8"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+                },
+                {
+                  "path": "src/__tests__/unit/context/ContextCompactionService.test.ts",
+                  "token": "417ba1b0bc2030ad984e66d72213ca786f3bde86"
+                },
+                {
+                  "path": "src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+                  "token": "ce3a33a6ad628060eceb8bccefac224920b7218d"
+                },
+                {
+                  "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+                  "token": "41405c50781267abe8328dd76b36d26ea2b9f9e4"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+                  "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+                  "token": "72bd3c75325b84777557812e191343c8b121e394"
+                },
+                {
+                  "path": "src/__tests__/unit/review/CiReport.test.ts",
+                  "token": "e2899447f8599aa77ebc8683fb7c7a67b23544d4"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.command.test.ts",
+                  "token": "63e1c929284e3480d91ae99dd7af152b0af33094"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateStatus.details.test.ts",
+                  "token": "dd40ab99b7bca1401fe4753796e94bcc133547aa"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+                  "token": "98a42c85c8981b58015d6b2ba4e36a1271aeff88"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+                  "token": "ffcfdbb5ea7c49966231adfb2ce813f8b1d7a2fe"
+                },
+                {
+                  "path": "src/adapters/cli/SDDToolAdapter.ts",
+                  "token": "638f7e1c95735734c3fec6ce41bceb23b2ceab17"
+                },
+                {
+                  "path": "src/application/services/AcceptanceCriteria.ts",
+                  "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+                },
+                {
+                  "path": "src/application/services/AcceptanceMap.ts",
+                  "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+                },
+                {
+                  "path": "src/application/services/CiReport.ts",
+                  "token": "6461a2ccb017eb25d3a09b235a3e3f485a931040"
+                },
+                {
+                  "path": "src/application/services/ContextCompactionService.ts",
+                  "token": "67cf788fa2d9d5ddf708bb3f15e012e6d876e05d"
+                },
+                {
+                  "path": "src/application/services/EvidenceSettings.ts",
+                  "token": "82649c198e7b98c40470443dd26e6346a1d68136"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "400d0ac9aa846d5fa7cd134597a6eafc91af5c19"
+                },
+                {
+                  "path": "src/application/services/GateStatus.ts",
+                  "token": "dbd240cd685a35bfb68a5bfa1a5f5b1ae48c49c9"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "c32869335d25de87906003f8559e99064549a26d"
+                },
+                {
+                  "path": "src/application/services/WorkflowValidationService.ts",
+                  "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+                },
+                {
+                  "path": "src/infrastructure/di/container.ts",
+                  "token": "c6f4f49dcb2c1630cf9375f35ea794563a16cf90"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "76e072c752392976aa6e2d13312d2d1ff0cded2d"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ContextCompactionService.ts",
           "src/application/services/GateStatus.ts",
@@ -4218,7 +5344,139 @@
           "src/__tests__/unit/review/GateStatus.details.test.ts",
           "src/__tests__/unit/cli/review-gates.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ContextCompactionService.ts",
+          "src/application/services/GateStatus.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/__tests__/unit/context/ContextCompactionService.test.ts",
+          "src/__tests__/unit/review/GateStatus.details.test.ts",
+          "src/__tests__/unit/cli/review-gates.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "a817afd78808d9ac0c07a3bb6ea82f1844628682cb59935c60347d3d47bb857c",
+          "head": "ac17d42f0fc8257d07c2df51f6036f25132736e0",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": ".claude-plugin/plugin.json",
+              "token": "5cc571c8fd4a72a58c64058934292323ef3cf50f"
+            },
+            {
+              "path": ".spec/steering/tech.md",
+              "token": "1d9651edbff68bf8fdcb85efc3a5f03993fe7632"
+            },
+            {
+              "path": "ARCHITECTURE.md",
+              "token": "6ce732d90843c016c7b351b8b2e0f061b7ff129f"
+            },
+            {
+              "path": "README.md",
+              "token": "a31dd46f2207fd51100d2555e3d246e84f61e30a"
+            },
+            {
+              "path": "docs/WORKFLOW.md",
+              "token": "87a208886d827331c5d0fbbae8c623990104bb0c"
+            },
+            {
+              "path": "src/__tests__/fixtures/message-contract-baseline.json",
+              "token": "089ec6c5a82dc8110ca4ce597a80a70d1f1a0a83"
+            },
+            {
+              "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+              "token": "851be72a0bdc833eead2a7a0cbab2a5b1cb280eb"
+            },
+            {
+              "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+              "token": "9a32cf0dbc83149d07d37e7d376d04778e115ea5"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+              "token": "173315487ff9397043bf58eb6cdf22dedf31f2c9"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "ca9dbae6cbdb6cefceb3a28c8a861bb6baf2a9e2"
+            },
+            {
+              "path": "src/__tests__/unit/evidence/EvidenceSettings.test.ts",
+              "token": "ce3a33a6ad628060eceb8bccefac224920b7218d"
+            },
+            {
+              "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+              "token": "41405c50781267abe8328dd76b36d26ea2b9f9e4"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceCriteria.test.ts",
+              "token": "6a307d0abad4f682443e5450f51f914974a1717f"
+            },
+            {
+              "path": "src/__tests__/unit/review/AcceptanceMap.test.ts",
+              "token": "72bd3c75325b84777557812e191343c8b121e394"
+            },
+            {
+              "path": "src/__tests__/unit/review/CiReport.test.ts",
+              "token": "e2899447f8599aa77ebc8683fb7c7a67b23544d4"
+            },
+            {
+              "path": "src/__tests__/unit/review/GateService.command.test.ts",
+              "token": "63e1c929284e3480d91ae99dd7af152b0af33094"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "ecbdf80f55bf180a1ba9bd93b60e1dcd5ed9d1e7"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+              "token": "98a42c85c8981b58015d6b2ba4e36a1271aeff88"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+              "token": "ffcfdbb5ea7c49966231adfb2ce813f8b1d7a2fe"
+            },
+            {
+              "path": "src/adapters/cli/SDDToolAdapter.ts",
+              "token": "638f7e1c95735734c3fec6ce41bceb23b2ceab17"
+            },
+            {
+              "path": "src/application/services/AcceptanceCriteria.ts",
+              "token": "acbd59bacf135f43bea306d31bddd9ceaa43d191"
+            },
+            {
+              "path": "src/application/services/AcceptanceMap.ts",
+              "token": "c67d5f1d3850c7235a36e79dd13090eaa50ce2c5"
+            },
+            {
+              "path": "src/application/services/CiReport.ts",
+              "token": "6461a2ccb017eb25d3a09b235a3e3f485a931040"
+            },
+            {
+              "path": "src/application/services/EvidenceSettings.ts",
+              "token": "82649c198e7b98c40470443dd26e6346a1d68136"
+            },
+            {
+              "path": "src/application/services/GateService.ts",
+              "token": "400d0ac9aa846d5fa7cd134597a6eafc91af5c19"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "cd3bfd016d3c83c5c6eb1e87413b3318a61bb9d7"
+            },
+            {
+              "path": "src/application/services/WorkflowValidationService.ts",
+              "token": "6f4a3e3527b6428ab65be3b3ca9405d63731181f"
+            },
+            {
+              "path": "src/infrastructure/di/container.ts",
+              "token": "c6f4f49dcb2c1630cf9375f35ea794563a16cf90"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "76e072c752392976aa6e2d13312d2d1ff0cded2d"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "5.1": {
         "title": "Strict tree observation and storable trees",

@@ -1,4 +1,4 @@
-<!-- sdd-context schema=2 phase=implementation source=cc24dfb5b14c81055abc9215581301811797ce52530b48aa72ef211dc76173d9 payload=7771888d2a4f9a4b1bbc81d925ddea2cf88978119749f354ee81c81b74e79b05 -->
+<!-- sdd-context schema=2 phase=implementation source=29e686db0650dea8939994d0d4c004a9dcf3c4e496bf68eaf25a6ec1dd58a16c payload=36a5649bcd59039cc5268d2b3cffa02fe50a5e4db25f631a701708998f639a22 -->
 # SDD Context: review-rounds-e2e-acceptance
 
 ## Workflow State
@@ -10,8 +10,8 @@
 - Test-case review: reviewed
 
 ## Implementation Progress
-- Revision: 61
-- Completed: 16/40
+- Revision: 85
+- Completed: 22/40
 - Active: 0
 - Blocked: 0
 - 1.1: completed (verified)
@@ -30,9 +30,13 @@
 - 3.3: completed (verified)
 - 3.4: completed (verified)
 - 3.5: completed (verified)
+- 4.1: completed (verified)
+- 4.2: completed (verified)
+- 4.3: completed (verified)
+- 4.4: completed (verified)
 
 ## Next Action
-Select a ready task: 4.1, 4.3, 5.1, 5.5, 8.1.
+Select a ready task: 5.1, 5.5, 8.1.
 
 ## Source References
 - requirements.md
@@ -106,8 +110,6 @@ Select a ready task: 4.1, 4.3, 5.1, 5.5, 8.1.
 - Verified execution evidence (server-run commands, allowlist, redaction, timeouts) stays in force. The regression gate and the review fixes build on it.
 - A host waits at most about 660 s for one tool result (the Codex registration value). The 600 s limit of the regression command follows from this.
 - Codex and Antigravity read the same Skill files, so their rendered Skill files stay byte-identical.
-- The present limits on Skill size stay in force (NFR-2).
-- ### Success Measures
-- ### Open Questions for Design
+- ## Summary
 - {
 - }]

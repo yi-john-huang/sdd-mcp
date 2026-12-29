@@ -3,7 +3,7 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 export const SDD_TOOL_NAMES = [
   'sdd-init', 'sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement', 'sdd-status',
   'sdd-approve', 'sdd-review-test-cases', 'sdd-context-load', 'sdd-steering', 'sdd-spec-impl',
-  'sdd-review-round', 'sdd-jev-check',
+  'sdd-review-round', 'sdd-gate', 'sdd-jev-check',
 ] as const;
 
 export type SDDToolName = (typeof SDD_TOOL_NAMES)[number];
@@ -193,6 +193,14 @@ const STRICT_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = [
       directed: { type: 'array', maxItems: 5_000, items: { type: 'string', maxLength: 20_000 } },
       instruction: shortText(1_000),
     }, ['type', 'action']),
+  },
+  {
+    name: 'sdd-gate', description: 'Check or set the regression command of the project. set-command needs a clear yes from the human and expectedGateRevision.',
+    inputSchema: featureSchema({
+      action: { type: 'string', enum: ['check-command', 'set-command'] },
+      expectedGateRevision: revision,
+      command: run.properties.argv,
+    }, ['action']),
   },
   {
     name: 'sdd-jev-check', description: 'Run an opt-in advisory JEV check. requirements, design, testcases, and red need featureName; red also needs taskNumber and testName; security needs findings; principles needs units.',
