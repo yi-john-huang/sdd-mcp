@@ -172,6 +172,24 @@ function problem({ code, detail }: Problem): VerdictOutcome {
   return { ok: false, code, detail: detail.slice(0, MAX_DETAIL_CHARACTERS) };
 }
 
+const adviceForm = z.object({
+  positions: z.array(z.object({ finding: text, position: z.enum(['agree-with-reviewer', 'agree-with-author', 'other']), reason: text.pipe(z.string().max(1_000)) }).strict()),
+}).strict();
+export type AdvicePosition = z.infer<typeof adviceForm>['positions'][number];
+
+/** Reads the final message of the third model: exactly one position for each open finding. */
+export function parseAdvice(message: string, openFindings: readonly string[]): { readonly ok: true; readonly positions: readonly AdvicePosition[] } | { readonly ok: false; readonly detail: string } {
+  const failed = (detail: string): { ok: false; detail: string } => ({ ok: false, detail: detail.slice(0, MAX_DETAIL_CHARACTERS) });
+  if (message.length > MAX_VERDICT_CHARACTERS) return failed(`${message.length} characters; the limit is ${MAX_VERDICT_CHARACTERS}`);
+  const value = parseObject(message);
+  if (!value) return failed('the message is not one JSON object with only white space around it');
+  const parsed = adviceForm.safeParse(value);
+  if (!parsed.success) return failed(`${parsed.error.issues[0]?.path.join('.') || 'advice'}: ${parsed.error.issues[0]?.message ?? 'invalid'}`);
+  const positions = parsed.data.positions as AdvicePosition[];
+  const complete = positions.length === openFindings.length && openFindings.every((id) => positions.some(({ finding }) => finding === id));
+  return complete ? { ok: true, positions } : failed('positions: it needs exactly one position for each open finding');
+}
+
 /** Reads the final message of a reviewer against the open round. */
 export function parseVerdict(message: string, context: VerdictContext): VerdictOutcome {
   if (message.length > MAX_VERDICT_CHARACTERS) return problem({ code: 'too-long', detail: `${message.length} characters; the limit is ${MAX_VERDICT_CHARACTERS}` });

@@ -6,6 +6,7 @@ import { TYPES } from '../../infrastructure/di/types.js';
 import { withFilesystemLock } from '../../utils/withFilesystemLock.js';
 import { lookAtTree } from './ChangeIdentity.js';
 import { regressionCommandProblem } from './EvidenceSettings.js';
+import { FixEvidence, type FixResult, type FixRunKind } from './FixEvidence.js';
 import { applyGateChange, assertGatePhase, gateGuide, gateView, observeView, openConditions } from './GateCompletion.js';
 import { statusGuide } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
@@ -30,15 +31,19 @@ export interface GateRequest {
   readonly featureName: string;
   readonly action: string;
   readonly expectedGateRevision?: number;
-  /** `check-command` and `set-command`: the candidate argv. */
+  /** `check-command` and `set-command`: the candidate argv. The fix actions: the argv of the test. */
   readonly command?: readonly string[];
-  /** `regression` in self-reported mode: a run that the caller made. */
+  /** The fix actions: the findings that the run proves. */
+  readonly findings?: readonly string[];
+  /** `fix-check`: why no test can show the fix. */
+  readonly reason?: string;
+  /** A run in self-reported mode that the caller made. */
   readonly evidence?: CallerEvidence;
   /** `regression`: runs again after 3 failed runs in sequence; the human decides this. */
   readonly resume?: boolean;
 }
 
-export interface GateResult extends Partial<RegressionResult> {
+export interface GateResult extends Partial<RegressionResult>, Partial<Pick<FixResult, 'findings' | 'record'>> {
   readonly featureName: string;
   readonly action: string;
   readonly gateRevision: number;
@@ -101,8 +106,10 @@ export class GateService {
     };
     if (request.action === 'regression') return this.regression(request);
     if (request.action === 'finish') return this.finish(request);
+    const fix = /^fix-(red|green|check)$/.exec(request.action)?.[1] as FixRunKind | undefined;
+    if (fix) return { featureName: request.featureName, action: request.action, ...await new FixEvidence(this.engine, this.fileSystem).run(fix, request) };
     const action = Object.hasOwn(actions, request.action) ? actions[request.action] : undefined;
-    if (!action) throw invalid(`The action ${request.action} is not known. Use one of ${[...Object.keys(actions), 'regression', 'finish'].join(', ')}.`);
+    if (!action) throw invalid(`The action ${request.action} is not known. Use one of ${[...Object.keys(actions), 'regression', 'finish', 'fix-red', 'fix-green', 'fix-check'].join(', ')}.`);
     return this.engine.withGatedFeature(request, (feature) => action(request, feature));
   }
 

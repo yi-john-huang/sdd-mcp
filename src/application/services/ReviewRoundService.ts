@@ -3,6 +3,8 @@ import { inject, injectable } from 'inversify';
 import { z } from 'zod';
 import type { FileSystemPort } from '../../domain/ports.js';
 import { TYPES } from '../../infrastructure/di/types.js';
+import { changedSinceRound, changeIdentityOf, codeRoundStart, codeSubject, NO_IDENTITY, pathLabels, type CodeSubject } from './CodeReviewSubject.js';
+import { applyGateChange, assertGatePhase, gateGuide } from './GateCompletion.js';
 import { cycleGuide } from './GuideCatalog.js';
 import {
   activeReviewers, applyCycleEvent, assertCanOpen, newCycle, openFindings, ownedOpenFindings, requiredFixes, ROUND_LIMIT, settle,
@@ -14,11 +16,12 @@ import {
 import {
   assertGateRevision, currentCycle, mutateGates, type CycleFinding, type ReviewCycleRecord, type ReviewEventEntry, type ReviewEventKind, type ReviewGates, type ReviewType,
 } from './ReviewGateState.js';
-import { compareSections, isProvenChange, locator, partLabels, reviewerHandoff, sectionIndex, type Comparison, type SectionEntry } from './ReviewHandoff.js';
+import { compareSections, isProvenChange, locator, partLabels, adviserHandoff, reviewerHandoff, sectionIndex, type Comparison, type SectionEntry } from './ReviewHandoff.js';
 import {
   AUTHOR_SOURCES, lostIndependence, normalizeAuthors, selectReviewers, type AuthorEntry, type ExcludedReviewer, type KnownReviewer, type ReviewerCandidate,
 } from './ReviewerIndependence.js';
-import { parseVerdict, type SpecVerdictFinding, type Verdict, type VerdictFinding, type VerdictOutcome } from './ReviewVerdict.js';
+import { parseAdvice, parseVerdict, type SpecVerdictFinding, type Verdict, type VerdictFinding, type VerdictOutcome, type VerdictSubject } from './ReviewVerdict.js';
+import { serializeTreeBinding } from './TreeBindingCodec.js';
 import { WorkflowEngineService, type GatedFeature } from './WorkflowEngineService.js';
 import { GovernanceError } from './WorkflowErrors.js';
 
@@ -46,6 +49,10 @@ export interface ReviewRoundRequest {
   readonly decisions?: readonly HumanDecision[];
   /** `decide`: the text of each change that the human directs. */
   readonly directed?: readonly string[];
+  /** `decide` for code: the human reviews the change because no reviewer round exists. */
+  readonly humanReview?: boolean;
+  /** `confirm`, and `decide` for code: the change identity that the human confirms, or `identity unavailable`. */
+  readonly confirm?: string;
   /** `start-cycle`: the instruction of the human. */
   readonly instruction?: string;
 }
@@ -67,6 +74,10 @@ export interface RoundSummary {
   readonly findings: readonly SummaryFinding[];
   readonly suggestions: ReadonlyArray<{ readonly id: string; readonly reviewer: string; readonly kind: CycleFinding['kind']; readonly statement: string; readonly response?: string }>;
   readonly results: ReadonlyArray<{ readonly round: number; readonly reviewer: string; readonly provider?: string; readonly model?: string; readonly result: 'approve' | 'reject' | 'unavailable'; readonly detail?: string }>;
+  /** Fixes whose change the runtime could not prove. The human reviews each one before the confirmation. */
+  readonly changeNotProven?: ReadonlyArray<{ readonly id: string; readonly reviewer: string; readonly statement: string }>;
+  /** The third-model run of the cycle, when there was one. */
+  readonly advice?: Exclude<ReviewCycleRecord['advice'], 'none'>;
   readonly positions?: ReadonlyArray<{ readonly finding: string; readonly position: string; readonly reason: string }>;
 }
 
@@ -82,6 +93,10 @@ export interface ReviewRoundResult extends Partial<RoundSummary> {
   readonly requiredFixes: number;
   readonly gateRevision: number;
   readonly guide: string;
+  /** `code` only: what a human confirmation of the current content names. */
+  readonly changeIdentity?: string;
+  /** `code` only: this call completed the feature. */
+  readonly completed?: true;
   readonly handoffs?: ReadonlyArray<{ readonly reviewer: string; readonly provider?: string; readonly model: string; readonly text: string }>;
   readonly excluded?: readonly ExcludedReviewer[];
   readonly verdicts?: ReadonlyArray<{ readonly reviewer: string; readonly status: 'approve' | 'reject' | 'unavailable'; readonly code?: string; readonly detail?: string; readonly findings?: readonly string[] }>;
@@ -90,6 +105,19 @@ export interface ReviewRoundResult extends Partial<RoundSummary> {
 /** The current revision of a spec phase. Revision 0 means that nothing was submitted; the human can still stop the rounds. */
 interface SpecSubject { readonly revision: number; readonly sha256: string; readonly path: string }
 
+/** What the reviewers of one round read, for a spec phase or for code. */
+interface RoundMaterial {
+  readonly verdictSubject: VerdictSubject;
+  /** The fields of the input record that only this review type has. */
+  readonly input: Partial<ReviewEventPayload<'input'>>;
+  /** For code: every changed file of the feature. */
+  readonly paths?: readonly string[];
+  /** The artifact, or for code the list of changed files; relative to the folder of the feature. */
+  subjectPath(changesFile: string | undefined): string;
+  compare(previous: ReviewEventPayload<'input'>): Promise<Comparison>;
+  labels(parts: readonly string[]): string[];
+}
+
 /** One locked call with everything that its action needs. */
 interface Call {
   readonly request: ReviewRoundRequest;
@@ -97,9 +125,10 @@ interface Call {
   readonly store: ReviewEventStore;
   readonly cycle: ReviewCycleRecord | undefined;
   readonly context: CycleContext;
-  readonly subject: SpecSubject;
-  /** `open` only: the text of the revision that the reviewers read. */
-  readonly content: string;
+  /** For a spec phase; `content` is the text that the reviewers read, for `open` only. */
+  readonly spec?: SpecSubject & { readonly content: string };
+  /** For the type `code`. */
+  readonly code?: CodeSubject;
   /** A stored record of the current cycle is missing or changed. Only a new cycle can go on. */
   readonly damaged: boolean;
   /** The time of the stored records of this call. */
@@ -173,6 +202,9 @@ export class ReviewRoundService {
       stop: (call) => this.stop(call),
       decide: (call) => this.decide(call),
       respond: (call) => this.respond(call),
+      confirm: (call) => this.confirm(call),
+      'advise-open': (call) => this.adviseOpen(call),
+      'advise-record': (call) => this.adviseRecord(call),
       'start-cycle': (call) => this.startCycle(call),
       summary: (call) => this.summary(call),
     };
@@ -184,18 +216,27 @@ export class ReviewRoundService {
 
   /** Reads the current subject and checks the stored records of the current cycle, before any change. */
   private async prepare(request: ReviewRoundRequest, feature: GatedFeature): Promise<Call> {
-    if (request.action !== 'summary') assertGateRevision(feature.gates, request.expectedGateRevision);
-    const phase = request.type as ApprovablePhase;
-    const content = request.action === 'open' ? await this.reviewableArtifact(phase, feature) : '';
-    const record = feature.approvals[phase];
-    const subject: SpecSubject = { revision: record.revision, sha256: record.artifactSha256 ?? 'none', path: this.projectPath(feature, `${phase}.md`) };
+    if (request.action !== 'summary') {
+      assertGateRevision(feature.gates, request.expectedGateRevision);
+      if (request.type === 'code') assertGatePhase(feature);
+    }
+    const content = request.action === 'open' && request.type !== 'code' ? await this.reviewableArtifact(request.type, feature) : '';
     const cycle = currentCycle(feature.gates, request.type);
     const store = new ReviewEventStore(this.fileSystem, feature.featureRoot);
     const damaged = await this.isDamaged(store, cycle, request.action === 'start-cycle');
-    const context: CycleContext = {
-      type: request.type, order: feature.gates.revision + 1, content: String(subject.revision), subject: `${subject.revision}:${subject.sha256}`, closed: record.approved, damaged,
-    };
-    return { request, feature, store, cycle, context, subject, content, damaged, at: new Date().toISOString() };
+    const shared = { request, feature, store, cycle, damaged, at: new Date().toISOString() };
+    const order = feature.gates.revision + 1;
+    if (request.type === 'code') {
+      const code = await codeSubject(this.engine.changeSource(feature.projectRoot), this.fileSystem, feature);
+      const context: CycleContext = {
+        type: 'code', order, content: code.content, subject: code.subject, closed: feature.gates.completed !== undefined, damaged, implementationRevision: code.view.implementationRevision,
+        ...(code.confirmProblem ? { confirmProblem: code.confirmProblem } : {}),
+      };
+      return { ...shared, code, context };
+    }
+    const record = feature.approvals[request.type];
+    const spec = { revision: record.revision, sha256: record.artifactSha256 ?? 'none', path: this.projectPath(feature, `${request.type}.md`), content };
+    return { ...shared, spec, context: { type: request.type, order, content: String(spec.revision), subject: `${spec.revision}:${spec.sha256}`, closed: record.approved, damaged } };
   }
 
   /** A damaged record stops every action except a new cycle. */
@@ -226,8 +267,9 @@ export class ReviewRoundService {
   // ---- open -------------------------------------------------------------------------------------------------------
 
   private async open(call: Call): Promise<ReviewRoundResult> {
-    const { request, cycle, context, subject, content } = call;
+    const { request, cycle, context, feature } = call;
     assertCanOpen(cycle, context);
+    const material = call.code ? await this.codeMaterial(call.code, feature) : this.specMaterial(call.spec as NonNullable<Call['spec']>);
     const authors = normalizeAuthors(request.authors ?? []);
     const authorModels = authors.map(({ normalized }) => normalized);
     const first = !cycle || cycle.rounds === 0;
@@ -238,53 +280,88 @@ export class ReviewRoundService {
       kind: 'open', authorModels, responses, ...(selection ? { reviewers: selection.independent } : request.reviewers ? { reviewers: request.reviewers as KnownReviewer[] } : {}),
     }, context);
 
-    const index = sectionIndex(content);
-    const reviewers = await this.assignments(call, result.cycle, index);
-    const input: ReviewEventPayload<'input'> = {
-      round: result.cycle.rounds, subject: context.subject,
-      artifact: { path: subject.path, revision: subject.revision, sha256: subject.sha256 },
-      authors, reviewers, responses: [...responses],
-      ...(index ? { section_index: index } : {}),
-      ...(result.cycle.round_open ? {} : { incomplete: true as const }),
+    const events: PreparedEvent[] = [];
+    const add = <K extends ReviewEventKind>(kind: K, payload: ReviewEventPayload<K>): string => {
+      const event = this.event(call, result.cycle, kind, payload, events.length);
+      events.push(event);
+      return event.entry.file;
     };
-    const event = this.event(call, result.cycle, 'input', input);
-    const inputPath = this.projectPath(call.feature, event.entry.file);
-    const handoffs = reviewers.filter(({ dispatch }) => dispatch === 'sent').map((reviewer) => ({
-      reviewer: reviewer.name, ...(reviewer.provider ? { provider: reviewer.provider } : {}), model: reviewer.model,
-      text: reviewerHandoff({
-        featureName: request.featureName, reviewer: reviewer.name, type: request.type, round: result.cycle.rounds,
-        subject: { revision: subject.revision, artifact_sha256: subject.sha256 }, subjectPath: subject.path, inputPath,
-        findings: reviewer.findings.map(({ id }) => id), comparison: this.comparisonOf(reviewer), changedLabels: partLabels(reviewer.changed ?? [], index),
-      }),
-    }));
+    const round = result.cycle.rounds;
+    const changesFile = material.paths ? add('changes', { scope: 'feature', round, paths: [...material.paths] }) : undefined;
+    const reviewers = await this.assignments(call, result.cycle, material, (since, paths) => add('changes', { scope: 'since-round', round, since_round: since, paths: [...paths] }));
+    const inputFile = add('input', {
+      round, subject: context.subject, authors, reviewers: reviewers.map(({ entry }) => entry), responses: [...responses], ...material.input,
+      ...(changesFile ? { changes_file: changesFile } : {}), ...(result.cycle.round_open ? {} : { incomplete: true as const }),
+    });
+    const subjectPath = material.subjectPath(changesFile);
+    const handoffs = reviewers.filter(({ entry }) => entry.dispatch === 'sent').map((reviewer) => this.handoff(call, round, material, { ...reviewer, subjectPath, inputFile }));
     const lost = lostIndependence(activeReviewers(result.cycle) as KnownReviewer[], result.cycle.author_models);
     const excluded = [...(selection?.excluded ?? []), ...activeReviewers(result.cycle).filter(({ name }) => lost.includes(name)).map(({ name, model }): ExcludedReviewer => ({ name, model, reason: 'not independent', detail: 'it has the model of an author' }))];
-    return this.commit(call, result, [event], { handoffs, excluded });
+    return this.commit(call, result, events, { handoffs, excluded });
   }
 
-  /** What each active reviewer gets in this round: its open findings, and what changed since its last valid verdict. */
-  private async assignments(call: Call, cycle: ReviewCycleRecord, index: SectionEntry[] | undefined): Promise<InputReviewer[]> {
+  private handoff({ request, feature, code }: Call, round: number, material: RoundMaterial, { entry, comparison, subjectPath, inputFile }: { entry: InputReviewer; comparison: Comparison; subjectPath: string; inputFile: string }): NonNullable<ReviewRoundResult['handoffs']>[number] {
+    const file = (name: string): string => this.projectPath(feature, name);
+    return {
+      reviewer: entry.name, ...(entry.provider ? { provider: entry.provider } : {}), model: entry.model,
+      text: reviewerHandoff({
+        featureName: request.featureName, reviewer: entry.name, type: request.type, round, subject: material.verdictSubject, subjectPath: file(subjectPath), inputPath: file(inputFile),
+        findings: entry.findings.map(({ id }) => id), comparison, changedLabels: comparison.status === 'available' ? material.labels(comparison.parts) : [],
+        ...(entry.changes_file ? { changesPath: file(entry.changes_file) } : {}), ...(code ? { requirementsPath: file('requirements.md'), tasksPath: file('tasks.md') } : {}),
+      }),
+    };
+  }
+
+  private specMaterial({ revision, sha256, path: artifactPath, content }: NonNullable<Call['spec']>): RoundMaterial {
+    const index = sectionIndex(content);
+    return {
+      verdictSubject: { revision, artifact_sha256: sha256 }, input: { artifact: { path: artifactPath, revision, sha256 }, ...(index ? { section_index: index } : {}) },
+      subjectPath: () => path.posix.basename(artifactPath), compare: async (previous) => compareSections(previous.section_index as SectionEntry[] | undefined, index), labels: (parts) => partLabels(parts, index),
+    };
+  }
+
+  private async codeMaterial(code: CodeSubject, { gates }: GatedFeature): Promise<RoundMaterial> {
+    const { tree, paths } = await codeRoundStart(code, gates);
+    return {
+      verdictSubject: { change_identity: code.content }, input: { tree: serializeTreeBinding(tree) }, paths,
+      subjectPath: (changesFile) => changesFile as string, compare: (previous) => changedSinceRound(code, previous.tree), labels: pathLabels,
+    };
+  }
+
+  /**
+   * What each active reviewer gets in this round: its open findings, and what changed since its last valid verdict.
+   * For code, the changed files are in a file of their own, and reviewers with the same last round share it.
+   */
+  private async assignments(call: Call, cycle: ReviewCycleRecord, material: RoundMaterial, addChanges: (since: number, paths: readonly string[]) => string): Promise<Array<{ entry: InputReviewer; comparison: Comparison }>> {
     const statements = await this.statements(call.store, cycle);
     const responses = new Map((call.request.responses ?? []).map((response) => [response.finding, response]));
     const dispatchOf = (name: string): InputReviewer['dispatch'] => {
       if (cycle.dispatched?.includes(name)) return 'sent';
       return [...(cycle.excluded ?? []), ...(cycle.unavailable ?? [])].includes(name) ? 'not-independent' : 'carried-over';
     };
-    const reviewers: InputReviewer[] = [];
-    for (const { name, provider, model, last_verdict_round: last } of activeReviewers(cycle)) {
-      const comparison = await this.compareSince(call.store, cycle, last, index);
-      reviewers.push({
-        name, ...(provider ? { provider } : {}), model, dispatch: dispatchOf(name), first: last === 0,
-        findings: ownedOpenFindings(cycle, name).map((id): OpenFinding => {
-          const { by, kind, round } = cycle.findings[id] as CycleFinding;
-          const { response, reason, cites } = responses.get(id) as AuthorResponse;
-          const { place, statement, proposed_change } = statements.get(id) as StoredStatement;
-          return { id, by, kind, round, ...(place ? { place } : {}), statement, ...(proposed_change ? { proposed_change } : {}), response, ...(reason === undefined ? {} : { reason }), ...(cites === undefined ? {} : { cites }) };
-        }),
-        comparison: comparison.status, ...(comparison.status === 'available' ? { changed: [...comparison.parts] } : {}),
-      });
+    const compared = new Map<number, { comparison: Comparison; fields: Pick<InputReviewer, 'changed' | 'changes_file'> }>();
+    for (const last of new Set(activeReviewers(cycle).map(({ last_verdict_round: round }) => round))) {
+      const comparison = await this.compareSince(call.store, cycle, last, material);
+      const parts = comparison.status === 'available' ? comparison.parts : undefined;
+      const fields = parts && call.code && parts.length > 0 ? { changes_file: addChanges(last, parts) } : parts ? { changed: [...parts] } : {};
+      compared.set(last, { comparison, fields });
     }
-    return reviewers;
+    return activeReviewers(cycle).map(({ name, provider, model, last_verdict_round: last }) => {
+      const { comparison, fields } = compared.get(last) as { comparison: Comparison; fields: Pick<InputReviewer, 'changed' | 'changes_file'> };
+      return {
+        comparison,
+        entry: {
+          name, ...(provider ? { provider } : {}), model, dispatch: dispatchOf(name), first: last === 0,
+          findings: ownedOpenFindings(cycle, name).map((id): OpenFinding => {
+            const { by, kind, round } = cycle.findings[id] as CycleFinding;
+            const { response, reason, cites } = responses.get(id) as AuthorResponse;
+            const { place, statement, proposed_change } = statements.get(id) as StoredStatement;
+            return { id, by, kind, round, ...(place ? { place } : {}), statement, ...(proposed_change ? { proposed_change } : {}), response, ...(reason === undefined ? {} : { reason }), ...(cites === undefined ? {} : { cites }) };
+          }),
+          comparison: comparison.status, ...fields,
+        },
+      };
+    });
   }
 
   /** What each finding says and in which record it is, from the verdicts and the decisions of the cycle. */
@@ -302,15 +379,17 @@ export class ReviewRoundService {
     return statements;
   }
 
-  private async compareSince(store: ReviewEventStore, cycle: ReviewCycleRecord, round: number, index: SectionEntry[] | undefined): Promise<Comparison> {
+  private async compareSince(store: ReviewEventStore, cycle: ReviewCycleRecord, round: number, material: RoundMaterial): Promise<Comparison> {
     if (round === 0) return { status: 'none' };
     // Each round has one input record, so the record of round n is the nth one.
-    const { data } = await store.read(eventsOf(cycle, 'input')[round - 1] as ReviewEventEntry & { kind: 'input' });
-    return compareSections(data.section_index as SectionEntry[] | undefined, index);
+    return material.compare((await store.read(eventsOf(cycle, 'input')[round - 1] as ReviewEventEntry & { kind: 'input' })).data);
   }
 
-  private comparisonOf({ comparison, changed }: InputReviewer): Comparison {
-    return comparison === 'available' ? { status: 'available', parts: changed ?? [] } : { status: comparison };
+  /** The comparison that the round stored for a reviewer; a long list is in its own record. */
+  private async storedComparison(store: ReviewEventStore, cycle: ReviewCycleRecord, { comparison, changed, changes_file: file }: InputReviewer): Promise<Comparison> {
+    if (comparison !== 'available') return { status: comparison };
+    const entry = file === undefined ? undefined : eventsOf(cycle, 'changes').find((event) => event.file === file);
+    return { status: 'available', parts: entry ? (await store.read(entry)).data.paths : changed ?? [] };
   }
 
   // ---- record -----------------------------------------------------------------------------------------------------
@@ -350,26 +429,29 @@ export class ReviewRoundService {
     return { result, answers: answers as RecordedAnswers, findings: findings.map(findingKind) };
   }
 
-  /** Checks each verdict text against the round that is open, also when a newer revision exists. */
+  /** Checks each verdict text against the round that is open, also when a newer revision or a later edit exists. */
   private async readVerdicts(call: Call, cycle: ReviewCycleRecord, entries: readonly VerdictEntry[]): Promise<Map<string, VerdictOutcome>> {
     const { data } = await this.latest(call.store, cycle, 'input');
-    const artifact = data.artifact as NonNullable<typeof data.artifact>;
-    // The stored index has the last line of the reviewed text, so a later revision does not change the check.
-    const index = data.section_index as SectionEntry[] | undefined;
-    const last = index?.at(-1)?.end;
-    const locate = locator(last === undefined ? await this.reviewableArtifact(call.request.type as ApprovablePhase, call.feature) : '\n'.repeat(last - 1), index);
+    const subject: VerdictSubject = data.artifact ? { revision: data.artifact.revision, artifact_sha256: data.artifact.sha256 } : { change_identity: data.subject.split('#', 1)[0] as string };
+    const locate = call.code ? (): undefined => undefined : await this.locatorOf(call, data.section_index as SectionEntry[] | undefined);
     const outcomes = new Map<string, VerdictOutcome>();
     for (const { reviewer, verdict } of entries) {
       if (verdict === undefined) continue;
       const input = data.reviewers.find(({ name }) => name === reviewer);
-      const comparison: Comparison = input ? this.comparisonOf(input) : { status: 'none' };
+      const comparison: Comparison = input ? await this.storedComparison(call.store, cycle, input) : { status: 'none' };
       outcomes.set(reviewer, parseVerdict(verdict, {
-        reviewer, type: call.request.type, round: cycle.rounds, subject: { revision: artifact.revision, artifact_sha256: artifact.sha256 },
+        reviewer, type: call.request.type, round: cycle.rounds, subject,
         openFindings: ownedOpenFindings(cycle, reviewer), hasEarlierVerdict: input?.first === false, locate,
         isProvenChange: (part) => isProvenChange(comparison, part),
       }));
     }
     return outcomes;
+  }
+
+  /** The stored index has the last line of the reviewed text, so a later revision does not change the check. */
+  private async locatorOf(call: Call, index: SectionEntry[] | undefined): Promise<(location: string) => string | undefined> {
+    const last = index?.at(-1)?.end;
+    return locator(last === undefined ? await this.reviewableArtifact(call.request.type as ApprovablePhase, call.feature) : '\n'.repeat(last - 1), index);
   }
 
   // ---- Human actions ----------------------------------------------------------------------------------------------
@@ -413,15 +495,35 @@ export class ReviewRoundService {
   private async decide(call: Call): Promise<ReviewRoundResult> {
     const { request, cycle, context } = call;
     const [decisions, directed] = [request.decisions ?? [], request.directed ?? []];
-    const result = applyCycleEvent(cycle, { kind: 'decide', decisions, directed }, context);
+    const review = request.humanReview === true;
+    const confirm = request.confirm === undefined ? {} : { confirm: { identity: this.confirmedContent(request.confirm) } };
+    const result = applyCycleEvent(cycle, { kind: 'decide', decisions, directed, ...(review ? { humanReview: true } : {}), ...confirm }, context);
     const event = this.event(call, result.cycle, 'decision', {
-      decider: 'human', source: 'decide', subject: context.subject, decisions: decisions.map((decision) => this.storedDecision(result, decision)),
+      decider: 'human', source: 'decide', subject: context.subject, ...(review ? { human_review: true as const } : {}), decisions: decisions.map((decision) => this.storedDecision(result, decision)),
       directed: directed.map((text, position) => {
         const id = result.directed?.[position];
         return id ? { id, text, base: (result.cycle.findings[id] as CycleFinding).base } : { text };
       }),
     });
-    return this.commit(call, result, [event], {});
+    return this.commit(call, result, request.confirm === undefined ? [event] : [event, this.confirmation(call, result, 1)], {});
+  }
+
+  /** T14: the human confirms the current content after every finding and every required fix is closed. */
+  private confirm(call: Call): Promise<ReviewRoundResult> {
+    const { confirm } = call.request;
+    if (confirm === undefined) throw invalid(`confirm needs the change identity of the last result, or \`${NO_IDENTITY}\`.`);
+    const result = applyCycleEvent(call.cycle, { kind: 'confirm', identity: this.confirmedContent(confirm) }, call.context);
+    return this.commit(call, result, [this.confirmation(call, result, 0)], {});
+  }
+
+  private confirmedContent(identity: string): string {
+    return identity === NO_IDENTITY ? 'unavailable' : identity;
+  }
+
+  private confirmation(call: Call, { cycle }: CycleResult, offset: number): PreparedEvent {
+    return this.event(call, cycle, 'confirm', {
+      decider: 'human', subject: call.context.subject, identity: changeIdentityOf(call.code as CodeSubject), findings: Object.keys(cycle.findings), implementation_revision: call.context.implementationRevision ?? 0,
+    }, offset);
   }
 
   private async respond(call: Call): Promise<ReviewRoundResult> {
@@ -431,6 +533,43 @@ export class ReviewRoundService {
       subject: call.context.subject, responses: responses.map((response) => ({ ...response, ...(result.cycle.findings[response.finding]?.unproven ? { unproven: true as const } : {}) })),
     });
     return this.commit(call, result, [event], {});
+  }
+
+  /** Stores the one third-model run of the cycle before the agent starts, and returns its text. The entry of `reviewers` names it. */
+  private async adviseOpen(call: Call): Promise<ReviewRoundResult> {
+    const { request, cycle, context, feature } = call;
+    const [adviser, ...others] = request.reviewers ?? [];
+    if (!adviser?.model || others.length > 0) throw invalid('advise-open needs exactly one entry in reviewers, with a name and a model.');
+    const { name, provider, model } = adviser;
+    const result = applyCycleEvent(cycle, { kind: 'advise-open', model }, context);
+    const [statements, responses] = [await this.statements(call.store, result.cycle), await this.lastResponses(call.store, result.cycle)];
+    const findings = openFindings(result.cycle).map((id): OpenFinding => {
+      const { by, kind, round } = result.cycle.findings[id] as CycleFinding;
+      const { place, statement, proposed_change } = statements.get(id) as StoredStatement;
+      return { id, by, kind, round, ...(place ? { place } : {}), statement, ...(proposed_change ? { proposed_change } : {}), ...responses.get(id) };
+    });
+    const event = this.event(call, result.cycle, 'advice-input', { adviser: { name, ...(provider ? { provider } : {}), model }, subject: context.subject, findings });
+    const { data } = await this.latest(call.store, result.cycle, 'input');
+    const text = adviserHandoff({
+      featureName: request.featureName, adviser: name, inputPath: this.projectPath(feature, event.entry.file), findings: findings.map(({ id }) => id),
+      ...(data.changes_file ? { changesPath: this.projectPath(feature, data.changes_file) } : {}),
+    });
+    return this.commit(call, result, [event], { handoffs: [{ reviewer: name, ...(provider ? { provider } : {}), model, text }] });
+  }
+
+  /** Stores the positions. A missing or malformed answer counts as a failed run, and no finding changes in any case. */
+  private async adviseRecord(call: Call): Promise<ReviewRoundResult> {
+    const { request, cycle, context } = call;
+    const [entry, ...others] = request.verdicts ?? [];
+    if (!entry || others.length > 0 || (entry.verdict === undefined) === (entry.unavailable === undefined)) {
+      throw invalid('advise-record needs exactly one entry in verdicts, with the final message or the reason that it is unavailable.');
+    }
+    const advice = entry.verdict === undefined ? { ok: false as const, detail: entry.unavailable as string } : parseAdvice(entry.verdict, cycle ? openFindings(cycle) : []);
+    const result = applyCycleEvent(cycle, { kind: 'advise-record', status: advice.ok === true ? 'recorded' : 'failed' }, context);
+    const { adviser } = (await this.latest(call.store, result.cycle, 'advice-input')).data;
+    if (entry.reviewer !== adviser.name) throw invalid(`The open third-model run belongs to ${adviser.name}.`);
+    const payload = advice.ok === true ? { status: 'recorded' as const, positions: [...advice.positions] } : { status: 'failed' as const, detail: (advice as { detail: string }).detail.slice(0, 300), positions: [] };
+    return this.commit(call, result, [this.event(call, result.cycle, 'advice', payload)], { ...(payload.status === 'recorded' ? { positions: payload.positions as RoundSummary['positions'] } : {}), advice: payload.status });
   }
 
   /** The human starts over. The earlier cycle stays in the record; a damaged one gets the mark `abandoned`. */
@@ -456,9 +595,16 @@ export class ReviewRoundService {
       return { id, reviewer: owner, kind, state, roundsOpen: Math.max(1, cycle.rounds - round + 1), ...(response ? { response } : {}), statement: textOf(id), ...(file ? { path: this.projectPath(call.feature, file) } : {}) };
     });
     const suggestions = entries.filter(([, { state }]) => state === 'noted').map(([id, { by, kind, response }]) => ({ id, reviewer: by, kind, statement: textOf(id), ...(response ? { response } : {}) }));
-    return this.describe(call.request, call.feature.gates, cycle, {
-      ...(cycle.escalation ? { escalation: cycle.escalation } : {}), findings, suggestions, results: await this.results(call.store, cycle),
+    const changeNotProven = entries.filter(([, { state, unproven }]) => state === 'fixed' && unproven).map(([id, { by }]) => ({ id, reviewer: by, statement: textOf(id) }));
+    return this.describe(call, call.feature.gates, cycle, {
+      ...(cycle.escalation ? { escalation: cycle.escalation } : {}), findings, suggestions, ...(changeNotProven.length > 0 ? { changeNotProven } : {}), ...await this.adviceOf(call.store, cycle), results: await this.results(call.store, cycle),
     });
+  }
+
+  private async adviceOf(store: ReviewEventStore, { advice, events }: ReviewCycleRecord): Promise<Pick<RoundSummary, 'advice' | 'positions'>> {
+    if (advice === 'none') return {};
+    const entry = events.find((event): event is ReviewEventEntry & { kind: 'advice' } => event.kind === 'advice');
+    return { advice, ...(entry ? { positions: (await store.read(entry)).data.positions as RoundSummary['positions'] } : {}) };
   }
 
   private async lastResponses(store: ReviewEventStore, cycle: ReviewCycleRecord): Promise<Map<string, NonNullable<SummaryFinding['response']>>> {
@@ -492,28 +638,32 @@ export class ReviewRoundService {
     return store.read(entry);
   }
 
-  private event<K extends ReviewEventKind>(call: Call, cycle: ReviewCycleRecord, kind: K, payload: ReviewEventPayload<K>): PreparedEvent {
-    return prepareEvent({ type: call.request.type, cycle: cycle.cycle, n: cycle.events.length + 1, at: call.at }, kind, payload);
+  private event<K extends ReviewEventKind>(call: Call, cycle: ReviewCycleRecord, kind: K, payload: ReviewEventPayload<K>, offset = 0): PreparedEvent {
+    return prepareEvent({ type: call.request.type, cycle: cycle.cycle, n: cycle.events.length + 1 + offset, at: call.at }, kind, payload);
   }
 
   /** Writes the event files and then the index, and describes the new state. */
   private async commit(call: Call, result: CycleResult, events: readonly PreparedEvent[], extra: Extra): Promise<ReviewRoundResult> {
     const cycle: ReviewCycleRecord = { ...result.cycle, events: [...result.cycle.events, ...events.map(({ entry }) => entry)] };
     const { type } = call.request;
-    const gates = mutateGates(call.feature.gates, (draft) => {
+    const change = (draft: ReviewGates): void => {
       const cycles = [...(draft.cycles[type] ?? [])];
       if (result.abandoned) cycles[cycles.length - 1] = result.abandoned;
       draft.cycles[type] = cycles.at(-1)?.cycle === cycle.cycle ? [...cycles.slice(0, -1), cycle] : [...cycles, cycle];
-    });
+    };
+    // A code call also saves the observation and T18, and it can complete the feature, in the same write.
+    const gates = call.code ? applyGateChange(call.feature.gates, call.code.view, change) : mutateGates(call.feature.gates, change);
     await call.store.commit(events, () => call.feature.commitGates(gates));
-    return this.describe(call.request, gates, cycle, extra);
+    return this.describe(call, gates, currentCycle(gates, type), extra);
   }
 
-  private describe(request: ReviewRoundRequest, gates: ReviewGates, cycle: ReviewCycleRecord = newCycle(1), extra: Extra = {}): ReviewRoundResult {
+  private describe({ request, code }: Call, gates: ReviewGates, cycle: ReviewCycleRecord = newCycle(1), extra: Extra = {}): ReviewRoundResult {
+    const settled = cycle.state === 'consensus' || cycle.state === 'human-decided';
     return {
       featureName: request.featureName, type: request.type, cycle: cycle.cycle, round: cycle.rounds, limit: ROUND_LIMIT, state: cycle.state, roundOpen: cycle.round_open,
       openFindings: openFindings(cycle).length, requiredFixes: requiredFixes(cycle).length, gateRevision: gates.revision,
-      guide: cycleGuide(request.type, cycle.state, cycle.round_open), ...extra,
+      guide: code && settled ? gateGuide(gates, code.view) : cycleGuide(request.type, cycle.state, cycle.round_open), 
+      ...(code ? { changeIdentity: changeIdentityOf(code) } : {}), ...(gates.completed && code ? { completed: true as const } : {}), ...extra,
     };
   }
 }

@@ -73,7 +73,7 @@ describe('ReviewRoundService: human actions', () => {
 
   it('names every action that a round needs', async () => {
     const error = await refused(() => call('close'));
-    expect(error.message).toBe('The action close is not known. Use one of open, record, choose, stop, decide, respond, start-cycle, summary.');
+    expect(error.message).toBe('The action close is not known. Use one of open, record, choose, stop, decide, respond, confirm, advise-open, advise-record, start-cycle, summary.');
   });
 
   it.each<[string, Record<string, unknown>]>([

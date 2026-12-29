@@ -910,8 +910,8 @@ export class WorkflowEngineService {
   }
 
   /** Runs the command with no lock but the evidence-run lock held; a timeout or spawn failure writes nothing. */
-  private async runEvidence(argv: readonly string[], projectRoot: string, settings: EvidenceSettings): Promise<ObservedEvidence> {
-    const outcome = await this.runCommand(argv, projectRoot, settings);
+  async runEvidence(argv: readonly string[], projectRoot: string, settings: EvidenceSettings, redact?: EvidenceRunRequest['redact']): Promise<ObservedEvidence> {
+    const outcome = await this.runCommand(argv, projectRoot, settings, redact);
     if (outcome.kind === 'timed-out') {
       throw new GovernanceError('EvidenceRunTimedOut', `The evidence command did not finish within ${settings.timeoutMs} ms.`, {
         observed: { outputExcerpt: outcome.outputExcerpt, durationMs: outcome.durationMs, truncated: outcome.truncated },

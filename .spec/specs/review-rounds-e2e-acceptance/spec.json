@@ -5,7 +5,7 @@
   "language": "en",
   "phase": "implementation",
   "created_at": "2026-12-28T15:16:38.441Z",
-  "updated_at": "2026-12-29T04:34:41.530Z",
+  "updated_at": "2026-12-29T04:47:28.438Z",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -54,7 +54,7 @@
     }
   },
   "implementation": {
-    "revision": 117,
+    "revision": 133,
     "tasks_revision": 3,
     "legacy_imported": false,
     "tasks": {
@@ -6991,8 +6991,119 @@
           "5.3",
           "6.3"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.code.test.ts\n  ● ReviewRoundService: rounds for code › should complete the feature with the consensus of round 1\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should start no round and store nothing when a start condition fails\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 8\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"RegressionGateRequired\",\n    -   \"details\": Object {\n    -     \"conditions\": Array [\n    -       Object {\n    -         \"gate\": \"regression\",\n    -       },\n    -     ],\n    -   },\n    +   \"code\": undefined,\n    +   \"details\": undefined,\n      }\n\n  ● ReviewRoundService: rounds for code › should not count verdicts for old content: a change during round 1 gives in-review\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should not count verdicts for old content: a change during round 5 gives escalated\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should keep a consensus that is recorded without git, and complete after git returns\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should apply an earlier saved change to approvals that are recorded without git\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should give one shared list of changed files since the last round, and use it for a late finding\n\n    TypeError: Cannot read properties of undefined (reading '",
+            "observed_at": "2026-12-29T04:37:26.875Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.code.test.ts"
+            ],
+            "output_sha256": "9c0da25f9b73bd69156e342ff1028318891b62ba319f36c5ffd92f7686d6b9f6",
+            "duration_ms": 2269,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.code.test.ts\n  ● ReviewRoundService: rounds for code › should complete the feature with the consensus of round 1\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should start no round and store nothing when a start condition fails\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 8\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"RegressionGateRequired\",\n    -   \"details\": Object {\n    -     \"conditions\": Array [\n    -       Object {\n    -         \"gate\": \"regression\",\n    -       },\n    -     ],\n    -   },\n    +   \"code\": undefined,\n    +   \"details\": undefined,\n      }\n\n  ● ReviewRoundService: rounds for code › should not count verdicts for old content: a change during round 1 gives in-review\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should not count verdicts for old content: a change during round 5 gives escalated\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should keep a consensus that is recorded without git, and complete after git returns\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should apply an earlier saved change to approvals that are recorded without git\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should give one shared list of changed files since the last round, and use it for a late finding\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should prove no change when the commit of the last round is gone\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should not block on a minor finding, and list it in the summary\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should need a citation for a dispute of a code finding\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\n  ● ReviewRoundService: rounds for code › should show only plain paths in a handoff\n\n    TypeError: Cannot read properties of undefined (reading 'generated')\n\nTest Suites: 1 failed, 1 total\nTests:       11 failed, 11 total\nSnapshots:   0 total\nTime:        1.932 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.code.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "ee3d859e38515967b4c791552cabaddc2ed63a5c381287dca79fdd38bfbe54d3",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       11 passed, 11 total\nSnapshots:   0 total\nTime:        2.735 s, estimated 9 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.code.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:39:19.597Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.code.test.ts"
+            ],
+            "output_sha256": "d28488f4c88b925b3f61a7bab7ab6ebe2a48af09372e058cfb0425363679a0b8",
+            "duration_ms": 3070,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       11 passed, 11 total\nSnapshots:   0 total\nTime:        2.735 s, estimated 9 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.code.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "942766838af3f3710296de0d17196ec8863d8542cfc233b42bc24d77add9410e",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       11 passed, 11 total\nSnapshots:   0 total\nTime:        2.731 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.code.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:39:27.480Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.code.test.ts"
+            ],
+            "output_sha256": "74acd5252c2bac88a17861216e6baba8aefb62a9f3152b8000bccb7df7b5afd8",
+            "duration_ms": 3066,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       11 passed, 11 total\nSnapshots:   0 total\nTime:        2.731 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.code.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "942766838af3f3710296de0d17196ec8863d8542cfc233b42bc24d77add9410e",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/code-review.e2e.test.ts",
+                  "token": "00bb2aa09f183c2b358a46a93f0ad7cd98139d48"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/gated-runtime.ts",
+                  "token": "ddb1ba21dc173ecae6a4df0e3953e15f697e676d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "f90de2dc698311cea2c836d2a0d481b798285920"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+                  "token": "e386de19677848ef0f12c012f3acc3b68e2e8f02"
+                },
+                {
+                  "path": "src/application/services/CodeReviewSubject.ts",
+                  "token": "0c01d38598d557797e3c49df046bc03df70d3553"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "b12e3a746eba818a006dfaeb0f1e5296fe25b117"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "b8526fa2416b91c5408520967054c9ea9269cee3"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ReviewRoundService.ts",
           "src/application/services/ReviewHandoff.ts",
@@ -7001,7 +7112,23 @@
           "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
           "src/__tests__/unit/cli/code-review.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ReviewRoundService.ts",
+          "src/application/services/CodeReviewSubject.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+          "src/__tests__/unit/cli/gated-runtime.ts",
+          "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+          "src/__tests__/unit/cli/code-review.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "fbcac360fe0671a30dcd3a32385e37088fbcbb366439329ca071065b86a71414",
+          "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+          "prefix": "",
+          "dirty": [],
+          "dirty_truncated": false
+        }
       },
       "7.2": {
         "title": "Human review, decision, and confirmation of the code review",
@@ -7009,14 +7136,173 @@
         "dependencies": [
           "7.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+            "exit_code": 1,
+            "summary": " \"owner\": \"astra\",\n                    \"kind\": \"important\",\n    -               \"state\": \"open\",\n    +               \"state\": \"false-positive\",\n                    \"round\": 1,\n                    \"since\": 4,\n                    \"base\": \"1a5a3259522136034647cfa034b62e1a753616ec8c084311e40495cb64388221\"\n    +             },\n    +             \"H1\": {\n    +               \"by\": \"human\",\n    +               \"owner\": \"human\",\n    +               \"kind\": \"directed\",\n    +               \"state\": \"required\",\n    +               \"round\": 1,\n    +               \"since\": 6,\n    +               \"base\": \"ce463065f487acbeadbdd8e270bbe11364c05eb29bd966562457d760b5fc6b3c\"\n    +             },\n    +             \"H2\": {\n    +               \"by\": \"human\",\n    +               \"owner\": \"human\",\n    +               \"kind\": \"directed\",\n    +               \"state\": \"required\",\n    +               \"round\": 1,\n    +               \"since\": 6,\n    +               \"base\": \"ce463065f487acbeadbdd8e270bbe11364c05eb29bd966562457d760b5fc6b3c\"\n                  }\n                },\n                \"fixes\": {},\n                \"escalation\": \"stopped\",\n                \"advice\": \"none\",\n    @@ -119,10 +137,16 @@\n                  {\n                    \"n\": 4,\n                    \"kind\": \"choice\",\n                    \"file\": \"review/rounds/code-c1-004-choice.json\",\n                    \"sha256\": \"09ca9efa61a3b034683c0ce4618856914dba3c0c95e4debbefffb29c971aea8d\"\n    +             },\n    +             {\n    +               \"n\": 5,\n    +               \"kind\": \"decision\",\n    +               \"file\": \"review/rounds/code-c1-005-decision.json\",\n    +               \"sha256\": \"73fd207d795426986d13c13b87cb86917972c299968660d1b01a6b5d0ebf56de\"\n                  }\n                ]\n              }\n            ]\n          },\n    @@ -133,13 +157,13 @@\n            \"prefix\": \"\",\n            \"dirty\": [],\n            \"dirty_truncated\": false\n          },\n          \"observed\": {\n    -       \"identity\": \"1a5a3259522136034647cf",
+            "observed_at": "2026-12-29T04:40:49.153Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts"
+            ],
+            "output_sha256": "43c739e9f3c365a5fc3aec2b086a1a933be8d4d1ce699365bbafaa50d269d2a0",
+            "duration_ms": 3370,
+            "output_excerpt": " \"owner\": \"astra\",\n                    \"kind\": \"important\",\n    -               \"state\": \"open\",\n    +               \"state\": \"false-positive\",\n                    \"round\": 1,\n                    \"since\": 4,\n                    \"base\": \"1a5a3259522136034647cfa034b62e1a753616ec8c084311e40495cb64388221\"\n    +             },\n    +             \"H1\": {\n    +               \"by\": \"human\",\n    +               \"owner\": \"human\",\n    +               \"kind\": \"directed\",\n    +               \"state\": \"required\",\n    +               \"round\": 1,\n    +               \"since\": 6,\n    +               \"base\": \"ce463065f487acbeadbdd8e270bbe11364c05eb29bd966562457d760b5fc6b3c\"\n    +             },\n    +             \"H2\": {\n    +               \"by\": \"human\",\n    +               \"owner\": \"human\",\n    +               \"kind\": \"directed\",\n    +               \"state\": \"required\",\n    +               \"round\": 1,\n    +               \"since\": 6,\n    +               \"base\": \"ce463065f487acbeadbdd8e270bbe11364c05eb29bd966562457d760b5fc6b3c\"\n                  }\n                },\n                \"fixes\": {},\n                \"escalation\": \"stopped\",\n                \"advice\": \"none\",\n    @@ -119,10 +137,16 @@\n                  {\n                    \"n\": 4,\n                    \"kind\": \"choice\",\n                    \"file\": \"review/rounds/code-c1-004-choice.json\",\n                    \"sha256\": \"09ca9efa61a3b034683c0ce4618856914dba3c0c95e4debbefffb29c971aea8d\"\n    +             },\n    +             {\n    +               \"n\": 5,\n    +               \"kind\": \"decision\",\n    +               \"file\": \"review/rounds/code-c1-005-decision.json\",\n    +               \"sha256\": \"73fd207d795426986d13c13b87cb86917972c299968660d1b01a6b5d0ebf56de\"\n                  }\n                ]\n              }\n            ]\n          },\n    @@ -133,13 +157,13 @@\n            \"prefix\": \"\",\n            \"dirty\": [],\n            \"dirty_truncated\": false\n          },\n          \"observed\": {\n    -       \"identity\": \"1a5a3259522136034647cfa034b62e1a753616ec8c084311e40495cb64388221\",\n    +       \"identity\": \"ce463065f487acbeadbdd8e270bbe11364c05eb29bd966562457d760b5fc6b3c\",\n            \"command_sha256\": \"6b5ff7e10989a96ff878d6c7a154332985a266dcb58857614399145f945bb669\",\n    -       \"epoch\": 1\n    +       \"epoch\": 2\n          },\n          \"regression\": {\n            \"pass\": {\n              \"argv\": [\n                \"npm\",\n\n  ● ReviewRoundService: the human decision and confirmation for code › should refuse a confirmation in another state, for another identity, or without an identity\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 4\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"GateConfirmationInvalid\",\n    -   \"details\": Object {\n    -     \"condition\": StringContaining \"escalated\",\n    -   },\n    +   \"code\": \"InvalidParams\",\n    +   \"details\": undefined,\n      }\n\n  ● ReviewRoundService: the human decision and confirmation for code › should follow the order rule with no git repository (e2e cases: true)\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"identity unavailable\"\n    Received: undefined\n\n  ● ReviewRoundService: the human decision and confirmation for code › should follow the order rule with no git repository (e2e cases: false)\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"identity unavailable\"\n    Received: undefined\n\n  ● ReviewRoundService: the human decision and confirmation for code › should let the human end a consensus that cannot complete, with decide\n\n    expect(received).toBe(expected) // Object.is equality\n\n    - Expected  -  4\n    + Received  + 11\n\n    @@ -3,11 +3,11 @@\n        \"feature_name\": \"one\",\n        \"description\": \"x\",\n        \"language\": \"en\",\n        \"phase\": \"implementation\",\n        \"created_at\": \"2026-12-29T04:40:48.536Z\",\n    -   \"updated_at\": \"2026-12-29T04:40:48.677Z\",\n    +   \"updated_at\": \"2026-12-29T04:40:48.680Z\",\n        \"approvals\": {\n          \"requirements\": {\n            \"generated\": true,\n            \"approved\": true,\n            \"revision\": 1,\n    @@ -50,17 +50,17 @@\n            \"reviewed\": false\n          }\n        },\n        \"review_gates\": {\n          \"version\": 1,\n    -     \"revision\": 4,\n    +     \"revision\": 5,\n    -     \"last_action\": 4,\n    +     \"last_action\": 5,\n          \"cycles\": {\n            \"code\": [\n              {\n                \"cycle\": 1,\n    -           \"state\": \"consensus\",\n    +           \"state\": \"human-decided\",\n                \"rounds\": 1,\n                \"round_open\": false,\n                \"subject\": \"1a5a3259522136034647cfa034b62e1a753616ec8c084311e40495cb64388221#1\",\n                \"author_models\": [\n                  \"claude-opus-5-6\"\n    @@ -76,10 +76,11 @@\n                \"approvals\": {\n                  \"astra\": \"1a5a3259522136034647cfa034b62e1a753616ec8c084311e40495cb64388221#1\"\n                },\n                \"findings\": {},\n                \"fixes\": {},\n    +           \"escalation\": \"stopped\",\n                \"advice\": \"none\",\n                \"events\": [\n                  {\n                    \"n\": 1,\n                    \"kind\": \"changes\",\n    @@ -95,10 +96,16 @@\n                  {\n                    \"n\": 3,\n                    \"kind\": \"verdicts\",\n                    \"file\": \"review/rounds/code-c1-003-verdicts.json\",\n                    \"sha256\": \"8325198b0bb0d690d9095a5172397686a9838a69c5d0b11e835049db6e5bcfce\"\n    +             },\n    +             {\n    +               \"n\": 4,\n    +               \"kind\": \"decision\",\n    +               \"file\": \"review/rounds/code-c1-004-decision.json\",\n    +               \"sha256\": \"8e405375f2cb3805b327b8dbf4378e58c93085e2523475e44acace731250a9d8\"\n                  }\n                ]\n              }\n            ]\n          },\n\n  ● ReviewRoundService: the human decision and confirmation for code › should let the human end a consensus that cannot complete, with stop\n\n    expect(received).toBe(expected) // Object.is equality\n\n    - Expected  -  4\n    + Received  + 10\n\n    @@ -3,11 +3,11 @@\n        \"feature_name\": \"one\",\n        \"description\": \"x\",\n        \"language\": \"en\",\n        \"phase\": \"implementation\",\n        \"created_at\": \"2026-12-29T04:40:48.697Z\",\n    -   \"updated_at\": \"2026-12-29T04:40:48.855Z\",\n    +   \"updated_at\": \"2026-12-29T04:40:48.858Z\",\n        \"approvals\": {\n          \"requirements\": {\n            \"generated\": true,\n            \"approved\": true,\n            \"revision\": 1,\n    @@ -50,17 +50,17 @@\n            \"reviewed\": false\n          }\n        },\n        \"review_gates\": {\n          \"version\": 1,\n    -     \"revision\": 5,\n    +     \"revision\": 6,\n    -     \"last_action\": 5,\n    +     \"last_action\": 6,\n          \"cycles\": {\n            \"code\": [\n              {\n                \"cycle\": 1,\n    -           \"state\": \"escalated\",\n    +           \"state\": \"human-decided\",\n                \"rounds\": 1,\n                \"round_open\": false,\n                \"subject\": \"1a5a3259522136034647cfa034b62e1a753616ec8c084311e40495cb64388221#1\",\n                \"author_models\": [\n                  \"claude-opus-5-6\"\n    @@ -102,10 +102,16 @@\n                  {\n                    \"n\": 4,\n                    \"kind\": \"choice\",\n                    \"file\": \"review/rounds/code-c1-004-choice.json\",\n                    \"sha256\": \"5c05857c3644c4b81da31c85ae6566431b79905458e0032bb22002064f58edb8\"\n    +             },\n    +             {\n    +               \"n\": 5,\n    +               \"kind\": \"decision\",\n    +               \"file\": \"review/rounds/code-c1-005-decision.json\",\n    +               \"sha256\": \"895b16389a50075340d18dc5a1f6709477cea25ad6edde16a00dd5a21f68d1d6\"\n                  }\n                ]\n              }\n            ]\n          },\n\n  ● ReviewRoundService: the human decision and confirmation for code › should need a new confirmation after an edit, a status call, an undo, and a restart\n\n    GovernanceError: No reviewer round exists, so this decision must carry humanReview.\n\nTest Suites: 1 failed, 1 total\nTests:       9 failed, 1 passed, 10 total\nSnapshots:   0 total\nTime:        3.017 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human-code.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "7736cbe480d8a6729247762910800e4a7641dffa805b3677bb6ef74961df15c4",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.human-code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       10 passed, 10 total\nSnapshots:   0 total\nTime:        3.084 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human-code.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:41:52.404Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts"
+            ],
+            "output_sha256": "dfe61b89c9a7787ecef80ce9943deff99523bf0f75fe4d7bfb440198ffc9dd68",
+            "duration_ms": 3434,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.human-code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       10 passed, 10 total\nSnapshots:   0 total\nTime:        3.084 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human-code.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "0a183d4783bf0753f2cf742bbd104a33c96e804e6af4f3b7e8a65c8b33654340",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.human-code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       10 passed, 10 total\nSnapshots:   0 total\nTime:        2.216 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human-code.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:42:24.157Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts"
+            ],
+            "output_sha256": "331282dcbf2be205454f952f20f9ccac866c0b83afb0e463a367d787d9cec77b",
+            "duration_ms": 2557,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.human-code.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       10 passed, 10 total\nSnapshots:   0 total\nTime:        2.216 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human-code.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "0a183d4783bf0753f2cf742bbd104a33c96e804e6af4f3b7e8a65c8b33654340",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/code-review.e2e.test.ts",
+                  "token": "65baa537e9df05487feb36508070eefbc876e235"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/gated-runtime.ts",
+                  "token": "b2499605b6d1deb52eafea155b917a0c742e9804"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "f90de2dc698311cea2c836d2a0d481b798285920"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+                  "token": "e386de19677848ef0f12c012f3acc3b68e2e8f02"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+                  "token": "6e49fb6349bca108b0b9f8749116800aff455709"
+                },
+                {
+                  "path": "src/application/services/CodeReviewSubject.ts",
+                  "token": "4a1503c8d3eb1d3e59d281642046c7b3bbdc3580"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "01c791059aab52e1153c0c0ef650dfdded6abf6a"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "e1a35d2a5a0aba59ed62d1d0de5439234c4d9e96"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ReviewRoundService.ts",
           "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
           "src/__tests__/unit/cli/code-review.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ReviewRoundService.ts",
+          "src/application/services/CodeReviewSubject.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+          "src/__tests__/unit/cli/gated-runtime.ts",
+          "src/__tests__/unit/cli/code-review.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "942766838af3f3710296de0d17196ec8863d8542cfc233b42bc24d77add9410e",
+          "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/cli/code-review.e2e.test.ts",
+              "token": "00bb2aa09f183c2b358a46a93f0ad7cd98139d48"
+            },
+            {
+              "path": "src/__tests__/unit/cli/gated-runtime.ts",
+              "token": "ddb1ba21dc173ecae6a4df0e3953e15f697e676d"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+              "token": "f90de2dc698311cea2c836d2a0d481b798285920"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+              "token": "e386de19677848ef0f12c012f3acc3b68e2e8f02"
+            },
+            {
+              "path": "src/application/services/CodeReviewSubject.ts",
+              "token": "0c01d38598d557797e3c49df046bc03df70d3553"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "b12e3a746eba818a006dfaeb0f1e5296fe25b117"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "b8526fa2416b91c5408520967054c9ea9269cee3"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "7.3": {
         "title": "Fix evidence for a code finding",
@@ -7024,8 +7310,139 @@
         "dependencies": [
           "7.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateService.fix.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/GateService.fix.test.ts\n  ● GateService: fix evidence › should close a behavioral finding with a failing and a passing run, and leave the task records alone\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should save the new observation in the write of each run\n\n    GovernanceError: The action fix-check is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a failing run that passes with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a failing run that stops in the setup with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a passing run that fails with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a passing run of another command with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a check run that fails with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a passing run on the tree of the failing run, and before a failing run\n\n    expect(received).toMatchObject",
+            "observed_at": "2026-12-29T04:43:54.936Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateService.fix.test.ts"
+            ],
+            "output_sha256": "83c5512441524a3b7ed5e84d136056cf60cffe30e4cb7a1bd988935ad64b78e9",
+            "duration_ms": 4765,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/GateService.fix.test.ts\n  ● GateService: fix evidence › should close a behavioral finding with a failing and a passing run, and leave the task records alone\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should save the new observation in the write of each run\n\n    GovernanceError: The action fix-check is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a failing run that passes with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a failing run that stops in the setup with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a passing run that fails with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a passing run of another command with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a check run that fails with the observation\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should reject a passing run on the tree of the failing run, and before a failing run\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 2\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"TaskTransitionInvalid\",\n    -   \"message\": StringContaining \"fix-red\",\n    +   \"code\": \"InvalidParams\",\n    +   \"message\": \"The action fix-green is not known. Use one of check-command, set-command, regression, finish.\",\n      }\n\n  ● GateService: fix evidence › should check the input before the run\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"EvidenceCommandNotAllowed\",\n    +   \"code\": \"InvalidParams\",\n      }\n\n  ● GateService: fix evidence › should accept caller evidence only in self-reported mode\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"SelfReportedEvidenceRejected\",\n    +   \"code\": \"InvalidParams\",\n      }\n\n  ● GateService: fix evidence › should name the failed condition of each response that has no valid evidence\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should not use the evidence of an earlier cycle\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should need a change after the human decision, for a finding and for a directed change\n\n    GovernanceError: The action fix-check is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should close a behavioral must-fix when git disappears before both runs, with a mark for the human\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should close a behavioral must-fix when git disappears between the runs, with a mark for the human\n\n    GovernanceError: The action fix-red is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should mark a fix on unchanged content when the decision had no tree\n\n    GovernanceError: The action fix-check is not known. Use one of check-command, set-command, regression, finish.\n\n  ● GateService: fix evidence › should close 501 directed changes with more than one response call\n\n    GovernanceError: The action fix-check is not known. Use one of check-command, set-command, regression, finish.\n\nTest Suites: 1 failed, 1 total\nTests:       17 failed, 17 total\nSnapshots:   0 total\nTime:        4.413 s, estimated 6 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.fix.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "d0450e8d3e674d2498305025635561213102c7d4453fa820f5c646c5df85c2f1",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateService.fix.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.fix.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       17 passed, 17 total\nSnapshots:   0 total\nTime:        4.733 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.fix.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:44:56.877Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateService.fix.test.ts"
+            ],
+            "output_sha256": "520225306aa5be1601236ca94731a0a74d2b85667114533882c149857e1dca8f",
+            "duration_ms": 5066,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.fix.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       17 passed, 17 total\nSnapshots:   0 total\nTime:        4.733 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.fix.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "6b5eff65405f487f1c2b7cf86e4b650b7f1d9561211f3522893aa1518bf5fb3d",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/GateService.fix.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.fix.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       17 passed, 17 total\nSnapshots:   0 total\nTime:        4.751 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.fix.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:45:15.001Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/GateService.fix.test.ts"
+            ],
+            "output_sha256": "afc45e72384e36211dd6f424701b29a6dcf2473332ea38d03233709c4032f7fb",
+            "duration_ms": 5088,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateService.fix.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       17 passed, 17 total\nSnapshots:   0 total\nTime:        4.751 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateService.fix.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "6b5eff65405f487f1c2b7cf86e4b650b7f1d9561211f3522893aa1518bf5fb3d",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/code-review.e2e.test.ts",
+                  "token": "0f15f4f0448890466ee6d279fbe72a46534bafb7"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/gated-runtime.ts",
+                  "token": "b9a5a9b50937385fd884b51a5b4ad4b4f9033576"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "f90de2dc698311cea2c836d2a0d481b798285920"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.fix.test.ts",
+                  "token": "56d4c11bbb8b213385aa5d07a09be4f27f4a5aa2"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+                  "token": "e386de19677848ef0f12c012f3acc3b68e2e8f02"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+                  "token": "6e49fb6349bca108b0b9f8749116800aff455709"
+                },
+                {
+                  "path": "src/application/services/CodeReviewSubject.ts",
+                  "token": "4a1503c8d3eb1d3e59d281642046c7b3bbdc3580"
+                },
+                {
+                  "path": "src/application/services/FixEvidence.ts",
+                  "token": "34f305c0443b0d704e3e972ff38ebf72ac9b691b"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "aa2f84f4fc4714b8f25788684ca03057c664743a"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "ccfb8e851d8b047cf75ca7818a8f019232298843"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "7ab2bd31f1e90188f155fa6e1b5131b27d4b81e3"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "3dd209449deb9a2f21ffea70693576650424e42f"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/GateService.ts",
           "src/application/services/ReviewRoundService.ts",
@@ -7034,7 +7451,57 @@
           "src/__tests__/unit/review/GateService.fix.test.ts",
           "src/__tests__/unit/cli/code-review.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateService.ts",
+          "src/application/services/FixEvidence.ts",
+          "src/application/services/ReviewRoundService.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/__tests__/unit/review/GateService.fix.test.ts",
+          "src/__tests__/unit/cli/gated-runtime.ts",
+          "src/__tests__/unit/cli/code-review.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "0a183d4783bf0753f2cf742bbd104a33c96e804e6af4f3b7e8a65c8b33654340",
+          "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/cli/code-review.e2e.test.ts",
+              "token": "65baa537e9df05487feb36508070eefbc876e235"
+            },
+            {
+              "path": "src/__tests__/unit/cli/gated-runtime.ts",
+              "token": "b2499605b6d1deb52eafea155b917a0c742e9804"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+              "token": "f90de2dc698311cea2c836d2a0d481b798285920"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+              "token": "e386de19677848ef0f12c012f3acc3b68e2e8f02"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+              "token": "6e49fb6349bca108b0b9f8749116800aff455709"
+            },
+            {
+              "path": "src/application/services/CodeReviewSubject.ts",
+              "token": "4a1503c8d3eb1d3e59d281642046c7b3bbdc3580"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "01c791059aab52e1153c0c0ef650dfdded6abf6a"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "e1a35d2a5a0aba59ed62d1d0de5439234c4d9e96"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "7.4": {
         "title": "Third-model advice",
@@ -7042,8 +7509,151 @@
         "dependencies": [
           "7.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.advice.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.advice.test.ts\n  ● ReviewRoundService: third-model advice › should store the attempt first, and give a handoff with paths and finding IDs only\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should store one position for each finding, and change no finding\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count text around the object as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a missing position as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a repeated position as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a position for another finding as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count",
+            "observed_at": "2026-12-29T04:46:37.905Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.advice.test.ts"
+            ],
+            "output_sha256": "921656d7ad04726cd3edb4d55f8a25d349516ea06b01210b7e92b5d2edf1aa53",
+            "duration_ms": 4758,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.advice.test.ts\n  ● ReviewRoundService: third-model advice › should store the attempt first, and give a handoff with paths and finding IDs only\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should store one position for each finding, and change no finding\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count text around the object as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a missing position as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a repeated position as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a position for another finding as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count an unknown position as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a blank reason as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count a long reason as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should count an unknown key as a failed run that is not repeated\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should store an unavailable third model as a failed run\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\n  ● ReviewRoundService: third-model advice › should refuse a third model that is not independent, and a call in another state\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"ReviewCycleClosed\",\n    +   \"code\": \"InvalidParams\",\n      }\n\n  ● ReviewRoundService: third-model advice › should accept only one of two concurrent calls\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 1\n    Received length: 0\n    Received array:  []\n\n  ● ReviewRoundService: third-model advice › should keep the attempt used after a stop, and mark it as interrupted by the decision\n\n    GovernanceError: The action advise-open is not known. Use one of open, record, choose, stop, decide, respond, confirm, start-cycle, summary.\n\nTest Suites: 1 failed, 1 total\nTests:       14 failed, 14 total\nSnapshots:   0 total\nTime:        4.472 s, estimated 6 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.advice.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "d1b9ded16f56c3ea9f549b9cb93dc55196a454490bcb0aa4e9a97d2ace6df46a",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.advice.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.advice.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        4.267 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.advice.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:47:19.516Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.advice.test.ts"
+            ],
+            "output_sha256": "8c3797fd9314ed2bbf7130bf13a814ca1f878a469163597ba6566a14fd178210",
+            "duration_ms": 4603,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.advice.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        4.267 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.advice.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "7d463a6d92ad164680d5bb3021ac7aedc70d1d94df198f4b68fff4c6a126feb6",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace --testTimeout=15000 src/__tests__/unit/review/ReviewRoundService.advice.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.advice.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        4.281 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.advice.test.ts/i.\n",
+            "observed_at": "2026-12-29T04:47:28.438Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "--testTimeout=15000",
+              "src/__tests__/unit/review/ReviewRoundService.advice.test.ts"
+            ],
+            "output_sha256": "a96b828521dff13b509419988117ed7882f00f01df458a30de84d6ffd55605a5",
+            "duration_ms": 4616,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.advice.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       14 passed, 14 total\nSnapshots:   0 total\nTime:        4.281 s, estimated 5 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.advice.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "7d463a6d92ad164680d5bb3021ac7aedc70d1d94df198f4b68fff4c6a126feb6",
+              "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": "src/__tests__/unit/cli/code-review.e2e.test.ts",
+                  "token": "8f505aaf2fc91bab60231eee556b9980f068d8ca"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/gated-runtime.ts",
+                  "token": "b9a5a9b50937385fd884b51a5b4ad4b4f9033576"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+                  "token": "f90de2dc698311cea2c836d2a0d481b798285920"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateService.fix.test.ts",
+                  "token": "56d4c11bbb8b213385aa5d07a09be4f27f4a5aa2"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.advice.test.ts",
+                  "token": "fb975d4a05502eae622ebf1060c8d930c0864c0b"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+                  "token": "e386de19677848ef0f12c012f3acc3b68e2e8f02"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+                  "token": "6e49fb6349bca108b0b9f8749116800aff455709"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+                  "token": "3ffcb2e5d73e24e7ff628ba1ae6dc782b66c2d53"
+                },
+                {
+                  "path": "src/application/services/CodeReviewSubject.ts",
+                  "token": "4a1503c8d3eb1d3e59d281642046c7b3bbdc3580"
+                },
+                {
+                  "path": "src/application/services/FixEvidence.ts",
+                  "token": "34f305c0443b0d704e3e972ff38ebf72ac9b691b"
+                },
+                {
+                  "path": "src/application/services/GateService.ts",
+                  "token": "aa2f84f4fc4714b8f25788684ca03057c664743a"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "4a0528e590ae008a2f8d1665026977d2a2deff92"
+                },
+                {
+                  "path": "src/application/services/ReviewVerdict.ts",
+                  "token": "a2d422eb714d3fe4ecd02c97b2eeb720e948c9f7"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "7ab2bd31f1e90188f155fa6e1b5131b27d4b81e3"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "f015cda38328e77be057dd010433c2fad0d22bfd"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ReviewRoundService.ts",
           "src/application/services/ReviewHandoff.ts",
@@ -7052,7 +7662,70 @@
           "src/__tests__/unit/review/ReviewRoundService.advice.test.ts",
           "src/__tests__/unit/cli/code-review.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ReviewRoundService.ts",
+          "src/application/services/ReviewVerdict.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/__tests__/unit/review/ReviewRoundService.advice.test.ts",
+          "src/__tests__/unit/cli/code-review.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "6b5eff65405f487f1c2b7cf86e4b650b7f1d9561211f3522893aa1518bf5fb3d",
+          "head": "37cd28ffa4945675cd9cf80aa6ce24e412c68c2f",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": "src/__tests__/unit/cli/code-review.e2e.test.ts",
+              "token": "0f15f4f0448890466ee6d279fbe72a46534bafb7"
+            },
+            {
+              "path": "src/__tests__/unit/cli/gated-runtime.ts",
+              "token": "b9a5a9b50937385fd884b51a5b4ad4b4f9033576"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-gates.e2e.test.ts",
+              "token": "f90de2dc698311cea2c836d2a0d481b798285920"
+            },
+            {
+              "path": "src/__tests__/unit/review/GateService.fix.test.ts",
+              "token": "56d4c11bbb8b213385aa5d07a09be4f27f4a5aa2"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.code.test.ts",
+              "token": "e386de19677848ef0f12c012f3acc3b68e2e8f02"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.human-code.test.ts",
+              "token": "6e49fb6349bca108b0b9f8749116800aff455709"
+            },
+            {
+              "path": "src/application/services/CodeReviewSubject.ts",
+              "token": "4a1503c8d3eb1d3e59d281642046c7b3bbdc3580"
+            },
+            {
+              "path": "src/application/services/FixEvidence.ts",
+              "token": "34f305c0443b0d704e3e972ff38ebf72ac9b691b"
+            },
+            {
+              "path": "src/application/services/GateService.ts",
+              "token": "aa2f84f4fc4714b8f25788684ca03057c664743a"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "ccfb8e851d8b047cf75ca7818a8f019232298843"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "7ab2bd31f1e90188f155fa6e1b5131b27d4b81e3"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "3dd209449deb9a2f21ffea70693576650424e42f"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "8.1": {
         "title": "Model config: escalation reviewer and same-model warnings",
