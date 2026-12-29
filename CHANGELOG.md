@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-29
+
 Target release: `7.2.0`.
 
 A feature that this version starts is gated: the rules below apply to it. A feature that an earlier version started keeps the rules of 7.1.0. The schema version of `spec.json` stays 5.

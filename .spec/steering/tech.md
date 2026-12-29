@@ -99,7 +99,7 @@ npm start
 
 ### Packaging
 - Published package name: `sdd-mcp-server`
-- Current version: `7.1.0`
+- Current version: `7.2.0`
 - Binary: `sdd-mcp-server` -> `sdd-entry.js`. It starts the server, or runs `setup-global`, `clean-repo`, or `context-report`.
 - Published component directories: `skills` (12 Skills) and `agents` (5 agents).
 
