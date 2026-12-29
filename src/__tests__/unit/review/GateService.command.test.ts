@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveEvidenceSettings } from '../../../application/services/EvidenceSettings';
@@ -64,7 +64,8 @@ describe('GateService: check-command and set-command', () => {
   }
 
   beforeEach(async () => {
-    projectRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-gate-'));
+    // The runtime uses the real path, and the temporary folder of macOS is a link.
+    projectRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'sdd-gate-')));
     configPath = path.join(projectRoot, '.spec', 'sdd-config.json');
     engine = createEngine(fileSystem);
     service = new GateService(engine, fileSystem);
