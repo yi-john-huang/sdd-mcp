@@ -16,7 +16,7 @@ function stub(files: Record<string, string | Error>) {
   const relative = (file: string) => path.relative(ROOT, file);
   return {
     reads,
-    exists: async (file: string) => relative(file) in files,
+    exists: async (file: string) => Object.keys(files).some((name) => name === relative(file) || name.startsWith(`${relative(file)}/`)),
     realpath: async (file: string) => file,
     readdir: async (directory: string) => {
       const names = Object.keys(files).filter((name) => path.dirname(name) === relative(directory)).map((name) => path.basename(name));
@@ -82,6 +82,22 @@ describe('CI report', () => {
 });
 
 describe('CI report on a real folder', () => {
+  it('should not list a workflow folder outside the project', async () => {
+    const folder = await mkdtemp(path.join(os.tmpdir(), 'sdd-ci-'));
+    try {
+      const root = path.join(folder, 'project');
+      await mkdir(path.join(root, '.github'), { recursive: true });
+      await mkdir(path.join(folder, 'outside'));
+      await symlink('../../outside', path.join(root, '.github/workflows'));
+      const fileSystem = new NodeFileSystemAdapter();
+      const list = jest.spyOn(fileSystem, 'readdir');
+      expect(await ciReport(root, COMMAND, fileSystem)).toEqual({ status: 'no-ci-config' });
+      expect(list).not.toHaveBeenCalled();
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
+  });
+
   it('should read no more than the limit, and nothing outside the project', async () => {
     const folder = await mkdtemp(path.join(os.tmpdir(), 'sdd-ci-'));
     try {

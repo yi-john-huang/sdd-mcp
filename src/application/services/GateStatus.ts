@@ -79,14 +79,14 @@ function regressionState(gates: ReviewGates, hasCases: boolean, passes: boolean)
   return passes ? 'passed' : 'stale';
 }
 
-/** Both gates for the content of `view`, with the rules of the completion. */
-export function gateProgress(gates: ReviewGates, view: GateView): GateProgress {
+/** Both gates for the content of `view`, with the rules of the completion. A review with a damaged record satisfies no gate. */
+export function gateProgress(gates: ReviewGates, view: GateView, damaged = false): GateProgress {
   const cycle = codeCycle(gates);
   const open = openConditions(gates, view, observeView(gates, view).subject).map(({ gate }) => gate);
   const settled = cycle.state === 'consensus' || cycle.confirmation !== undefined;
   const unsatisfied = settled ? 'stale' : 'open';
   return {
-    code: { ...describeCycle(cycle), gate: open.includes('code-review') ? unsatisfied : 'satisfied' },
+    code: { ...describeCycle(cycle), gate: damaged || open.includes('code-review') ? unsatisfied : 'satisfied' },
     regression: regressionState(gates, view.hasCases, !open.includes('regression')),
     ...(view.missing.length > 0 ? { missingTestFiles: view.missing } : {}),
     ...(view.tree.status === 'unavailable' ? { identityUnavailable: view.tree.reason } : {}),
@@ -101,10 +101,11 @@ export function storedGateProgress(gates: ReviewGates, hasCases: boolean): GateP
   return { code, regression: regressionState(gates, hasCases, false) };
 }
 
-export function gateNextAction(gates: ReviewGates, view: GateView): GateNextAction {
+export function gateNextAction(gates: ReviewGates, view: GateView, damaged = false): GateNextAction {
   const [first] = openConditions(gates, view, observeView(gates, view).subject);
-  if (!first) return { kind: 'finish-gates' };
-  if (first.gate === 'regression') return { kind: 'regression-gate' };
+  if (!first && !damaged) return { kind: 'finish-gates' };
+  // The regression gate refuses to run while a record is damaged.
+  if (first?.gate === 'regression' && !damaged) return { kind: 'regression-gate' };
   const { state, rounds, round_open: roundOpen } = codeCycle(gates);
   const opensNext = (state === 'not-started' || state === 'in-review') && !roundOpen;
   return { kind: 'code-review', round: opensNext ? rounds + 1 : rounds };

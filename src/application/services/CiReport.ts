@@ -27,7 +27,9 @@ async function isFile(fileSystem: Reader, projectRoot: string, file: string): Pr
 
 async function workflowFiles(projectRoot: string, fileSystem: Reader): Promise<string[]> {
   try {
-    const names = await fileSystem.readdir(path.join(projectRoot, WORKFLOW_DIRECTORY));
+    const directory = path.join(projectRoot, WORKFLOW_DIRECTORY);
+    await new SpecPathResolver(fileSystem).assertContained(projectRoot, directory);
+    const names = await fileSystem.readdir(directory);
     return names.filter((name) => /\.ya?ml$/.test(name)).sort().map((name) => `${WORKFLOW_DIRECTORY}/${name}`);
   } catch {
     return [];

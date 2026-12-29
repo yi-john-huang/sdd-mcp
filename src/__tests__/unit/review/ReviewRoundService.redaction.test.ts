@@ -14,9 +14,9 @@ describe('ReviewRoundService: a secret in a call', () => {
   const open = (fields: Partial<ReviewRoundRequest> = {}) => round('open', { authors, reviewers: [astra], ...fields });
   const cycle = async (): Promise<Json> => (await project.gates()).cycles.code.at(-1);
   const events = async (): Promise<Json[]> => Promise.all((await cycle()).events.map(async ({ file }: Json) => JSON.parse(await project.read(`.spec/specs/one/${file}`))));
-  const reject = async () => {
+  const reject = async (fields: Json = {}) => {
     const { rounds, subject } = await cycle();
-    const verdict = { reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'reject', findings: [finding], answers: [] };
+    const verdict = { reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'reject', findings: [{ ...finding, ...fields }], answers: [] };
     return round('record', { verdicts: [{ reviewer: 'astra', verdict: JSON.stringify(verdict) }] });
   };
 
@@ -53,6 +53,12 @@ describe('ReviewRoundService: a secret in a call', () => {
     await open();
     const result = await round('record', { verdicts: [{ reviewer: 'astra', unavailable: `${'a'.repeat(290)} --token x` }] });
     expect(result.verdicts?.[0]?.detail).toHaveLength(300);
+  });
+
+  it('should redact the ID of a finding before it cuts the ID', async () => {
+    await open();
+    await reject({ id: `${'x'.repeat(73)} https://user:sampleSecret7@example.invalid/case` });
+    expect(JSON.stringify(await events())).not.toContain('sampleSecret7');
   });
 
   it('should redact a position of the third model in the result', async () => {

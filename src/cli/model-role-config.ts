@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import { isAlias, isMap, isScalar, isSeq, parseDocument, type Document } from 'yaml';
 import { z } from 'zod';
+import { redactTokens } from '../application/services/JevRedaction.js';
 import { normalizeModel } from '../application/services/ReviewerIndependence.js';
 import {
   CliUsageError,
@@ -274,7 +275,15 @@ const configSchema = z.object({
   if ([value.orchestrator, value.modelRoles, value.approvalConsensus, value.codeReview].every((section) => section === undefined)) {
     addReason(ctx, 'EMPTY_CONFIG');
   }
+  rejectTokens(value, ctx);
 });
+
+/** The routes go into the Skills as text, so no value can be a token with a known shape. */
+function rejectTokens(value: unknown, ctx: z.RefinementCtx, path: (string | number)[] = []): void {
+  if (typeof value === 'string' && redactTokens(value).count > 0) addReason(ctx, 'CREDENTIAL_VALUE', path);
+  if (Array.isArray(value)) value.forEach((entry, index) => rejectTokens(entry, ctx, [...path, index]));
+  else if (typeof value === 'object' && value !== null) for (const [key, entry] of Object.entries(value)) rejectTokens(entry, ctx, [...path, key]);
+}
 
 function formatDiagnosticKey(segment: string | number): string {
   if (typeof segment === 'number') return String(segment);

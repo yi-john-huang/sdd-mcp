@@ -1,4 +1,4 @@
-import { redactSecrets, type RedactionResult } from './JevRedaction.js';
+import { redactSecrets, redactTokens, type RedactionResult } from './JevRedaction.js';
 import { GovernanceError } from './WorkflowErrors.js';
 
 /**
@@ -39,31 +39,51 @@ const valueEnd = (delimiters: string): SecretForm['end'] => {
   return (text, start) => {
     const quote = text[start];
     if (quote !== '"' && quote !== "'") return indexFrom(text, stop, start);
-    const close = indexFrom(text, new RegExp(`[${quote}\\n]`), start + 1);
+    const close = closingQuote(text, start);
     // An opening quote with no partner is a character of the value.
-    if (text[close] !== quote) return indexFrom(text, stop, start + 1);
-    return close === start + 1 ? start : indexFrom(text, stop, close + 1);
+    if (close === undefined) return indexFrom(text, stop, start + 1);
+    // In `"abc"def`, the value goes on after the quote.
+    if (/[\w"'\\]/.test(text[close + 1] ?? '')) return indexFrom(text, stop, close + 1);
+    return close === start + 1 ? start : close + 1;
   };
 };
+
+/** The partner of the quote at `start` in the same line; a backslash hides the character after it. */
+function closingQuote(text: string, start: number): number | undefined {
+  const next = new RegExp(`[${text[start]}\\\\\\n]`);
+  let position = indexFrom(text, next, start + 1);
+  while (text[position] === '\\') position = indexFrom(text, next, position + 2);
+  return text[position] === text[start] ? position : undefined;
+}
 
 /** The user information of a URL ends at the last `@` before the path. */
 function userInformationEnd(text: string, start: number): number {
   return start + Math.max(text.slice(start, indexFrom(text, /[\s/?#]/, start)).lastIndexOf('@'), 0);
 }
 
-/** After `--token `, the next word is the value, unless it has the form of another option: `--x` or `-x`. */
-const isOption = (text: string, start: number): boolean => /^-(?:-|.(?:\s|$)|$)/.test(text.slice(start, start + 3));
+/** After `--token `, the next word is the value, unless it has the form of an option: `--`, `--name`, or `-x`. */
+function isOption(text: string, start: number): boolean {
+  const form = /-(?:-(?:[A-Za-z][\w.-]*)?|[A-Za-z0-9])?(?=$|[\s=,"'`)\]};:])/y;
+  form.lastIndex = start;
+  return form.test(text);
+}
 const plainEnd = valueEnd('');
+const optionEnd: SecretForm['end'] = (text, start) => (isOption(text, start) ? start : plainEnd(text, start));
 
 const FORMS: readonly SecretForm[] = [
   { rule: 'url-credentials', head: /:\/\/()/g, end: userInformationEnd, secret: () => true },
   { rule: 'secret-query', head: /[?&]([\w.-]+)=/g, end: valueEnd('&#') },
   { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)=/g, end: plainEnd },
-  { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)(?:[ \t]+|\s{1,3})/g, end: (text, start) => (isOption(text, start) ? start : plainEnd(text, start)) },
+  { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)=[ \t]+/g, end: optionEnd },
+  { rule: 'secret-option', head: /(?<![^\s"'`(])(--?[A-Za-z][\w.-]*)(?:[ \t]+|\s{1,3})/g, end: optionEnd },
   { rule: 'secret-assignment', head: /(?<![^\s"'`(;=,{])([A-Za-z_][\w.-]*)=(?!=)/g, end: valueEnd(';') },
-  // `redactSecrets` reads at most 500 characters of such a value, so this form removes the rest.
+  // The names of `redactSecrets`, which reads at most 500 characters of a value.
   { rule: 'secret-pattern', head: /((?:api[_-]?key|secret|token|passw(?:or)?d)[\w.-]{0,40})["']?\s{0,3}[:=]\s{0,3}/gi, end: valueEnd(',;'), secret: () => true },
 ];
+
+/** The value was replaced before, so a second redaction of the same text changes nothing. */
+const isRedacted = (text: string, start: number, stop: number): boolean =>
+  text.startsWith(REDACTED, start) && (start + REDACTED.length === stop || /[,;:)\]}]/.test(text[start + REDACTED.length] as string));
 
 /** Replaces the values of one form and calls `onMatch` for each of them. */
 function applyForm({ head, end, secret = isSecretName }: SecretForm, text: string, onMatch: () => void): string {
@@ -75,7 +95,7 @@ function applyForm({ head, end, secret = isSecretName }: SecretForm, text: strin
     // Without a value, the search goes on directly after the name: a value can hold another form.
     if (!secret(match[1] as string)) continue;
     const stop = end(text, start);
-    if (stop === start || text.slice(start, stop) === REDACTED) continue;
+    if (stop === start || isRedacted(text, start, stop)) continue;
     onMatch();
     result += text.slice(copied, start) + REDACTED;
     copied = stop;
@@ -86,9 +106,11 @@ function applyForm({ head, end, secret = isSecretName }: SecretForm, text: strin
 
 /** Replaces each known secret form in text that the runtime stores for a review or a gate. */
 export function redactGateText(value: string): RedactionResult {
-  let { text, count } = redactSecrets(value);
+  // A token can have spaces, so it goes first. The names of `redactSecrets` go last: it reads less of a value than the forms.
+  let { text, count } = redactTokens(value);
   for (const form of FORMS) text = applyForm(form, text, () => { count += 1; });
-  return { text, count };
+  const rest = redactSecrets(text);
+  return { text: rest.text, count: count + rest.count };
 }
 
 export interface ArgvCredential {
@@ -115,7 +137,9 @@ export function findArgvCredential(argv: readonly string[]): ArgvCredential | un
     if (/^--?[A-Za-z][\w.-]*$/.test(element) && next && !isOption(next, 0) && isSecretName(element)) {
       return { position: position + 1, rule: 'secret-option' };
     }
-    const rule = formIn(element);
+    // In one element, everything after `=` is the value, also after a space.
+    const assigned = /^(-{0,2}[A-Za-z_][\w.-]*)=[^]/.exec(element);
+    const rule = formIn(element) ?? (assigned && isSecretName(assigned[1] as string) ? 'secret-option' : undefined);
     if (rule) return { position, rule };
   }
   return undefined;

@@ -141,8 +141,8 @@ export function applyGateChange(gates: ReviewGates, view: GateView, change: (dra
       settleCode(draft, subject);
       return subject;
     };
-    // A tree that is not available proves no change.
-    if (before?.tree.status === 'bound') observe(before);
+    // An unavailable tree proves no change, but the command still counts. Without a saved observation, no older record exists.
+    if (before && (draft.observed || before.tree.status === 'bound')) observe(before);
     observe(view, (subject) => change(draft, order, subject));
     const subject = observe(last);
     if (observationOnly || openConditions(draft, last, subject).length > 0) return;

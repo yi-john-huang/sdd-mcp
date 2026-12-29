@@ -22,6 +22,7 @@ A feature that this version starts is gated: the rules below apply to it. A feat
 
 ### Changed
 - The runtime defines 14 tools and registers 13 by default.
+- `setup-global` and `--check-model-roles` reject a value of `model-roles.yaml` that has the shape of a known token, and do not show it.
 - The CI workflow of this repository runs the unit tests and then the e2e regression tests.
 
 ### Downgrade

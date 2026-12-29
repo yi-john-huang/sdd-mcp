@@ -44,6 +44,7 @@ describe('acceptance regression map', () => {
     ['an unknown criterion in a case', artifact(e2e({ Covers: 'FR-1.1, FR-1.2, FR-1.3, FR-1.4' }), excluded(reason)), [['UnknownAcceptanceId', 'FR-1.4']]],
     ['an unknown criterion in the list', artifact(e2e(), excluded(reason, '- FR-9.1: not-applicable — x')), [['UnknownAcceptanceId', 'FR-9.1']]],
     ['an unknown task', artifact(e2e({ 'Owner task': '9.9' }), excluded(reason)), [['UnknownTaskId', 'E2E-1']]],
+    ['a task with the name of an object member', artifact(e2e({ 'Owner task': 'constructor' }), excluded(reason)), [['UnknownTaskId', 'E2E-1']]],
     ['a criterion with a case and an entry', artifact(e2e(), excluded(reason, '- FR-1.1: not-applicable — x')), [['AcceptanceMapConflict', 'FR-1.1']]],
     ['a missing label', artifact(e2e({ When: undefined }), excluded(reason)), [['AcceptanceCaseInvalid', 'E2E-1']]],
     ['a text of 501 characters', artifact(e2e({ Given: 'x'.repeat(501) }), excluded(reason)), [['AcceptanceCaseInvalid', 'E2E-1']]],

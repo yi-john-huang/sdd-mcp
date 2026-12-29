@@ -32,7 +32,7 @@ import { guide } from './GuideCatalog.js';
 import { acceptanceSummary, parseAcceptanceMap, type AcceptanceSummary } from './AcceptanceMap.js';
 import { activeReviewers, applyCycleEvent, openFindings, requiredFixes, settle, type CycleContext } from './ReviewCycle.js';
 import { prepareEvent, ReviewEventStore } from './ReviewEventStore.js';
-import { currentCycle, initialReviewGates, mutateGates, parseReviewGates, requireReviewGates, REVIEW_TYPES, type ReviewCycleRecord, type ReviewGates } from './ReviewGateState.js';
+import { currentCycle, initialReviewGates, mutateGates, parseReviewGates, requireReviewGates, REVIEW_TYPES, type ReviewCycleRecord, type ReviewGates, type ReviewType } from './ReviewGateState.js';
 import { assertTreeBinding, parseTreeBinding, serializeTreeBinding } from './TreeBindingCodec.js';
 import { DEFAULT_TREE_DEADLINE_MS, compareTree, observeTree } from './WorkingTreeFingerprint.js';
 import { unmatchedArtifacts } from './ObservedArtifactCheck.js';
@@ -1006,11 +1006,12 @@ export class WorkflowEngineService {
     const conflicts = single ? await this.reviewRecordConflicts(featureRoot, stored) : [];
     const { regressionCommand } = await this.evidenceSettings(projectRoot);
     const shared = (gates: ReviewGates, progress: GateProgress): Pick<DurableFeatureStatus, 'blockers' | 'gates'> =>
-      ({ blockers: [...status.blockers, ...conflicts, ...gateBlockers(gates)], gates: { ...gatesStatus(gates, spec.approvals, regressionCommand), ...progress } });
+      ({ blockers: [...status.blockers, ...conflicts.map(({ text }) => text), ...gateBlockers(gates)], gates: { ...gatesStatus(gates, spec.approvals, regressionCommand), ...progress } });
 
     if (status.nextAction.kind === 'complete' && !stored.completed) {
       const { gates, view } = await this.currentGates(this.gatedFeature(locked), tree);
-      return { ...status, ...shared(gates, gateProgress(gates, view)), nextAction: gateNextAction(gates, view), guide: gateGuide(gates, view) };
+      const damaged = conflicts.some(({ type }) => type === 'code');
+      return { ...status, ...shared(gates, gateProgress(gates, view, damaged)), nextAction: gateNextAction(gates, view, damaged), guide: damaged ? guide('finish') : gateGuide(gates, view) };
     }
     const nextAction = reviewNextAction(status.nextAction, stored, spec.approvals);
     const tasks = spec.approvals.tasks.approved ? await this.readOptional(path.join(featureRoot, 'tasks.md')) : null;
@@ -1029,15 +1030,15 @@ export class WorkflowEngineService {
   }
 
   /** One line for each review type whose current records are missing or changed. The runtime repairs nothing. */
-  private async reviewRecordConflicts(featureRoot: string, gates: ReviewGates): Promise<string[]> {
+  private async reviewRecordConflicts(featureRoot: string, gates: ReviewGates): Promise<Array<{ type: ReviewType; text: string }>> {
     const store = new ReviewEventStore(this.requireAtomicFileSystem(), featureRoot);
-    const conflicts: string[] = [];
+    const conflicts: Array<{ type: ReviewType; text: string }> = [];
     for (const type of REVIEW_TYPES) {
       const cycle = currentCycle(gates, type);
       try {
         if (cycle) await store.check(cycle);
       } catch (error) {
-        conflicts.push(`${type} review: ${error instanceof Error ? error.message : 'the records cannot be read'}`);
+        conflicts.push({ type, text: `${type} review: ${error instanceof Error ? error.message : 'the records cannot be read'}` });
       }
     }
     return conflicts;

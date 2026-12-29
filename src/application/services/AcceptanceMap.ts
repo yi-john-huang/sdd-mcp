@@ -77,7 +77,7 @@ function caseBlockers(content: string): ValidationBlocker[] {
 /** The owner task must exist and must plan the test file, so that one task creates the test. */
 function ownerBlockers({ id, ownerTask, testFile }: AcceptanceCase, tasks: Readonly<Record<string, ParsedTask>>): ValidationBlocker[] {
   const blockers: ValidationBlocker[] = [];
-  const owner = ownerTask === undefined ? undefined : tasks[ownerTask];
+  const owner = ownerTask !== undefined && Object.hasOwn(tasks, ownerTask) ? tasks[ownerTask] : undefined;
   if (ownerTask !== undefined && !owner) blockers.push(blocker('UnknownTaskId', `The Owner task names unknown task ${ownerTask}. Correct ${ownerTask} to an existing task ID.`, id));
   if (testFile === undefined) return blockers;
   if (!isProjectRelativePath(testFile)) blockers.push(blocker('InvalidTestFilePath', `The Test file path ${testFile} is not project-relative. Change it to a path relative to the project root.`, id));

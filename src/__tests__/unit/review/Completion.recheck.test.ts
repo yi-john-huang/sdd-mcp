@@ -131,6 +131,33 @@ describe('the check directly before the completion', () => {
     await notComplete();
   });
 
+  it('should end a confirmation when the command changed and came back while git was not available', async () => {
+    const config = await project.read('.spec/sdd-config.json');
+    await confirm();
+    await project.write('.spec/sdd-config.json', JSON.stringify({ evidence: { regressionCommand: ['npm', 'test'], regressionCommandChanges: 1 } }));
+    const git = new SwitchableGit();
+    git.available = false;
+    const port = new ActingPort([async () => { await project.write('.spec/sdd-config.json', config); git.available = true; return exited('PASS\n', 0); }]);
+    expect(await failureOf(gate('regression', { git, port }))).toMatchObject({ code: 'RegressionGateFailed' });
+    expect((await project.gates()).observed.epoch).toBe(3);
+    expect(await gate('regression')).not.toHaveProperty('completed');
+    await notComplete();
+  });
+
+  it('should name the damaged code review in the status, and not a finish that the runtime refuses', async () => {
+    await gate('regression');
+    await open();
+    const git = new SwitchableGit();
+    git.available = false;
+    await approve({ git });
+    expect(await status()).toMatchObject({ nextAction: { kind: 'finish-gates' }, gates: { code: { gate: 'satisfied' } } });
+    const { events } = await code();
+    await project.remove(`.spec/specs/one/${events[0].file}`);
+    expect(await status()).toMatchObject({
+      nextAction: { kind: 'code-review', round: 1 }, gates: { code: { gate: 'stale' }, regression: 'passed' }, blockers: [expect.stringContaining('is missing')], guide: expect.stringContaining('Completion'),
+    });
+  });
+
   it('should observe the tree before and after a fix run', async () => {
     const original = await project.read('src/order.ts');
     await round('decide', { humanReview: true, directed: ['Rename the port.'] });
@@ -154,5 +181,30 @@ describe('the check directly before the completion', () => {
     } finally {
       await rm(outside, { recursive: true, force: true });
     }
+  });
+
+  describe('with an ignored test file and an ignored config file', () => {
+    beforeEach(async () => {
+      await project.remove();
+      project = await GatedProject.create();
+      await project.write('.gitignore', `${TEST_FILE}\n.spec/sdd-config.json\n`);
+      project.git('rm', '-q', '--cached', TEST_FILE, '.spec/sdd-config.json');
+      project.commit();
+      await project.feature();
+      await project.engine().initializeFeature({ projectRoot: project.root, featureName: 'two', description: 'x', language: 'en' });
+      await gate('regression');
+      await open();
+    });
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['the mapped test file', () => project.remove(TEST_FILE)],
+      ['the command', () => gate('set-command', { command: ['npm', 'test'] }, 'two')],
+    ])('should not complete when only %s changes during the write of the record', async (_name, change) => {
+      const { identity } = (await project.gates()).observed;
+      afterWriteOf('-verdicts.json', change);
+      expect(await approve()).not.toHaveProperty('completed');
+      expect((await project.gates()).observed.identity).toBe(identity);
+      await notComplete();
+    });
   });
 });

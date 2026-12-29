@@ -125,7 +125,7 @@ Continue with the task that status names. Write each mapped e2e test in its owne
 2. Call `sdd-review-round` with the type `code` and the action `open`, then follow "Dispatch".
 3. A `critical` or `important` finding blocks. A `minor` finding never blocks. The word "blocker" of a user means `critical`, and "major" means `important`.
 4. When JEV is on, run its `security` and `principles` checks as in `sdd-review`. A JEV result is advice and does not change whether a finding blocks.
-5. When no reviewer can run, or the human does not permit reviewer agents, the human does the review. The same applies after `ChangeIdentityUnavailable` or `ChangeCoverageUnavailable`. Show the changed files and ask for a clear answer. With no review cycle, send `decide` with `humanReview` and `confirm` in one call. With a cycle, omit `humanReview` and follow "Code review decision"; its `decide` call ends the rounds.
+5. When no reviewer can run, or the human does not permit reviewer agents, the human does the review. The same applies after `ChangeIdentityUnavailable` or `ChangeCoverageUnavailable`. Show the changed files and ask for a clear answer. In the state `not-started`, send `decide` with `humanReview` and `confirm` in one call. In every other state, omit `humanReview` and follow "Code review decision"; its `decide` call ends the rounds.
 
 ## Fix evidence
 
@@ -159,7 +159,7 @@ When no fix is required, send `confirm` with the `changeIdentity` of the last re
 
 ## Completion
 
-Status names the open gate. `regression-gate`: follow "Regression gate". `code-review`: follow "Code review gate". `finish-gates`: call `sdd-gate` with the action `finish`. On `GateNotSatisfied`, settle each listed condition. The result `completed` ends the feature, and its gate results are final. A later file change does not open it again.
+Status names the open gate. `regression-gate`: follow "Regression gate". `code-review`: follow "Code review gate". `finish-gates`: call `sdd-gate` with the action `finish`. On `GateNotSatisfied`, settle each listed condition. When a blocker names a review record, restore that file, or ask the human for a new cycle. The result `completed` ends the feature, and its gate results are final. A later file change does not open it again.
 
 ## Execution report
 

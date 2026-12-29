@@ -444,6 +444,16 @@ describe('model-role-config', () => {
       }
     });
 
+    it.each<[string, unknown]>([
+      ['codeReview.escalation.t3Code.model', { codeReview: { escalation: { t3Code: { name: 'a', driverKind: 'codex', model: 'TOKEN' } } } }],
+      ['modelRoles.reviewer.t3Code.model', { modelRoles: { reviewer: { t3Code: { driverKind: 'codex', model: 'TOKEN' } } } }],
+      ['modelRoles.reviewer.codex', { modelRoles: { reviewer: { codex: 'some/TOKEN:high' } } }],
+      ['approvalConsensus.orca.0.model', { approvalConsensus: { orca: [{ name: 'a', agent: 'x', model: 'TOKEN' }] } }],
+    ])('should reject a known token in %s and not show it', (field, config) => {
+      const token = `ghp_${'Zx'.repeat(18)}`;
+      expect(failure(JSON.stringify(config).replace('TOKEN', token))).toBe(`Invalid model roles file: ${field}: CREDENTIAL_VALUE`);
+    });
+
     it.each<[string, unknown, string]>([
       ['an unknown key', { t3Code: { name: 'a', driverKind: 'x', model: 'm', prompt: 's3cret' } }, 'codeReview.escalation.t3Code: unrecognized key "<key>"'],
       ['no provider', { t3Code: { name: 'a', model: 'm' } }, 'codeReview.escalation.t3Code: MISSING_PROVIDER'],

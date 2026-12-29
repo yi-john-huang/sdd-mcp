@@ -31,6 +31,10 @@ const forms: Array<[string, string[], string, number, string]> = [
   ['a quote inside an option value', ['--token', "p'ass55word"], 'ass55word', 1, 'secret-option'],
   ['an option value that starts with a dash', ['--token', '-ass55word'], 'ass55word', 1, 'secret-option'],
   ['a variable inside an option', ['--env=GITHUB_PAT=abc123'], 'abc123', 0, 'secret-assignment'],
+  ['a URL password that ends with a secret name', ["https://user:p'ass55Token=@example.invalid/"], 'ass55', 0, 'secret-pattern'],
+  ['a URL password with a secret name and a colon', ['https://user:mytoken:ass55@example.invalid/'], 'ass55', 0, 'secret-pattern'],
+  ['a value that starts with two dashes and is no option', ['--token', '--+ass55'], 'ass55', 1, 'secret-option'],
+  ['a value with a first space after an equals sign', ['--signing-key= ass55'], 'ass55', 0, 'secret-option'],
   ['a long option name', [`--${'x'.repeat(100)}-pat=abc123`], 'abc123', 0, 'secret-option'],
 ];
 
@@ -80,11 +84,26 @@ describe('GateSecretRules', () => {
     [`{"token": "${'a'.repeat(600)}END55", "x": 1}`, '{"token": [REDACTED], "x": 1}'],
     [`token: ${'a'.repeat(600)}END55, then more`, 'token: [REDACTED], then more'],
     [`--token "${'a'.repeat(600)}END55" --verbose`, '--token [REDACTED] --verbose'],
+    ['--token "pa\\"ss sample_key" --verbose', '--token [REDACTED] --verbose'],
+    ['--token="pa\\"ss sample_key" --verbose', '--token=[REDACTED] --verbose'],
+    ['--token "secret",expected=403', '--token [REDACTED],expected=403'],
+    ['--token "abc"def next', '--token [REDACTED] next'],
+    ['--signing-key= --verbose', '--signing-key= --verbose'],
+    ['{"token": "abc", "note": "x"}', '{"token": [REDACTED], "note": "x"}'],
     ['{"args":["--deploy-pat=abc123","--verbose"]}', '{"args":["--deploy-pat=[REDACTED]","--verbose"]}'],
     ["Run '--deploy-pat abc123'.", "Run '--deploy-pat [REDACTED]'."],
   ])('consumes the complete value in the text %#', (text, expected) => {
     expect(redactGateText(text).text).toBe(expected);
     expect(redactGateText(expected)).toEqual({ text: expected, count: 0 });
+  });
+
+  it.each([
+    ['token: Bearer abcdefgh12 end', 'abcdefgh12'],
+    [`SECRET_KEY=-----BEGIN PRIVATE KEY-----\nabcdefgh12\n-----END PRIVATE KEY-----`, 'abcdefgh12'],
+    ['--token -----BEGIN PRIVATE KEY-----\nabcdefgh12', 'abcdefgh12'],
+    [`https://user:ghp_${'a1'.repeat(12)}@example.invalid/`, 'a1a1'],
+  ])('keeps no part of a known token after a secret name, in the text %#', (text, secret) => {
+    expect(redactGateText(text).text).not.toContain(secret);
   });
 
   it('uses the secret names that the evidence runner removes from the environment', () => {

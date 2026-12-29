@@ -425,7 +425,7 @@ export class ReviewRoundService {
       const outcome = outcomes.get(reviewer);
       if (outcome?.ok === true) {
         const ids = result.newFindings?.[reviewer] ?? [];
-        return { reviewer, status: 'valid', verdict: outcome.verdict.raw, ids: Object.fromEntries(ids.map((id, position) => [id, (outcome.verdict.findings[position] as { id: string }).id.slice(0, 100)])) };
+        return { reviewer, status: 'valid', verdict: outcome.verdict.raw, ids: Object.fromEntries(ids.map((id, position) => [id, redactGateText((outcome.verdict.findings[position] as { id: string }).id).text.slice(0, 100)])) };
       }
       if (outcome?.ok === false) return { reviewer, status: 'unavailable', code: outcome.code, detail: outcome.detail };
       return { reviewer, status: 'unavailable', code: 'no-verdict', detail: unavailable ?? '' };
