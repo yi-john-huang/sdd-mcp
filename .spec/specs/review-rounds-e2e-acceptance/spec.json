@@ -5,7 +5,7 @@
   "language": "en",
   "phase": "implementation",
   "created_at": "2026-12-28T15:16:38.441Z",
-  "updated_at": "2026-12-29T02:25:43.930Z",
+  "updated_at": "2026-12-29T03:32:31.459Z",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -54,7 +54,7 @@
     }
   },
   "implementation": {
-    "revision": 40,
+    "revision": 61,
     "tasks_revision": 3,
     "legacy_imported": false,
     "tasks": {
@@ -2787,8 +2787,162 @@
           "2.4",
           "2.6"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\n  ● ReviewRoundService: open and record › stores the attempt before any reviewer runs, and returns one handoff for each reviewer\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 26\n    + Received  +  1\n\n    - Object {\n    -   \"cycle\": 1,\n    -   \"excluded\": Array [],\n    -   \"featureName\": \"payments\",\n    -   \"gateRevision\": 1,\n    -   \"guide\": undefined,\n    -   \"handoffs\": Array [\n    -     Object {\n    -       \"model\": \"gpt-6.3-astra\",\n    -       \"provider\": \"codex\",\n    -       \"reviewer\": \"astra-6-3\",\n    -     },\n    -     Object {\n    -       \"model\": \"gemini-4-neon\",\n    -       \"provider\": \"antigravity\",\n    -       \"reviewer\": \"neon-4\",\n    -     },\n    -   ],\n    -   \"limit\": 5,\n    -   \"openFindings\": 0,\n    -   \"requiredFixes\": 0,\n    -   \"round\": 1,\n    -   \"roundOpen\": true,\n    -   \"state\": \"in-review\",\n    -   \"type\": \"requirements\",\n    - }\n    + Object {}\n\n  ● ReviewRoundService: open and record › records verdicts, gives cycle IDs, and keeps each verdict as it was sent\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 23\n    + Received  +  1\n\n    - Object {\n    -   \"gateRevision\": 2,\n    -   \"guide\": undefined,\n    -   \"openFindings\": 1,\n    -   \"round\": 1,\n    -   \"roundOpen\": false,\n    -   \"state\": \"in-review\",\n    -   \"verdicts\": Array [\n    -     Object {\n    -       \"findings\": Array [\n    -         \"F1\",\n    -         \"F2\",\n    -       ],\n    -       \"reviewer\": \"astra-6-3\",\n    -       \"status\": \"reject\",\n    -     },\n    -     Object {\n    -       \"findings\": Array [],\n    -       \"reviewer\": \"neon-4\",\n    -       \"status\": \"approve\",\n    -     },\n    -   ],\n ",
+            "observed_at": "2026-12-29T03:17:22.850Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts"
+            ],
+            "output_sha256": "c3d0f747fff68a296ac36282d46b6d38152bc7a6442ab49a40f25fe39fc5e235",
+            "duration_ms": 1099,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\n  ● ReviewRoundService: open and record › stores the attempt before any reviewer runs, and returns one handoff for each reviewer\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 26\n    + Received  +  1\n\n    - Object {\n    -   \"cycle\": 1,\n    -   \"excluded\": Array [],\n    -   \"featureName\": \"payments\",\n    -   \"gateRevision\": 1,\n    -   \"guide\": undefined,\n    -   \"handoffs\": Array [\n    -     Object {\n    -       \"model\": \"gpt-6.3-astra\",\n    -       \"provider\": \"codex\",\n    -       \"reviewer\": \"astra-6-3\",\n    -     },\n    -     Object {\n    -       \"model\": \"gemini-4-neon\",\n    -       \"provider\": \"antigravity\",\n    -       \"reviewer\": \"neon-4\",\n    -     },\n    -   ],\n    -   \"limit\": 5,\n    -   \"openFindings\": 0,\n    -   \"requiredFixes\": 0,\n    -   \"round\": 1,\n    -   \"roundOpen\": true,\n    -   \"state\": \"in-review\",\n    -   \"type\": \"requirements\",\n    - }\n    + Object {}\n\n  ● ReviewRoundService: open and record › records verdicts, gives cycle IDs, and keeps each verdict as it was sent\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 23\n    + Received  +  1\n\n    - Object {\n    -   \"gateRevision\": 2,\n    -   \"guide\": undefined,\n    -   \"openFindings\": 1,\n    -   \"round\": 1,\n    -   \"roundOpen\": false,\n    -   \"state\": \"in-review\",\n    -   \"verdicts\": Array [\n    -     Object {\n    -       \"findings\": Array [\n    -         \"F1\",\n    -         \"F2\",\n    -       ],\n    -       \"reviewer\": \"astra-6-3\",\n    -       \"status\": \"reject\",\n    -     },\n    -     Object {\n    -       \"findings\": Array [],\n    -       \"reviewer\": \"neon-4\",\n    -       \"status\": \"approve\",\n    -     },\n    -   ],\n    - }\n    + Object {}\n\n  ● ReviewRoundService: open and record › reaches consensus and then refuses another round on the same revision\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 4\n    + Received  + 1\n\n    - Object {\n    -   \"guide\": undefined,\n    -   \"state\": \"consensus\",\n    - }\n    + Object {}\n\n  ● ReviewRoundService: open and record › makes a reviewer unavailable for a bad verdict or no verdict, with the reason\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 17\n    + Received  +  1\n\n    - Object {\n    -   \"guide\": undefined,\n    -   \"state\": \"awaiting-choice\",\n    -   \"verdicts\": Array [\n    -     Object {\n    -       \"code\": \"other-subject\",\n    -       \"reviewer\": \"astra-6-3\",\n    -       \"status\": \"unavailable\",\n    -     },\n    -     Object {\n    -       \"code\": \"no-verdict\",\n    -       \"detail\": \"quota is used up\",\n    -       \"reviewer\": \"neon-4\",\n    -       \"status\": \"unavailable\",\n    -     },\n    -   ],\n    - }\n    + Object {}\n\n  ● ReviewRoundService: open and record › refuses a missing, an extra, and an ambiguous entry\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● ReviewRoundService: open and record › gives RevisionConflict to the second of two calls, and keeps the round open after a stop\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 1\n    + Received  + 1\n\n      Array [\n        \"fulfilled\",\n    -   \"rejected\",\n    +   \"fulfilled\",\n      ]\n\n  ● ReviewRoundService: open and record › starts no round without an independent reviewer, and stores nothing\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● ReviewRoundService: open and record › needs authors, reviewers in round 1, and a known action\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● ReviewRoundService: open and record › needs a submitted, valid, and unapproved revision\n\n    expect(received).toBeInstanceOf(expected)\n\n    Expected constructor: Error\n\n    Received value has no prototype\n    Received value: undefined\n\n  ● ReviewRoundService: open and record › refuses a changed artifact and a changed record\n\n    ENOENT: no such file or directory, open '/tmp/sdd-round-W1r3oN/.spec/specs/payments/review/rounds/requirements-c1-001-input.json'\n\n  ● ReviewRoundService: open and record › checks a verdict against the revision of the round when a newer one exists\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: [{\"findings\": [\"F1\"], \"reviewer\": \"neon-4\", \"status\": \"reject\"}]\n    Received: undefined\n\n  ● ReviewRoundService: open and record › gives GateNotApplicable for a feature that is not gated, with no write\n\n    expect(received).rejects.toMatchObject()\n\n    Received promise resolved instead of rejected\n    Resolved to value: {}\n\n  ● guides › has at most 16 entries of at most 200 bytes, and one for each cycle state\n\n    TypeError: The \"string\" argument must be of type string or an instance of Buffer or ArrayBuffer. Received undefined\n\nTest Suites: 1 failed, 1 total\nTests:       13 failed, 2 passed, 15 total\nSnapshots:   0 total\nTime:        0.762 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.open-record.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "4b806bcb7a402a609fe1f8ca3dbee2218048c7e8214d7a4e5935e59455b9d0e4",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        1.594 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.open-record.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:17:32.723Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts"
+            ],
+            "output_sha256": "1e277f3dde30bef59191849253c516d2fdcbc24bdabfe6e5712e7b3f730624d2",
+            "duration_ms": 1937,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        1.594 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.open-record.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "589d2062976e0dc6a7b8515debc7f8a01e185d593a0bd302f3c2527e8d5fc3ff",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService.open-record.test.ts src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\nPASS src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       74 passed, 74 total\nSnapshots:   0 total\nTime:        1.408 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.open-record.test.ts|src\\/__tests__\\/unit\\/runtime\\/SDDToolAdapter.inventory.test.ts|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:19:05.540Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+              "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+            ],
+            "output_sha256": "422e3f87100eaf69d1d3ccbcbe40a11b81d8b760f50daa541b985194714e0511",
+            "duration_ms": 1653,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\nPASS src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       74 passed, 74 total\nSnapshots:   0 total\nTime:        1.408 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.open-record.test.ts|src\\/__tests__\\/unit\\/runtime\\/SDDToolAdapter.inventory.test.ts|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "eedc6f5cf57a791dec68610beaee90b013c09f0d6e9bc459c0bcc51167aab2e2",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".claude-plugin/plugin.json",
+                  "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+                },
+                {
+                  "path": "README.md",
+                  "token": "0f9765666c9982839176ff91697a01f3c5873895"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+                  "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "0fa29ed9e2587fc3b9c796c0ab2dd81481ee8752"
+                },
+                {
+                  "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+                  "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "54ce6030862fff1deac05404e689221d524220e4"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+                  "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+                  "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+                },
+                {
+                  "path": "src/adapters/cli/SDDToolAdapter.ts",
+                  "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+                },
+                {
+                  "path": "src/application/services/GuideCatalog.ts",
+                  "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "a3e718cf3f3d5603fb49b546d428b014057e2a0d"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "1cc901c194b015f2d2b534a6aff537b2da3b3f74"
+                },
+                {
+                  "path": "src/infrastructure/di/container.ts",
+                  "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "376c0bef53a3cd3c6c0e97a6559ea210a056f1bb"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ReviewRoundService.ts",
           "src/application/services/GuideCatalog.ts",
@@ -2809,7 +2963,34 @@
           "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
           "src/application/services/WorkflowEngineService.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ReviewRoundService.ts",
+          "src/application/services/GuideCatalog.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/adapters/cli/SDDToolAdapter.ts",
+          "src/infrastructure/di/container.ts",
+          "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+          "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+          "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+          "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+          "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+          "src/__tests__/unit/cli/documentation-consistency.test.ts",
+          "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+          "README.md",
+          "docs/WORKFLOW.md",
+          "ARCHITECTURE.md",
+          ".claude-plugin/plugin.json",
+          ".spec/steering/tech.md"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "09b9ecd4575a6571214ecbd31a9b298166a4caec6b6adb775dcdd25f08eaf183",
+          "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+          "prefix": "",
+          "dirty": [],
+          "dirty_truncated": false
+        }
       },
       "3.2": {
         "title": "Later rounds: author responses, due reviewers, and changed parts",
@@ -2817,14 +2998,256 @@
         "dependencies": [
           "3.1"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\n  ● ReviewRoundService: later rounds › stores the statement of each open finding with the response of the author\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 5\n    + Received  + 1\n\n      Array [\n        Object {\n          \"by\": \"neon-4\",\n          \"id\": \"F1\",\n          \"kind\": \"blocking\",\n    -     \"place\": \"FR-2\",\n    -     \"proposed_change\": \"Change for A.\",\n    -     \"reason\": \"It is in FR-1.\",\n    -     \"response\": \"disputed\",\n          \"round\": 1,\n    -     \"statement\": \"Statement of A.\",\n    +     \"statement\": \"\",\n        },\n      ]\n\n  ● ReviewRoundService: later rounds › gives each reviewer the sections that changed since its own last valid verdict\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 4\n    + Received  + 1\n\n      Object {\n    -   \"changed\": Array [\n    -     \"FR-2\",\n    -   ],\n    -   \"comparison\": \"available\",\n    +   \"comparison\": \"unavailable\",\n        \"first\": false,\n      }\n\n  ● ReviewRoundService: later rounds › needs a late reason for a new blocking finding outside the changed sections\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 3\n    + Received  + 2\n\n      Object {\n    -   \"state\": \"awaiting-choice\",\n    +   \"state\": \"in-review\",\n        \"verdicts\": Array [\n          Object {\n            \"findings\": Array [\n              \"F2\",\n            ],\n            \"status\": \"reject\",\n          },\n          Object {\n    -       \"code\": \"missing-late-reason\",\n    -       \"status\": \"unavailable\",\n    +       \"status\": \"reject\",\n          },\n        ],\n      }\n\n  ● ReviewRoundService: later rounds › proves no change when the artifact has n",
+            "observed_at": "2026-12-29T03:19:43.404Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts"
+            ],
+            "output_sha256": "2d657882887d9e6dd970a87be34070b6ba357f29694ae1c8daa71e54f281d11a",
+            "duration_ms": 1037,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\n  ● ReviewRoundService: later rounds › stores the statement of each open finding with the response of the author\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 5\n    + Received  + 1\n\n      Array [\n        Object {\n          \"by\": \"neon-4\",\n          \"id\": \"F1\",\n          \"kind\": \"blocking\",\n    -     \"place\": \"FR-2\",\n    -     \"proposed_change\": \"Change for A.\",\n    -     \"reason\": \"It is in FR-1.\",\n    -     \"response\": \"disputed\",\n          \"round\": 1,\n    -     \"statement\": \"Statement of A.\",\n    +     \"statement\": \"\",\n        },\n      ]\n\n  ● ReviewRoundService: later rounds › gives each reviewer the sections that changed since its own last valid verdict\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 4\n    + Received  + 1\n\n      Object {\n    -   \"changed\": Array [\n    -     \"FR-2\",\n    -   ],\n    -   \"comparison\": \"available\",\n    +   \"comparison\": \"unavailable\",\n        \"first\": false,\n      }\n\n  ● ReviewRoundService: later rounds › needs a late reason for a new blocking finding outside the changed sections\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 3\n    + Received  + 2\n\n      Object {\n    -   \"state\": \"awaiting-choice\",\n    +   \"state\": \"in-review\",\n        \"verdicts\": Array [\n          Object {\n            \"findings\": Array [\n              \"F2\",\n            ],\n            \"status\": \"reject\",\n          },\n          Object {\n    -       \"code\": \"missing-late-reason\",\n    -       \"status\": \"unavailable\",\n    +       \"status\": \"reject\",\n          },\n        ],\n      }\n\n  ● ReviewRoundService: later rounds › proves no change when the artifact has no section index\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 4\n    + Received  + 5\n\n      Array [\n        Object {\n    -     \"code\": \"missing-late-reason\",\n    -     \"detail\": Any<String>,\n    +     \"findings\": Array [\n    +       \"F2\",\n    +     ],\n          \"reviewer\": \"astra-6-3\",\n    -     \"status\": \"unavailable\",\n    +     \"status\": \"reject\",\n        },\n        Object {\n          \"findings\": Array [\n    -       \"F2\",\n    +       \"F3\",\n          ],\n          \"reviewer\": \"neon-4\",\n          \"status\": \"reject\",\n        },\n      ]\n\nTest Suites: 1 failed, 1 total\nTests:       4 failed, 3 passed, 7 total\nSnapshots:   0 total\nTime:        0.71 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.later-rounds.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "6e88c55220d12820278af942f76e30a952128f45c99fc886d7de779e8bbfd061",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       7 passed, 7 total\nSnapshots:   0 total\nTime:        0.714 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.later-rounds.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:20:12.163Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts"
+            ],
+            "output_sha256": "47e7b2c3bf3fb238e2b839a10073ae819c707e0f59180c456176799d587685be",
+            "duration_ms": 1048,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       7 passed, 7 total\nSnapshots:   0 total\nTime:        0.714 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.later-rounds.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "620570f29ec3ddaab2f360dfcb1d80471334a506b31c93e3dbe3ce621028f3ae",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       34 passed, 34 total\nSnapshots:   0 total\nTime:        1.162 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:21:04.997Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService",
+              "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+            ],
+            "output_sha256": "b630f131e98f937f70c4c404174e37688fef30606e4363d20b76f588aaa607df",
+            "duration_ms": 1388,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 3 passed, 3 total\nTests:       34 passed, 34 total\nSnapshots:   0 total\nTime:        1.162 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "3e5f995f8056426c0a9c77e946d41a23a16f289452a31f9f17506f8642142acc",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".claude-plugin/plugin.json",
+                  "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+                },
+                {
+                  "path": "README.md",
+                  "token": "0f9765666c9982839176ff91697a01f3c5873895"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+                  "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "2eb5b5da77c840c880d23bde0f8b4fe09444d141"
+                },
+                {
+                  "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+                  "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+                  "token": "7e53538a07ed421fc7611e3b17391320d30d003e"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "54ce6030862fff1deac05404e689221d524220e4"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+                  "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+                  "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+                },
+                {
+                  "path": "src/adapters/cli/SDDToolAdapter.ts",
+                  "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+                },
+                {
+                  "path": "src/application/services/GuideCatalog.ts",
+                  "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "cb611ef7e7a7a2d53c636d7c9c2d3818c653540d"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "1cc901c194b015f2d2b534a6aff537b2da3b3f74"
+                },
+                {
+                  "path": "src/infrastructure/di/container.ts",
+                  "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "376c0bef53a3cd3c6c0e97a6559ea210a056f1bb"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ReviewRoundService.ts",
           "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
           "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ReviewRoundService.ts",
+          "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+          "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "eedc6f5cf57a791dec68610beaee90b013c09f0d6e9bc459c0bcc51167aab2e2",
+          "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": ".claude-plugin/plugin.json",
+              "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+            },
+            {
+              "path": ".spec/steering/tech.md",
+              "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+            },
+            {
+              "path": "ARCHITECTURE.md",
+              "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+            },
+            {
+              "path": "README.md",
+              "token": "0f9765666c9982839176ff91697a01f3c5873895"
+            },
+            {
+              "path": "docs/WORKFLOW.md",
+              "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+            },
+            {
+              "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+              "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+            },
+            {
+              "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+              "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "0fa29ed9e2587fc3b9c796c0ab2dd81481ee8752"
+            },
+            {
+              "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+              "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "54ce6030862fff1deac05404e689221d524220e4"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+              "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+              "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+            },
+            {
+              "path": "src/adapters/cli/SDDToolAdapter.ts",
+              "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+            },
+            {
+              "path": "src/application/services/GuideCatalog.ts",
+              "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "a3e718cf3f3d5603fb49b546d428b014057e2a0d"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "1cc901c194b015f2d2b534a6aff537b2da3b3f74"
+            },
+            {
+              "path": "src/infrastructure/di/container.ts",
+              "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "376c0bef53a3cd3c6c0e97a6559ea210a056f1bb"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "3.3": {
         "title": "Human actions on a cycle: choose, stop, decide, respond, start-cycle, and summary",
@@ -2832,8 +3255,170 @@
         "dependencies": [
           "3.2"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.human.test.ts\n  ● ReviewRoundService: human actions › names every action that a round needs\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"The action close is not known. Use one of open, record, choose, stop, decide, respond, start-cycle, summary.\"\n    Received: \"The action close is not known. Use one of open, record.\"\n\n  ● ReviewRoundService: human actions › stores a choice to keep, to replace, and to drop a reviewer\n\n    GovernanceError: The action choose is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › stores a choice to decide, a stop, and a decision with its reason, subject, and content\n\n    GovernanceError: The action choose is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › stops before round 1, also when the revision is not valid\n\n    GovernanceError: The action stop is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › stores responses outside a round\n\n    GovernanceError: The action respond is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › starts a new cycle with the instruction of the human\n\n    GovernanceError: The action start-cycle is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › permits only a new cycle when a record is damaged, also with an open round\n\n    GovernanceError: The action choose is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › refuses an event file above 4 MiB\n\n    GovernanceError: The action stop is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › summarizes the open work, the ver",
+            "observed_at": "2026-12-29T03:22:07.941Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService.human.test.ts"
+            ],
+            "output_sha256": "47b70acf92add51a01920f874c124ce480b895c401055605e0d6cd2ccf673231",
+            "duration_ms": 1471,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewRoundService.human.test.ts\n  ● ReviewRoundService: human actions › names every action that a round needs\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"The action close is not known. Use one of open, record, choose, stop, decide, respond, start-cycle, summary.\"\n    Received: \"The action close is not known. Use one of open, record.\"\n\n  ● ReviewRoundService: human actions › stores a choice to keep, to replace, and to drop a reviewer\n\n    GovernanceError: The action choose is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › stores a choice to decide, a stop, and a decision with its reason, subject, and content\n\n    GovernanceError: The action choose is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › stops before round 1, also when the revision is not valid\n\n    GovernanceError: The action stop is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › stores responses outside a round\n\n    GovernanceError: The action respond is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › starts a new cycle with the instruction of the human\n\n    GovernanceError: The action start-cycle is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › permits only a new cycle when a record is damaged, also with an open round\n\n    GovernanceError: The action choose is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › refuses an event file above 4 MiB\n\n    GovernanceError: The action stop is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › summarizes the open work, the verdicts, and the suggestions with no write\n\n    GovernanceError: The action choose is not known. Use one of open, record.\n\n  ● ReviewRoundService: human actions › summarizes a phase with no cycle, and a consensus that a new revision ended\n\n    GovernanceError: The action summary is not known. Use one of open, record.\n\nTest Suites: 1 failed, 1 total\nTests:       10 failed, 10 total\nSnapshots:   0 total\nTime:        1.112 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "0e2f1d49dcda258b49863daeca9ab5b3dbad8d31c3522fa18dbb107bdb63f7ea",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.human.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        0.964 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:23:54.617Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService.human.test.ts"
+            ],
+            "output_sha256": "7fb3116751824ec193ec0e8dcaf4920bd3866bc42b6847291331cb756c28ee4e",
+            "duration_ms": 1320,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewRoundService.human.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        0.964 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService.human.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "2e819425159d16e052cf9bedafe5bdae61c02a5f0a88cc944e57e985724ca408",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewRoundService src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.human.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 5 passed, 5 total\nTests:       109 passed, 109 total\nSnapshots:   0 total\nTime:        2.129 s, estimated 6 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService|src\\/__tests__\\/unit\\/runtime\\/SDDToolAdapter.invento",
+            "observed_at": "2026-12-29T03:24:54.782Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewRoundService",
+              "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+              "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+            ],
+            "output_sha256": "15d85f0e04a67b759294dfc357264e1da542288503997fd164ac75f4db9ce689",
+            "duration_ms": 2432,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.human.test.ts\nPASS src/__tests__/unit/review/ReviewRoundService.open-record.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 5 passed, 5 total\nTests:       109 passed, 109 total\nSnapshots:   0 total\nTime:        2.129 s, estimated 6 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewRoundService|src\\/__tests__\\/unit\\/runtime\\/SDDToolAdapter.inventory.test.ts|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "685c2714c17fda28bfc90a3d5b6f4ca293b50bd1699004ed84202e1fcf34aaa2",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".claude-plugin/plugin.json",
+                  "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+                },
+                {
+                  "path": "README.md",
+                  "token": "0f9765666c9982839176ff91697a01f3c5873895"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+                  "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "b53ba71c54d2afe9b4e7509f1cf4c01322959ae9"
+                },
+                {
+                  "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+                  "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+                  "token": "d7b5b01b15716e811980068276a96fb815033cc7"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+                  "token": "7e53538a07ed421fc7611e3b17391320d30d003e"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "54ce6030862fff1deac05404e689221d524220e4"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+                  "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+                  "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+                },
+                {
+                  "path": "src/adapters/cli/SDDToolAdapter.ts",
+                  "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+                },
+                {
+                  "path": "src/application/services/GuideCatalog.ts",
+                  "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "6c04102c1ae6891f5eff4edc0396a0e23a79f333"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "1cc901c194b015f2d2b534a6aff537b2da3b3f74"
+                },
+                {
+                  "path": "src/infrastructure/di/container.ts",
+                  "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "d2e48f70f0b496e92793a26065b037e30cb4ef3e"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/ReviewRoundService.ts",
           "src/infrastructure/mcp/sddToolDefinitions.ts",
@@ -2841,7 +3426,97 @@
           "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
           "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/ReviewRoundService.ts",
+          "src/infrastructure/mcp/sddToolDefinitions.ts",
+          "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+          "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "3e5f995f8056426c0a9c77e946d41a23a16f289452a31f9f17506f8642142acc",
+          "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": ".claude-plugin/plugin.json",
+              "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+            },
+            {
+              "path": ".spec/steering/tech.md",
+              "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+            },
+            {
+              "path": "ARCHITECTURE.md",
+              "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+            },
+            {
+              "path": "README.md",
+              "token": "0f9765666c9982839176ff91697a01f3c5873895"
+            },
+            {
+              "path": "docs/WORKFLOW.md",
+              "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+            },
+            {
+              "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+              "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+            },
+            {
+              "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+              "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "2eb5b5da77c840c880d23bde0f8b4fe09444d141"
+            },
+            {
+              "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+              "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+              "token": "7e53538a07ed421fc7611e3b17391320d30d003e"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "54ce6030862fff1deac05404e689221d524220e4"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+              "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+              "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+            },
+            {
+              "path": "src/adapters/cli/SDDToolAdapter.ts",
+              "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+            },
+            {
+              "path": "src/application/services/GuideCatalog.ts",
+              "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "cb611ef7e7a7a2d53c636d7c9c2d3818c653540d"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "1cc901c194b015f2d2b534a6aff537b2da3b3f74"
+            },
+            {
+              "path": "src/infrastructure/di/container.ts",
+              "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "376c0bef53a3cd3c6c0e97a6559ea210a056f1bb"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "3.4": {
         "title": "Approval integration and a new revision after consensus",
@@ -2849,8 +3524,181 @@
         "dependencies": [
           "3.3"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewApproval.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewApproval.test.ts\n  ● approval of a gated phase › overrules the open work when the human approves, and stores one decision\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 3\n    + Received  + 3\n\n      Object {\n        \"findings\": Object {\n          \"F1\": Object {\n    -       \"state\": \"overruled\",\n    +       \"state\": \"open\",\n          },\n        },\n    -   \"round_open\": false,\n    -   \"state\": \"human-decided\",\n    +   \"round_open\": true,\n    +   \"state\": \"in-review\",\n      }\n\n  ● approval of a gated phase › ends a consensus that a later revision made old\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"human-decided\",\n    +   \"state\": \"consensus\",\n      }\n\n  ● approval of a gated phase › is possible with a damaged record\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"human-decided\",\n    +   \"state\": \"in-review\",\n      }\n\n  ● approval of a gated phase › writes one sidecar for each active reviewer and approves by delegation\n\n    expect(received).resolves.toMatchObject()\n\n    Received promise rejected instead of resolved\n    Rejected to value: [GovernanceError: The review sidecar does not approve this exact revision and artifact. Run the reviewer on the current artifact and approve again.]\n\n  ● approval of a gated phase › refuses a delegated approval with a state other than consensus, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 2\n    + Received  + 5\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    +   \"code\": \"PhaseNotApproved\",\n        \"det",
+            "observed_at": "2026-12-29T03:28:41.238Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewApproval.test.ts"
+            ],
+            "output_sha256": "32f6e6939e64965f574cec2cda5745f76c29948c0b378e352c466be88818b0cb",
+            "duration_ms": 1083,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/ReviewApproval.test.ts\n  ● approval of a gated phase › overrules the open work when the human approves, and stores one decision\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 3\n    + Received  + 3\n\n      Object {\n        \"findings\": Object {\n          \"F1\": Object {\n    -       \"state\": \"overruled\",\n    +       \"state\": \"open\",\n          },\n        },\n    -   \"round_open\": false,\n    -   \"state\": \"human-decided\",\n    +   \"round_open\": true,\n    +   \"state\": \"in-review\",\n      }\n\n  ● approval of a gated phase › ends a consensus that a later revision made old\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"human-decided\",\n    +   \"state\": \"consensus\",\n      }\n\n  ● approval of a gated phase › is possible with a damaged record\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"state\": \"human-decided\",\n    +   \"state\": \"in-review\",\n      }\n\n  ● approval of a gated phase › writes one sidecar for each active reviewer and approves by delegation\n\n    expect(received).resolves.toMatchObject()\n\n    Received promise rejected instead of resolved\n    Rejected to value: [GovernanceError: The review sidecar does not approve this exact revision and artifact. Run the reviewer on the current artifact and approve again.]\n\n  ● approval of a gated phase › refuses a delegated approval with a state other than consensus, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 2\n    + Received  + 5\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    +   \"code\": \"PhaseNotApproved\",\n        \"details\": Object {\n    -     \"condition\": \"state\",\n    +     \"mismatched\": Array [\n    +       \"file\",\n    +     ],\n    +     \"sidecar\": \"review/astra-6-3-requirements-r1.json\",\n        },\n      }\n\n  ● approval of a gated phase › refuses a delegated approval with a consensus for an earlier revision, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 2\n    + Received  + 5\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    +   \"code\": \"PhaseNotApproved\",\n        \"details\": Object {\n    -     \"condition\": \"state\",\n    +     \"mismatched\": Array [\n    +       \"file\",\n    +     ],\n    +     \"sidecar\": \"review/astra-6-3-requirements-r2.json\",\n        },\n      }\n\n  ● approval of a gated phase › refuses a delegated approval with a dropped reviewer, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 2\n    + Received  + 5\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    +   \"code\": \"PhaseNotApproved\",\n        \"details\": Object {\n    -     \"condition\": \"dropped-reviewer\",\n    +     \"mismatched\": Array [\n    +       \"file\",\n    +     ],\n    +     \"sidecar\": \"review/astra-6-3-requirements-r1.json\",\n        },\n      }\n\n  ● approval of a gated phase › refuses a delegated approval with the human mode, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 4\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    -   \"details\": Object {\n    -     \"condition\": \"approval.mode\",\n    -   },\n    +   \"code\": \"PhaseNotApproved\",\n    +   \"details\": undefined,\n      }\n\n  ● approval of a gated phase › refuses a delegated approval with no explicit reviewer list, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 4\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    -   \"details\": Object {\n    -     \"condition\": \"approval.reviewers\",\n    -   },\n    +   \"code\": \"PhaseNotApproved\",\n    +   \"details\": undefined,\n      }\n\n  ● approval of a gated phase › refuses a delegated approval with an invalid reviewer list, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 4\n    + Received  + 2\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    -   \"details\": Object {\n    -     \"condition\": \"approval.reviewers\",\n    -   },\n    +   \"code\": \"PhaseNotApproved\",\n    +   \"details\": undefined,\n      }\n\n  ● approval of a gated phase › refuses a delegated approval with a reviewer that is not in the list, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 2\n    + Received  + 5\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    +   \"code\": \"PhaseNotApproved\",\n        \"details\": Object {\n    -     \"condition\": \"approval.reviewers\",\n    +     \"mismatched\": Array [\n    +       \"file\",\n    +     ],\n    +     \"sidecar\": \"review/astra-6-3-requirements-r1.json\",\n        },\n      }\n\n  ● approval of a gated phase › refuses a delegated approval with an approver that is not an active reviewer, and writes no sidecar\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 2\n    + Received  + 5\n\n      Object {\n    -   \"code\": \"ReviewConsensusMissing\",\n    +   \"code\": \"PhaseNotApproved\",\n        \"details\": Object {\n    -     \"condition\": \"approvedBy\",\n    +     \"mismatched\": Array [\n    +       \"file\",\n    +     ],\n    +     \"sidecar\": \"review/agy-requirements-r1.json\",\n        },\n      }\n\n  ● approval of a gated phase › writes no sidecar outside the feature, and refuses a damaged record\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"code\": \"SpecPathEscape\",\n    +   \"code\": \"PhaseNotApproved\",\n      }\n\n  ● says whether approval.reviewers was set explicitly\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 5\n    + Received  + 5\n\n      Array [\n    -   false,\n    -   true,\n    -   false,\n    -   false,\n    -   false,\n    +   undefined,\n    +   undefined,\n    +   undefined,\n    +   undefined,\n    +   undefined,\n      ]\n\nTest Suites: 1 failed, 1 total\nTests:       14 failed, 5 passed, 19 total\nSnapshots:   0 total\nTime:        0.752 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewApproval.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "3785f149b21b9d49ac796d078526f99da2041e645ca8be96a1968ebe1057eafb",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewApproval.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewApproval.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       19 passed, 19 total\nSnapshots:   0 total\nTime:        2.362 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewApproval.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:30:35.077Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewApproval.test.ts"
+            ],
+            "output_sha256": "c0bd17187a63572bb66ea2287cbcd6e5d9ca82897ed547f326801878a534ec0a",
+            "duration_ms": 2831,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewApproval.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       19 passed, 19 total\nSnapshots:   0 total\nTime:        2.362 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewApproval.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "83cadc6efdacb4c08c11dcb4caa132d6706592104efb59afe1a82347928eeccf",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/ReviewApproval.test.ts src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewApproval.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       43 passed, 43 total\nSnapshots:   0 total\nTime:        2.731 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewApproval.test.ts|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:30:38.197Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/ReviewApproval.test.ts",
+              "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+            ],
+            "output_sha256": "ec0aa7eb28d30cfed3e153b5cc1d42bf254d6168c9f6918061dede5ea82991f0",
+            "duration_ms": 3050,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/ReviewApproval.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\n\nTest Suites: 2 passed, 2 total\nTests:       43 passed, 43 total\nSnapshots:   0 total\nTime:        2.731 s, estimated 3 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/ReviewApproval.test.ts|src\\/__tests__\\/unit\\/cli\\/review-rounds.e2e.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "83cadc6efdacb4c08c11dcb4caa132d6706592104efb59afe1a82347928eeccf",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".claude-plugin/plugin.json",
+                  "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+                },
+                {
+                  "path": "README.md",
+                  "token": "0f9765666c9982839176ff91697a01f3c5873895"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+                },
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "dc3dc00cebcfbaea4f18cab269b6d96259a070c4"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+                  "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "12c5605b4efaae6830ab3cf8c06ceaf860188b9c"
+                },
+                {
+                  "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+                  "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewApproval.test.ts",
+                  "token": "1d13e3e7cab364fd3fe046e481362b3c9895b762"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+                  "token": "d7b5b01b15716e811980068276a96fb815033cc7"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+                  "token": "7e53538a07ed421fc7611e3b17391320d30d003e"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "54ce6030862fff1deac05404e689221d524220e4"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+                  "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+                  "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+                },
+                {
+                  "path": "src/adapters/cli/SDDToolAdapter.ts",
+                  "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+                },
+                {
+                  "path": "src/application/services/ApprovalSettings.ts",
+                  "token": "dde3fbe0fa3f68152665f617d5b3f4770b4a22d0"
+                },
+                {
+                  "path": "src/application/services/GuideCatalog.ts",
+                  "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "6c04102c1ae6891f5eff4edc0396a0e23a79f333"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "5d35329cf2fef0d8cbec09dd67a84c6fd349f614"
+                },
+                {
+                  "path": "src/infrastructure/di/container.ts",
+                  "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "d2e48f70f0b496e92793a26065b037e30cb4ef3e"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/WorkflowEngineService.ts",
           "src/application/services/ApprovalSettings.ts",
@@ -2859,7 +3707,102 @@
           "src/__tests__/unit/workflow/WorkflowEngineService.delegated-approval.test.ts",
           "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/WorkflowEngineService.ts",
+          "src/application/services/ApprovalSettings.ts",
+          "src/__tests__/unit/review/ReviewApproval.test.ts",
+          "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+          "src/__tests__/fixtures/message-contract-baseline.json"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "685c2714c17fda28bfc90a3d5b6f4ca293b50bd1699004ed84202e1fcf34aaa2",
+          "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": ".claude-plugin/plugin.json",
+              "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+            },
+            {
+              "path": ".spec/steering/tech.md",
+              "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+            },
+            {
+              "path": "ARCHITECTURE.md",
+              "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+            },
+            {
+              "path": "README.md",
+              "token": "0f9765666c9982839176ff91697a01f3c5873895"
+            },
+            {
+              "path": "docs/WORKFLOW.md",
+              "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+            },
+            {
+              "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+              "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+            },
+            {
+              "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+              "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "b53ba71c54d2afe9b4e7509f1cf4c01322959ae9"
+            },
+            {
+              "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+              "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+              "token": "d7b5b01b15716e811980068276a96fb815033cc7"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+              "token": "7e53538a07ed421fc7611e3b17391320d30d003e"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "54ce6030862fff1deac05404e689221d524220e4"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+              "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+              "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+            },
+            {
+              "path": "src/adapters/cli/SDDToolAdapter.ts",
+              "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+            },
+            {
+              "path": "src/application/services/GuideCatalog.ts",
+              "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "6c04102c1ae6891f5eff4edc0396a0e23a79f333"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "1cc901c194b015f2d2b534a6aff537b2da3b3f74"
+            },
+            {
+              "path": "src/infrastructure/di/container.ts",
+              "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "d2e48f70f0b496e92793a26065b037e30cb4ef3e"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "3.5": {
         "title": "Status of spec review cycles and next actions",
@@ -2867,8 +3810,189 @@
         "dependencies": [
           "3.4"
         ],
-        "status": "pending",
-        "evidence": {},
+        "status": "completed",
+        "evidence": {
+          "red": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/GateStatus.spec.test.ts",
+            "exit_code": 1,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/GateStatus.spec.test.ts\n  ● GateStatus for a spec phase › gives the next action and the guide for not-started\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"request-approval\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for in-review\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-round\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for in-review with an open round\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-round\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for awaiting-choice\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-choice\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for consensus\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"request-approval\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for consensus of an earlier revision\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-round\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for consensus of an earlier revision after round 5\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-decisi",
+            "observed_at": "2026-12-29T03:31:41.546Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/GateStatus.spec.test.ts"
+            ],
+            "output_sha256": "3bbfc03644d9e21dd90c6cc1d4f28b308fd18268cd540a7f95a702d0fac3c52a",
+            "duration_ms": 1473,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nFAIL src/__tests__/unit/review/GateStatus.spec.test.ts\n  ● GateStatus for a spec phase › gives the next action and the guide for not-started\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"request-approval\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for in-review\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-round\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for in-review with an open round\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-round\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for awaiting-choice\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-choice\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for consensus\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"request-approval\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for consensus of an earlier revision\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-round\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for consensus of an earlier revision after round 5\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-decision\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for escalated\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-decision\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for human-decided\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"request-approval\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for human-decided with a fix that is not made\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"revise-phase\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › gives the next action and the guide for human-decided with a later revision\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"request-approval\", \"phase\": \"requirements\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › puts the review before the test-case review, and keeps every other action\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"kind\": \"review-round\", \"phase\": \"tasks\"}\n    Received: undefined\n\n  ● GateStatus for a spec phase › counts the open work of the current cycle of each phase\n\n    expect(received).toEqual(expected) // deep equality\n\n    Expected: {\"design\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}, \"gateRevision\": 9, \"requirements\": {\"cycle\": 2, \"limit\": 5, \"openFindings\": 1, \"requiredFixes\": 1, \"round\": 2, \"roundOpen\": false, \"state\": \"in-review\"}, \"tasks\": {\"cycle\": 1, \"limit\": 5, \"openFindings\": 0, \"requiredFixes\": 0, \"round\": 0, \"roundOpen\": false, \"state\": \"not-started\"}}\n    Received: undefined\n\n  ● status and task progress of the engine › shows the gates, the next action, and a damaged record of one feature, and writes nothing\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 7\n    + Received  + 0\n\n      Object {\n    -   \"gates\": Object {\n    -     \"gateRevision\": 0,\n    -     \"requirements\": Object {\n    -       \"state\": \"not-started\",\n    -     },\n    -   },\n    -   \"guide\": \"Read \\\"Spec review round\\\" in ../sdd-model-setup/references/review-rounds.md. Use this protocol, not the single consensus review.\",\n        \"nextAction\": Object {\n          \"kind\": \"submit-phase\",\n          \"phase\": \"requirements\",\n        },\n      }\n\n  ● status and task progress of the engine › gives a guide with task progress only for a gated feature\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 0\n\n      Object {\n    -   \"guide\": \"Read \\\"Implementation\\\" in ../sdd-model-setup/references/review-rounds.md. Continue with the task that status names.\",\n        \"taskState\": \"red-observed\",\n      }\n\nTest Suites: 1 failed, 1 total\nTests:       15 failed, 15 total\nSnapshots:   0 total\nTime:        1.156 s, estimated 2 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.spec.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "red_classification": "assertion",
+            "working_tree": {
+              "status": "bound",
+              "sha256": "8990cbd94981ca92ea10ada76b443a2e1f545d5715bb9686ea9c31fe22156e59",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "green": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/GateStatus.spec.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.spec.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        1.518 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.spec.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:32:24.173Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/GateStatus.spec.test.ts"
+            ],
+            "output_sha256": "76d543bdea5ca251fca9bbde1de035082b066aa1bdbb7ba6cfb241ff82896e15",
+            "duration_ms": 1823,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.spec.test.ts\n\nTest Suites: 1 passed, 1 total\nTests:       15 passed, 15 total\nSnapshots:   0 total\nTime:        1.518 s, estimated 4 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.spec.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "3ee1409b33a9c8b0af6773bc5c69d57e980e5392cdf04afb1fd98c93c4ff5551",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": ""
+            }
+          },
+          "verification": {
+            "command": "npx jest --verbose=false --noStackTrace src/__tests__/unit/review/GateStatus.spec.test.ts e2e.test.ts",
+            "exit_code": 0,
+            "summary": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.spec.test.ts\nPASS src/__tests__/unit/cli/review-compat.e2e.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\nPASS src/__tests__/unit/cli/compiled-cli.e2e.test.ts\nPASS src/__tests__/unit/cli/governed-workflow.e2e.test.ts (6.46 s)\n\nTest Suites: 5 passed, 5 total\nTests:       75 passed, 75 total\nSnapshots:   0 total\nTime:        6.71 s, estimated 10 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.spec.test.ts|e2e.test.ts/i.\n",
+            "observed_at": "2026-12-29T03:32:31.459Z",
+            "source": "engine",
+            "argv": [
+              "npx",
+              "jest",
+              "--verbose=false",
+              "--noStackTrace",
+              "src/__tests__/unit/review/GateStatus.spec.test.ts",
+              "e2e.test.ts"
+            ],
+            "output_sha256": "8613ece466297dd8035e64d1969fb7fb3d51cab77618194aa3316a4db28db2bb",
+            "duration_ms": 7009,
+            "output_excerpt": "ts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nts-jest[ts-jest-transformer] (WARN) Define `ts-jest` config under `globals` is deprecated. Please do\ntransform: {\n    <transform_regex>: ['ts-jest', { /* ts-jest config goes here in Jest */ }],\n},\nSee more at https://kulshekhar.github.io/ts-jest/docs/getting-started/presets#advanced\nPASS src/__tests__/unit/review/GateStatus.spec.test.ts\nPASS src/__tests__/unit/cli/review-compat.e2e.test.ts\nPASS src/__tests__/unit/cli/review-rounds.e2e.test.ts\nPASS src/__tests__/unit/cli/compiled-cli.e2e.test.ts\nPASS src/__tests__/unit/cli/governed-workflow.e2e.test.ts (6.46 s)\n\nTest Suites: 5 passed, 5 total\nTests:       75 passed, 75 total\nSnapshots:   0 total\nTime:        6.71 s, estimated 10 s\nRan all test suites matching /src\\/__tests__\\/unit\\/review\\/GateStatus.spec.test.ts|e2e.test.ts/i.\n",
+            "truncated": false,
+            "redactions": 0,
+            "working_tree": {
+              "status": "bound",
+              "sha256": "3ee1409b33a9c8b0af6773bc5c69d57e980e5392cdf04afb1fd98c93c4ff5551",
+              "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+              "prefix": "",
+              "dirty": [
+                {
+                  "path": ".claude-plugin/plugin.json",
+                  "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+                },
+                {
+                  "path": ".spec/steering/tech.md",
+                  "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+                },
+                {
+                  "path": "ARCHITECTURE.md",
+                  "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+                },
+                {
+                  "path": "README.md",
+                  "token": "0f9765666c9982839176ff91697a01f3c5873895"
+                },
+                {
+                  "path": "docs/WORKFLOW.md",
+                  "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+                },
+                {
+                  "path": "src/__tests__/fixtures/message-contract-baseline.json",
+                  "token": "dc3dc00cebcfbaea4f18cab269b6d96259a070c4"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+                  "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+                  "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+                },
+                {
+                  "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+                  "token": "a9c55850a885f79125dd599bb2bc2f30ebdffb70"
+                },
+                {
+                  "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+                  "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+                },
+                {
+                  "path": "src/__tests__/unit/review/GateStatus.spec.test.ts",
+                  "token": "15976bfb09ed962bd9c6c0d7ada9fc5a1b298824"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewApproval.test.ts",
+                  "token": "1d13e3e7cab364fd3fe046e481362b3c9895b762"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+                  "token": "d7b5b01b15716e811980068276a96fb815033cc7"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+                  "token": "7e53538a07ed421fc7611e3b17391320d30d003e"
+                },
+                {
+                  "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+                  "token": "54ce6030862fff1deac05404e689221d524220e4"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+                  "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+                },
+                {
+                  "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+                  "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+                },
+                {
+                  "path": "src/adapters/cli/SDDToolAdapter.ts",
+                  "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+                },
+                {
+                  "path": "src/application/services/ApprovalSettings.ts",
+                  "token": "dde3fbe0fa3f68152665f617d5b3f4770b4a22d0"
+                },
+                {
+                  "path": "src/application/services/GateStatus.ts",
+                  "token": "153d48659947ed55ae3ca4525f4ede5d43ea588c"
+                },
+                {
+                  "path": "src/application/services/GuideCatalog.ts",
+                  "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+                },
+                {
+                  "path": "src/application/services/ReviewRoundService.ts",
+                  "token": "6c04102c1ae6891f5eff4edc0396a0e23a79f333"
+                },
+                {
+                  "path": "src/application/services/WorkflowEngineService.ts",
+                  "token": "581b08bdfc3125791b53544a4470887ee9f4fcf5"
+                },
+                {
+                  "path": "src/infrastructure/di/container.ts",
+                  "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+                },
+                {
+                  "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+                  "token": "d2e48f70f0b496e92793a26065b037e30cb4ef3e"
+                }
+              ],
+              "dirty_truncated": false
+            }
+          }
+        },
         "planned_artifacts": [
           "src/application/services/GateStatus.ts",
           "src/application/services/WorkflowEngineService.ts",
@@ -2876,7 +4000,113 @@
           "src/__tests__/unit/workflow/WorkflowEngineService.status.test.ts",
           "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
         ],
-        "observed_artifacts": []
+        "observed_artifacts": [
+          "src/application/services/GateStatus.ts",
+          "src/application/services/WorkflowEngineService.ts",
+          "src/__tests__/unit/review/GateStatus.spec.test.ts",
+          "src/__tests__/unit/cli/review-rounds.e2e.test.ts"
+        ],
+        "start_tree": {
+          "status": "bound",
+          "sha256": "83cadc6efdacb4c08c11dcb4caa132d6706592104efb59afe1a82347928eeccf",
+          "head": "a187b9f77b6ea7df44df37428a8adcb36e23b7e7",
+          "prefix": "",
+          "dirty": [
+            {
+              "path": ".claude-plugin/plugin.json",
+              "token": "8ae473f6056ca8d53c79dd74d61f16e6b7773ac8"
+            },
+            {
+              "path": ".spec/steering/tech.md",
+              "token": "1cab44a37c21a9c3dd8a017d7447fb9ce61800cd"
+            },
+            {
+              "path": "ARCHITECTURE.md",
+              "token": "725ab01d618af6fc221746e864f1c256e8e7706c"
+            },
+            {
+              "path": "README.md",
+              "token": "0f9765666c9982839176ff91697a01f3c5873895"
+            },
+            {
+              "path": "docs/WORKFLOW.md",
+              "token": "f7d9ec1cd1260248b3bed1d1b8c758f6504cfa5d"
+            },
+            {
+              "path": "src/__tests__/fixtures/message-contract-baseline.json",
+              "token": "dc3dc00cebcfbaea4f18cab269b6d96259a070c4"
+            },
+            {
+              "path": "src/__tests__/unit/cli/documentation-consistency.test.ts",
+              "token": "cffb78ba69cc5b37648b38b5adc51b871c1c4db6"
+            },
+            {
+              "path": "src/__tests__/unit/cli/governed-workflow.e2e.test.ts",
+              "token": "14424a894aff3cd3c6e06bdb3f437490cd7483fd"
+            },
+            {
+              "path": "src/__tests__/unit/cli/review-rounds.e2e.test.ts",
+              "token": "12c5605b4efaae6830ab3cf8c06ceaf860188b9c"
+            },
+            {
+              "path": "src/__tests__/unit/jev/sddJevCheckTool.test.ts",
+              "token": "57a312da81029ef1ab18920da00dc2f303a5478f"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewApproval.test.ts",
+              "token": "1d13e3e7cab364fd3fe046e481362b3c9895b762"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.human.test.ts",
+              "token": "d7b5b01b15716e811980068276a96fb815033cc7"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.later-rounds.test.ts",
+              "token": "7e53538a07ed421fc7611e3b17391320d30d003e"
+            },
+            {
+              "path": "src/__tests__/unit/review/ReviewRoundService.open-record.test.ts",
+              "token": "54ce6030862fff1deac05404e689221d524220e4"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/SDDToolAdapter.inventory.test.ts",
+              "token": "e931b867f1ed16497a91cb9528b3008018f723d2"
+            },
+            {
+              "path": "src/__tests__/unit/runtime/entrypoints.stdio.test.ts",
+              "token": "69fad7af0de0936660cbb22079225fcf26f6dff8"
+            },
+            {
+              "path": "src/adapters/cli/SDDToolAdapter.ts",
+              "token": "6edcefae0bf1fc7127793a93fb7f9431f3c77456"
+            },
+            {
+              "path": "src/application/services/ApprovalSettings.ts",
+              "token": "dde3fbe0fa3f68152665f617d5b3f4770b4a22d0"
+            },
+            {
+              "path": "src/application/services/GuideCatalog.ts",
+              "token": "88b65079e27c41877c524ef5803a4b644d7b4aed"
+            },
+            {
+              "path": "src/application/services/ReviewRoundService.ts",
+              "token": "6c04102c1ae6891f5eff4edc0396a0e23a79f333"
+            },
+            {
+              "path": "src/application/services/WorkflowEngineService.ts",
+              "token": "5d35329cf2fef0d8cbec09dd67a84c6fd349f614"
+            },
+            {
+              "path": "src/infrastructure/di/container.ts",
+              "token": "77491a7b6922818df89c9e72db1187ed6f763156"
+            },
+            {
+              "path": "src/infrastructure/mcp/sddToolDefinitions.ts",
+              "token": "d2e48f70f0b496e92793a26065b037e30cb4ef3e"
+            }
+          ],
+          "dirty_truncated": false
+        }
       },
       "4.1": {
         "title": "Acceptance criterion identifiers",

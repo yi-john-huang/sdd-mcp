@@ -163,6 +163,10 @@
       "description": "Execute spec tasks using TDD"
     },
     {
+      "name": "sdd-review-round",
+      "description": "Run bounded review rounds with independent reviewers"
+    },
+    {
       "name": "sdd-jev-check",
       "description": "Run an opt-in advisory JEV check"
     }

@@ -38,6 +38,7 @@ import { WorkflowValidationService } from "../../application/services/WorkflowVa
 import { CodebaseAnalysisService } from "../../application/services/CodebaseAnalysisService.js";
 import { SteeringDocumentService } from "../../application/services/SteeringDocumentService.js";
 import { ContextCompactionService } from "../../application/services/ContextCompactionService.js";
+import { ReviewRoundService } from "../../application/services/ReviewRoundService.js";
 import { RequirementsClarificationService } from "../../application/services/RequirementsClarificationService.js";
 import { SteeringContextLoader } from "../../application/services/SteeringContextLoader.js";
 import { DescriptionAnalyzer } from "../../application/services/DescriptionAnalyzer.js";
@@ -83,6 +84,7 @@ export function createContainer(): Container {
   container
     .bind<WorkflowEngineService>(TYPES.WorkflowEngineService)
     .to(WorkflowEngineService);
+  container.bind<ReviewRoundService>(ReviewRoundService).toSelf();
   container
     .bind<JevAdvisoryService>(TYPES.JevAdvisoryService)
     .to(JevAdvisoryService);

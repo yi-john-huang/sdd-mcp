@@ -1,4 +1,4 @@
-<!-- sdd-context schema=2 phase=implementation source=6bd7d84ca2bb9183208cd4bbadc5c78fe4cf00a55a2cd655a8cbc92c164cfdaf payload=5135b0246d51c2be62066b58757bef44873a598f3bc7ccc8a3e744b0e206ce7e -->
+<!-- sdd-context schema=2 phase=implementation source=cc24dfb5b14c81055abc9215581301811797ce52530b48aa72ef211dc76173d9 payload=7771888d2a4f9a4b1bbc81d925ddea2cf88978119749f354ee81c81b74e79b05 -->
 # SDD Context: review-rounds-e2e-acceptance
 
 ## Workflow State
@@ -10,8 +10,8 @@
 - Test-case review: reviewed
 
 ## Implementation Progress
-- Revision: 40
-- Completed: 11/40
+- Revision: 61
+- Completed: 16/40
 - Active: 0
 - Blocked: 0
 - 1.1: completed (verified)
@@ -25,9 +25,14 @@
 - 2.4: completed (verified)
 - 2.5: completed (verified)
 - 2.6: completed (verified)
+- 3.1: completed (verified)
+- 3.2: completed (verified)
+- 3.3: completed (verified)
+- 3.4: completed (verified)
+- 3.5: completed (verified)
 
 ## Next Action
-Select a ready task: 3.1, 4.3, 5.1, 8.1.
+Select a ready task: 4.1, 4.3, 5.1, 5.5, 8.1.
 
 ## Source References
 - requirements.md
@@ -101,7 +106,8 @@ Select a ready task: 3.1, 4.3, 5.1, 8.1.
 - Verified execution evidence (server-run commands, allowlist, redaction, timeouts) stays in force. The regression gate and the review fixes build on it.
 - A host waits at most about 660 s for one tool result (the Codex registration value). The 600 s limit of the regression command follows from this.
 - Codex and Antigravity read the same Skill files, so their rendered Skill files stay byte-identical.
-- On Claude Code and OMP, the host runs `sdd-review` on the model of the `reviewer` role. The author of a fix is therefore the `sdd-implement` session, and the code review rounds run from that Skill.
 - The present limits on Skill size stay in force (NFR-2).
+- ### Success Measures
+- ### Open Questions for Design
 - {
 - }]

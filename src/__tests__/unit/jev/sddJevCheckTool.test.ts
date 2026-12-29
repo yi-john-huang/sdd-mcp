@@ -19,11 +19,11 @@ const unit = { id: 'U1', path: 'src/a.ts', line: 10, summary: 'handler' };
 const evidence = { command: 'npx jest', exitCode: 1, summary: 'failed' };
 
 describe('sdd-jev-check tool definition', () => {
-  it('is the 12th tool, appended after the 11 retained tools in stable order', () => {
+  it('is the last tool; the 11 retained tools keep their order in front of the review tools', () => {
     const names: readonly string[] = SDD_TOOL_NAMES;
-    expect(names).toHaveLength(12);
+    expect(names).toHaveLength(13);
     expect(names.slice(0, 11)).toEqual(RETAINED_11.map(({ name }) => name));
-    expect(names[11]).toBe('sdd-jev-check');
+    expect(names.slice(11)).toEqual(['sdd-review-round', 'sdd-jev-check']);
     expect(SDD_TOOL_DEFINITIONS.map(({ name }) => name)).toEqual(names);
   });
 

@@ -1,7 +1,7 @@
 // Adapter layer for integrating SDD tools with MCP protocol
 import path from "node:path";
 
-import { injectable, inject } from "inversify";
+import { injectable, inject, optional } from "inversify";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { TYPES } from "../../infrastructure/di/types.js";
 import { SteeringDocumentService } from "../../application/services/SteeringDocumentService.js";
@@ -9,6 +9,7 @@ import { CodebaseAnalysisService } from "../../application/services/CodebaseAnal
 import { RequirementsClarificationService } from "../../application/services/RequirementsClarificationService.js";
 import type { ContextLoadMode } from "../../application/services/ContextCompactionService.js";
 import { WorkflowEngineService } from "../../application/services/WorkflowEngineService.js";
+import { ReviewRoundService, type ReviewRoundRequest } from "../../application/services/ReviewRoundService.js";
 import { GovernanceError } from "../../application/services/WorkflowErrors.js";
 import type { JevAdvisoryService } from "../../application/services/JevAdvisoryService.js";
 import type { JevCheckKind, JevCheckRequest } from "../../application/services/JevCheckTypes.js";
@@ -51,6 +52,8 @@ export class SDDToolAdapter {
     @inject(TYPES.FileSystemPort) private readonly fileSystem: FileSystemPort,
     @inject(TYPES.ProcessEnvironment)
     private readonly env: Readonly<Record<string, string | undefined>>,
+    @inject(ReviewRoundService) @optional()
+    private readonly reviewRounds?: ReviewRoundService,
   ) { }
 
   private resolveWorkspaceRoot(): string {
@@ -83,6 +86,7 @@ export class SDDToolAdapter {
       "sdd-context-load": this.handleContextLoad.bind(this),
       "sdd-steering": this.handleSteering.bind(this),
       "sdd-spec-impl": this.handleSpecImplementation.bind(this),
+      "sdd-review-round": this.handleReviewRound.bind(this),
       "sdd-jev-check": this.handleJevCheck.bind(this),
     };
 
@@ -271,6 +275,16 @@ export class SDDToolAdapter {
 
 
   /** Advisory only: never touches workflow state, and throws only InvalidParams for a caller mistake. */
+  /** The strict schema checked the arguments, and the service owns every rule of a round. */
+  private async handleReviewRound(args: Record<string, unknown>): Promise<unknown> {
+    const service = this.reviewRounds ?? new ReviewRoundService(this.workflowEngineService, this.fileSystem);
+    return service.execute({
+      ...args,
+      projectRoot: this.resolveWorkspaceRoot(),
+      featureName: this.requireFeatureName(args.featureName),
+    } as ReviewRoundRequest);
+  }
+
   private async handleJevCheck(args: Record<string, unknown>): Promise<unknown> {
     return this.jevService.check({
       check: args.check as JevCheckKind,

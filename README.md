@@ -204,7 +204,7 @@ Every executing Skill reports the mode, agents started, parallelism, configured 
 
 ## Integrator/runtime reference: canonical inventory
 
-Every packaged entrypoint defines the same 12 tools (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
+Every packaged entrypoint defines the same 13 tools (12 are registered by default; `sdd-jev-check` is registered only when JEV is enabled):
 
 1. `sdd-init`
 2. `sdd-requirements`
@@ -217,7 +217,8 @@ Every packaged entrypoint defines the same 12 tools (11 are registered by defaul
 9. `sdd-context-load`
 10. `sdd-steering`
 11. `sdd-spec-impl`
-12. `sdd-jev-check`
+12. `sdd-review-round`
+13. `sdd-jev-check`
 
 `sdd-jev-check` is opt-in and advisory. It is off by default and never changes workflow state. For a PR or branch review, its code checks accept an optional `baseRef` to judge committed changes. See [Optional JEV advisory](docs/WORKFLOW.md#optional-jev-advisory).
 

@@ -22,6 +22,7 @@
         "PhaseValidationFailed",
         "RecoveryConflict",
         "RedSetupFailure",
+        "ReviewConsensusMissing",
         "RevisionConflict",
         "SelfReportedEvidenceRejected",
         "StateInvariantViolation",
@@ -56,6 +57,7 @@
           "5"
         ],
         "RedSetupFailure": [],
+        "ReviewConsensusMissing": [],
         "RevisionConflict": [],
         "SelfReportedEvidenceRejected": [],
         "StateInvariantViolation": [

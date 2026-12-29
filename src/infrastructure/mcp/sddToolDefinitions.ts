@@ -3,7 +3,7 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 export const SDD_TOOL_NAMES = [
   'sdd-init', 'sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement', 'sdd-status',
   'sdd-approve', 'sdd-review-test-cases', 'sdd-context-load', 'sdd-steering', 'sdd-spec-impl',
-  'sdd-jev-check',
+  'sdd-review-round', 'sdd-jev-check',
 ] as const;
 
 export type SDDToolName = (typeof SDD_TOOL_NAMES)[number];
@@ -60,6 +60,9 @@ const projectRelativePath = {
   type: 'string' as const, minLength: 1, maxLength: 500,
   pattern: affectedArtifacts.items.pattern,
 };
+const shortText = (maxLength: number) => ({ type: 'string' as const, minLength: 1, maxLength });
+/** A list whose entries `ReviewRoundService` checks against its own strict schema; the one-line form keeps tools/list small. */
+const entriesOf = (form: string, maxItems: number) => ({ type: 'array' as const, description: form, maxItems, items: { type: 'object' as const } });
 const jevCase = {
   type: 'object' as const,
   properties: {
@@ -173,6 +176,23 @@ const STRICT_TOOL_DEFINITIONS: ReadonlyArray<Tool & { name: SDDToolName }> = [
         { if: { properties: { action: { const: 'block' } }, required: ['action'] }, then: { required: ['blocker'] } },
       ],
     },
+  },
+  {
+    name: 'sdd-review-round', description: 'Run the review rounds of a gated feature. Follow the guide of the last result for the fields of each action. Pass the final message of a reviewer unchanged as verdict.',
+    inputSchema: featureSchema({
+      type: { type: 'string', enum: ['requirements', 'design', 'tasks'] },
+      action: { type: 'string', enum: ['open', 'record', 'choose', 'stop', 'decide', 'respond', 'start-cycle', 'summary'] },
+      expectedGateRevision: revision,
+      authors: entriesOf('{model,source: session|orchestrator|configured|human}', 20),
+      reviewers: entriesOf('{name,provider,model}', 20),
+      responses: entriesOf('{finding,response: fixed|disputed|applied|declined|listed,reason,cites}', 5_000),
+      verdicts: entriesOf('{reviewer,verdict or unavailable}', 20),
+      choice: { type: 'string', enum: ['continue', 'decide'] },
+      entries: entriesOf('{reviewer,action: keep|replace|drop,replacement}', 20),
+      decisions: entriesOf('{finding,decision: overruled|must-change,reason}', 1_000),
+      directed: { type: 'array', maxItems: 5_000, items: { type: 'string', maxLength: 20_000 } },
+      instruction: shortText(1_000),
+    }, ['type', 'action']),
   },
   {
     name: 'sdd-jev-check', description: 'Run an opt-in advisory JEV check. requirements, design, testcases, and red need featureName; red also needs taskNumber and testName; security needs findings; principles needs units.',

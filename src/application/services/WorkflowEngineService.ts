@@ -21,7 +21,11 @@ import {
 import { InvalidFeatureNameError, SpecPathResolver, validateFeatureName } from './SpecPathResolver.js';
 import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowValidationService.js';
 import { GovernanceError } from './WorkflowErrors.js';
-import { initialReviewGates, parseReviewGates, type ReviewGates } from './ReviewGateState.js';
+import { gatesStatus, reviewNextAction, statusGuide, type GatesStatus, type ReviewNextAction } from './GateStatus.js';
+import { guide } from './GuideCatalog.js';
+import { activeReviewers, applyCycleEvent, openFindings, requiredFixes, settle, type CycleContext } from './ReviewCycle.js';
+import { prepareEvent, ReviewEventStore } from './ReviewEventStore.js';
+import { currentCycle, initialReviewGates, mutateGates, parseReviewGates, requireReviewGates, REVIEW_TYPES, type ReviewCycleRecord, type ReviewGates } from './ReviewGateState.js';
 import { assertTreeBinding, parseTreeBinding, serializeTreeBinding } from './TreeBindingCodec.js';
 import { DEFAULT_TREE_DEADLINE_MS, compareTree } from './WorkingTreeFingerprint.js';
 import { unmatchedArtifacts } from './ObservedArtifactCheck.js';
@@ -58,6 +62,7 @@ const EVIDENCE_RUN_LOCK = '.evidence-run.lock';
 export type NextAction =
   | { kind: 'submit-phase' | 'revise-phase' | 'request-approval'; phase: ApprovablePhase }
   | { kind: 'review-test-cases'; phase: 'tasks' }
+  | ReviewNextAction
   | { kind: 'start-implementation' }
   | { kind: 'continue-task'; taskNumber: string; taskState: TaskStatus }
   | { kind: 'select-task'; candidates: Array<{ taskNumber: string; taskState: TaskStatus }> }
@@ -102,6 +107,20 @@ export interface PhaseSubmissionResult {
   readonly artifact: { readonly path: string; readonly sha256: string };
   readonly validation: { readonly status: 'passed' | 'failed'; readonly blockers: readonly { code: string; message: string; reference?: string }[] };
   readonly approvalRequired: boolean;
+  /** For a gated feature only: the section of the review rules for the next step. */
+  readonly guide?: string;
+}
+/** The locked view of a gated feature that the review and gate tools work on. */
+export interface GatedFeature {
+  readonly projectRoot: string;
+  readonly featureRoot: string;
+  readonly featureName: string;
+  readonly gates: ReviewGates;
+  readonly approvals: Readonly<Record<ApprovablePhase, PhaseRecord>>;
+  /** The text of a phase artifact; an artifact that differs from its record gives `ArtifactDrift`. */
+  readArtifact(phase: ApprovablePhase): Promise<string>;
+  /** Writes the next gates, inside the lock and with a compare-and-swap on the file. */
+  commitGates(next: ReviewGates): Promise<void>;
 }
 export interface DurableFeatureStatus {
   readonly featureName: string; readonly phase: WorkflowPhase; readonly currentPhase: WorkflowPhase;
@@ -117,6 +136,9 @@ export interface DurableFeatureStatus {
   readonly verificationDrift?: VerificationDrift;
   /** Present when a completed task exists but the tree cannot be compared, so silence is never read as verified. */
   readonly verificationBinding?: 'unavailable';
+  /** For a gated feature only: its review cycles, and the section of the review rules for the next action. */
+  readonly gates?: GatesStatus;
+  readonly guide?: string;
 }
 export interface VerificationDrift {
   readonly taskNumber: string;
@@ -174,6 +196,8 @@ export interface ObservedEvidenceResult {
 export interface RecordTaskProgressResult {
   featureName: string; taskNumber: string; taskState: TaskStatus; revision: number; nextAction: NextAction; handoff: HandoffPublication;
   evidenceMode?: EvidenceMode; observed?: ObservedEvidenceResult; warnings?: readonly string[];
+  /** For a gated feature only: the section of the review rules for the next step. */
+  guide?: string;
 }
 interface WorkflowSpecV5 extends Record<string, unknown> {
   schema_version: 5; feature_name: string; description: string; language: string; phase: WorkflowPhase;
@@ -379,7 +403,29 @@ export class WorkflowEngineService {
         featureName: request.featureName, phase: request.phase, revision: record.revision + 1,
         artifact: { path: path.relative(request.projectRoot, artifactPath), sha256: artifactSha256 },
         validation, approvalRequired: validation.status === 'passed',
+        ...(spec.review_gates ? { guide: guide(validation.status === 'passed' ? 'round' : 'revise') } : {}),
       };
+    });
+  }
+
+  /** Gives a review or gate tool the locked state of a gated feature. Every other feature gets `GateNotApplicable` and no write. */
+  async withGatedFeature<T>(request: FeatureRequest, action: (feature: GatedFeature) => Promise<T>): Promise<T> {
+    return this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ projectRoot, featureRoot, spec, commitSpec }) => {
+      const gates = requireReviewGates(spec);
+      await this.assertNoApprovedArtifactDrift(featureRoot, spec);
+      return action({
+        projectRoot, featureRoot, featureName: request.featureName, gates, approvals: spec.approvals,
+        readArtifact: async (phase) => {
+          const content = await this.requireArtifact(featureRoot, phase);
+          if (sha256(content) !== spec.approvals[phase].artifactSha256) throw new GovernanceError('ArtifactDrift', `${phase}.md differs from the submitted artifact. Inspect the changed artifact, then revise it in its phase Skill.`);
+          return content;
+        },
+        commitGates: async (next) => {
+          spec.review_gates = next;
+          spec.updated_at = new Date().toISOString();
+          await commitSpec(spec);
+        },
+      });
     });
   }
 
@@ -404,6 +450,7 @@ export class WorkflowEngineService {
           (!checkpoint.reviewed || checkpoint.reviewed_revision !== record.revision || checkpoint.reviewed_artifact_sha256 !== record.artifactSha256)) {
         throw new GovernanceError('PhaseNotApproved', 'The current tasks revision requires explicit test-case review. Record the test-case review decision before approving tasks.');
       }
+      const commitApproval = await this.approveReviewCycle(request, featureRoot, spec, () => commitSpec(spec));
       const delegation = await this.resolveDelegatedApproval(request, featureRoot, record);
       if (!record.approved) {
         spec.approvals[request.phase] = {
@@ -411,7 +458,7 @@ export class WorkflowEngineService {
         };
         spec.phase = this.phaseValue(request.phase);
         spec.updated_at = new Date().toISOString();
-        await commitSpec(spec);
+        await commitApproval();
       }
       const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
       return {
@@ -419,6 +466,69 @@ export class WorkflowEngineService {
         ...delegatedFields(spec.approvals[request.phase]),
       };
     });
+  }
+
+  /** Prepares the review cycle of a gated phase for an approval, and returns the write that ends it together with the approval. */
+  private async approveReviewCycle(request: ApprovalRequest, featureRoot: string, spec: WorkflowSpecV5, commit: () => Promise<void>): Promise<() => Promise<void>> {
+    const record = spec.approvals[request.phase];
+    const cycle = spec.review_gates && !record.approved ? currentCycle(spec.review_gates, request.phase) : undefined;
+    if (!cycle) return commit;
+    if (request.approvedBy === undefined && request.reviewSidecar === undefined) return () => this.endReviewCycle(request.phase, featureRoot, spec, cycle, commit);
+    await this.writeConsensusSidecars(request, featureRoot, record, cycle);
+    return commit;
+  }
+
+  private reviewContext(phase: ApprovablePhase, record: PhaseRecord, order: number): CycleContext {
+    return { type: phase, order, content: String(record.revision), subject: `${record.revision}:${record.artifactSha256}` };
+  }
+
+  /**
+   * A human approval is possible in every state of a review cycle. It overrules the open work, and the reviewers
+   * of an open round no longer count. A consensus for this exact revision stays as it is.
+   */
+  private async endReviewCycle(phase: ApprovablePhase, featureRoot: string, spec: WorkflowSpecV5, stored: ReviewCycleRecord, commit: () => Promise<void>): Promise<void> {
+    const gates = spec.review_gates as ReviewGates;
+    const context = this.reviewContext(phase, spec.approvals[phase], gates.revision + 1);
+    const cycle = settle(stored, context);
+    if (cycle.state === 'consensus') return commit();
+    const overruled = [...openFindings(cycle), ...requiredFixes(cycle)];
+    const { cycle: ended } = applyCycleEvent(cycle, { kind: 'approve' }, context);
+    const event = prepareEvent({ type: phase, cycle: cycle.cycle, n: cycle.events.length + 1, at: new Date().toISOString() }, 'decision', {
+      decider: 'human', source: 'approval', subject: context.subject, decisions: overruled.map((finding) => ({ finding, decision: 'overruled' as const })), directed: [],
+    });
+    spec.review_gates = mutateGates(gates, (draft) => {
+      const cycles = draft.cycles[phase] as ReviewCycleRecord[];
+      cycles[cycles.length - 1] = { ...ended, events: [...ended.events, event.entry] };
+    });
+    await new ReviewEventStore(this.requireAtomicFileSystem(), featureRoot).commit([event], commit);
+  }
+
+  /** The first condition of a delegated approval that is not satisfied, or undefined. */
+  private async missingConsensus(request: ApprovalRequest, record: PhaseRecord, cycle: ReviewCycleRecord): Promise<string | undefined> {
+    if (settle(cycle, this.reviewContext(request.phase, record, 0)).state !== 'consensus') return 'state';
+    if (cycle.reviewers.some(({ status }) => status === 'dropped')) return 'dropped-reviewer';
+    const settings = resolveApprovalSettings(await readProjectConfig(request.projectRoot, this.fileSystem));
+    if (settings.mode !== 'delegated-reviewer') return 'approval.mode';
+    const active = activeReviewers(cycle).map(({ name }) => name);
+    if (!settings.reviewersExplicit || active.some((name) => !settings.reviewers.has(name))) return 'approval.reviewers';
+    return request.approvedBy !== undefined && active.includes(request.approvedBy) ? undefined : 'approvedBy';
+  }
+
+  /** Writes the 7.1.0 sidecar of each active reviewer from the stored consensus. The 7.1.0 checks then run on it. */
+  private async writeConsensusSidecars(request: ApprovalRequest, featureRoot: string, record: PhaseRecord, cycle: ReviewCycleRecord): Promise<void> {
+    const condition = await this.missingConsensus(request, record, cycle);
+    if (condition) {
+      throw new GovernanceError('ReviewConsensusMissing', `The reviewers cannot approve this phase, because the condition ${condition} is not satisfied. Ask the human the approval question.`, { condition });
+    }
+    const fileSystem = this.requireAtomicFileSystem();
+    const store = new ReviewEventStore(fileSystem, featureRoot);
+    await store.check(cycle);
+    const sidecars = activeReviewers(cycle).map(({ name }) => ({ name, file: reviewSidecarPath(name, request.phase, record.revision) }));
+    for (const { file } of sidecars) await store.assertInside(file);
+    for (const { name, file } of sidecars) {
+      const verdict = { reviewer: name, phase: request.phase, revision: record.revision, artifact_sha256: record.artifactSha256, verdict: 'approve', blockingFindings: [] };
+      await fileSystem.writeFileAtomic(store.absolute(file), `${JSON.stringify(verdict)}\n`);
+    }
   }
 
   /**
@@ -647,6 +757,7 @@ export class WorkflowEngineService {
       const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
       return {
         featureName: request.featureName, taskNumber: request.taskNumber, taskState: task.status, revision: implementation.revision, nextAction: this.resolveNextAction(spec), handoff,
+        ...(spec.review_gates ? { guide: guide(this.allComplete(implementation) ? 'regression' : 'implement') } : {}),
         evidenceMode: settings.mode,
         ...(observed ? { observed } : {}),
         ...(settings.warnings.length > 0 ? { warnings: settings.warnings } : {}),
@@ -764,11 +875,38 @@ export class WorkflowEngineService {
       request.featureName,
       false,
       async ({ projectRoot, featureRoot, spec }) => ({
-        status: await this.buildStatus(projectRoot, request.featureName, featureRoot, spec),
+        status: await this.withGateStatus(await this.buildStatus(projectRoot, request.featureName, featureRoot, spec), featureRoot, spec, withDrift),
         anchor: withDrift ? this.latestVerification(spec) : undefined,
       }),
     );
     return anchor ? { ...status, ...(await this.verificationDrift(path.resolve(request.projectRoot), anchor)) } : status;
+  }
+
+  /**
+   * Adds the review cycles of a gated feature. The status of one feature also checks the stored review records;
+   * the list view shows the stored state only. Every other feature keeps its status unchanged.
+   */
+  private async withGateStatus(status: DurableFeatureStatus, featureRoot: string, spec: WorkflowSpecV5, checkRecords: boolean): Promise<DurableFeatureStatus> {
+    const gates = spec.review_gates;
+    if (!gates) return status;
+    const nextAction = reviewNextAction(status.nextAction, gates, spec.approvals);
+    const conflicts = checkRecords ? await this.reviewRecordConflicts(featureRoot, gates) : [];
+    return { ...status, nextAction, blockers: [...status.blockers, ...conflicts], gates: gatesStatus(gates, spec.approvals), guide: statusGuide(nextAction, gates, spec.approvals) };
+  }
+
+  /** One line for each review type whose current records are missing or changed. The runtime repairs nothing. */
+  private async reviewRecordConflicts(featureRoot: string, gates: ReviewGates): Promise<string[]> {
+    const store = new ReviewEventStore(this.requireAtomicFileSystem(), featureRoot);
+    const conflicts: string[] = [];
+    for (const type of REVIEW_TYPES) {
+      const cycle = currentCycle(gates, type);
+      try {
+        if (cycle) await store.check(cycle);
+      } catch (error) {
+        conflicts.push(`${type} review: ${error instanceof Error ? error.message : 'the records cannot be read'}`);
+      }
+    }
+    return conflicts;
   }
 
   /** The completed task whose verification was observed last, with its tree when one was bound. */

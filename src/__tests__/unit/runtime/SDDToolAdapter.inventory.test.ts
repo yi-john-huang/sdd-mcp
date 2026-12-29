@@ -21,6 +21,7 @@ const EXPECTED_TOOLS = [
   'sdd-context-load',
   'sdd-steering',
   'sdd-spec-impl',
+  'sdd-review-round',
   'sdd-jev-check',
 ] as const;
 
@@ -45,10 +46,10 @@ describe('v5 MCP tool inventory', () => {
     expect(adapter.getSDDTools({ jevEnabled: false }).map(({ name }) => name)).toEqual(withoutJev);
   });
 
-  it('publishes exactly the canonical 12 tools in stable order when JEV is enabled', () => {
+  it('publishes exactly the canonical 13 tools in stable order when JEV is enabled', () => {
     expect(SDD_TOOL_NAMES).toEqual(EXPECTED_TOOLS);
     expect(tools.map(({ name }) => name)).toEqual(EXPECTED_TOOLS);
-    expect(new Set(tools.map(({ name }) => name)).size).toBe(12);
+    expect(new Set(tools.map(({ name }) => name)).size).toBe(13);
   });
 
   it('uses featureName as the only public feature locator', () => {
@@ -410,8 +411,8 @@ describe('advertised and enforced schemas', () => {
 
   it('stays within the tools/list byte budgets', () => {
     const bytes = (tools: unknown): number => Buffer.byteLength(JSON.stringify(tools), 'utf8');
-    expect(bytes(SDD_TOOL_DEFINITIONS.filter(({ name }) => name !== 'sdd-jev-check'))).toBeLessThanOrEqual(4_600);
-    expect(bytes(SDD_TOOL_DEFINITIONS)).toBeLessThanOrEqual(6_300);
+    expect(bytes(SDD_TOOL_DEFINITIONS.filter(({ name }) => name !== 'sdd-jev-check'))).toBeLessThanOrEqual(6_200);
+    expect(bytes(SDD_TOOL_DEFINITIONS)).toBeLessThanOrEqual(7_900);
   });
 });
 
@@ -461,7 +462,7 @@ describe('tool registry with conditional JEV registration', () => {
     if (config !== undefined) await writeConfig(config);
     const registry = await initialize(env);
     expect(registry.getTool('sdd-jev-check') !== null).toBe(registered);
-    expect(registry.listTools()).toHaveLength(registered ? 12 : 11);
+    expect(registry.listTools()).toHaveLength(registered ? 13 : 12);
   });
 
   it('starts without JEV when the project config cannot be read as a file', async () => {

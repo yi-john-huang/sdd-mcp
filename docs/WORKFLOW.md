@@ -385,9 +385,9 @@ The `sdd-commit` Skill reads a matching code-review sidecar. It shows one warnin
 
 ## Integrator/runtime reference: exact inventory
 
-This section is for protocol integrators and runtime maintainers. The sole packaged runtime defines 12 tools (11 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). End users invoke phase Skills instead:
+This section is for protocol integrators and runtime maintainers. The sole packaged runtime defines 13 tools (12 are registered by default; `sdd-jev-check` is registered only when JEV is enabled). End users invoke phase Skills instead:
 
-`sdd-init`, `sdd-requirements`, `sdd-design`, `sdd-tasks`, `sdd-implement`, `sdd-status`, `sdd-approve`, `sdd-review-test-cases`, `sdd-context-load`, `sdd-steering`, `sdd-spec-impl`, and `sdd-jev-check`.
+`sdd-init`, `sdd-requirements`, `sdd-design`, `sdd-tasks`, `sdd-implement`, `sdd-status`, `sdd-approve`, `sdd-review-test-cases`, `sdd-context-load`, `sdd-steering`, `sdd-spec-impl`, `sdd-review-round`, and `sdd-jev-check`.
 
 The offline `context-report` command is not an MCP tool.
 

@@ -271,9 +271,9 @@ describe('documented MCP tool contract', () => {
   const names: readonly string[] = SDD_TOOL_NAMES;
   const inventoryDocs = ['README.md', 'docs/WORKFLOW.md', 'ARCHITECTURE.md'];
 
-  it('has 12 tools and ends with the JEV tool', () => {
-    expect(names).toHaveLength(12);
-    expect(names[11]).toBe('sdd-jev-check');
+  it('has 13 tools and ends with the JEV tool', () => {
+    expect(names).toHaveLength(13);
+    expect(names.at(-1)).toBe('sdd-jev-check');
   });
 
   it.each(inventoryDocs)('%s names every defined tool and no pruned tool', (file) => {
@@ -284,10 +284,10 @@ describe('documented MCP tool contract', () => {
     }
   });
 
-  it.each(inventoryDocs)('%s states 12 defined tools with 11 registered by default when JEV is off', (file) => {
+  it.each(inventoryDocs)('%s states 13 defined tools with 12 registered by default when JEV is off', (file) => {
     const content = read(file);
-    expect(content).toMatch(/\b12\b[- ]tools?|defines (?:the same )?12 tools/);
-    expect(content).toMatch(/11 are registered by default.*`sdd-jev-check` is registered only when JEV is enabled/);
+    expect(content).toMatch(/\b13\b[- ]tools?|defines (?:the same )?13 tools/);
+    expect(content).toMatch(/12 are registered by default.*`sdd-jev-check` is registered only when JEV is enabled/);
     expect(content).not.toMatch(/\b1[67]\b[- ]tools?/);
   });
 
