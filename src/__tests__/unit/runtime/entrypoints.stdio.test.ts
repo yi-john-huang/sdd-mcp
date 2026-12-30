@@ -56,6 +56,7 @@ async function collectStdioResponses(
   const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
   delete env.MCP_MODE;
   delete env.SDD_JEV_ENABLED;
+  delete env.CLAUDE_PROJECT_DIR;
   const child = spawn(command, args, {
     cwd: options.cwd ?? repositoryRoot,
     env: { ...env, ...options.env },
@@ -121,16 +122,17 @@ async function listTools(
   throw new Error(`tools/list failed for ${entrypoint}: ${JSON.stringify(response?.error)}`);
 }
 
+/** The server uses `cwd` as its project, also when the shell that runs the tests sets CLAUDE_PROJECT_DIR. */
 async function callTool(
   entrypoint: string,
   cwd: string,
   name: string,
   args: Record<string, unknown>,
-  claudeProjectDir?: string | null,
+  claudeProjectDir: string | null = null,
 ): Promise<JsonRpcResponse> {
   const environment: NodeJS.ProcessEnv = { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0' };
   if (claudeProjectDir === null) delete environment.CLAUDE_PROJECT_DIR;
-  else if (claudeProjectDir !== undefined) environment.CLAUDE_PROJECT_DIR = claudeProjectDir;
+  else environment.CLAUDE_PROJECT_DIR = claudeProjectDir;
   const child = spawn(process.execPath, [path.join(repositoryRoot, entrypoint)], {
     cwd,
     env: environment,
