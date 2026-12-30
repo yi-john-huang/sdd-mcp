@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.3.0] - 2026-12-30
+
 Review rounds end earlier and do not wait for a reviewer that is not available. The new rules apply to each review cycle, and to each tasks approval, that this version starts. A review cycle or a tasks approval of version 7.2.1 keeps its rules.
 
 ### Added
