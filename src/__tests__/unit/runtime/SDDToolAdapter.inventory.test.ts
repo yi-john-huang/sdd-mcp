@@ -268,12 +268,15 @@ describe('v5 disk-authoritative handler routing', () => {
   });
 
   it('routes every workflow lookup through disk-authoritative services', async () => {
-    workflowEngineService.listFeatureStatuses.mockResolvedValue([{ featureName: 'payments' }]);
+    workflowEngineService.listFeatureStatuses.mockResolvedValue({ features: [{ featureName: 'payments' }], unreadable: [{ featureName: 'legacy', code: 'LegacyTaskConflict', message: 'No leaves' }] });
     workflowEngineService.getFeatureStatus.mockResolvedValue({ featureName: 'payments', currentPhase: 'init' });
     workflowEngineService.submitPhaseArtifact.mockResolvedValue({ validation: { status: 'passed' } });
     workflowEngineService.beginImplementation.mockResolvedValue({ featureName: 'payments', ready: true });
 
-    await expect(byName['sdd-status']({})).resolves.toEqual({ features: [{ featureName: 'payments' }] });
+    await expect(byName['sdd-status']({})).resolves.toEqual({
+      features: [{ featureName: 'payments' }],
+      unreadable: [{ featureName: 'legacy', code: 'LegacyTaskConflict', message: 'No leaves' }],
+    });
     await expect(byName['sdd-status']({ featureName: 'payments' })).resolves.toMatchObject({ featureName: 'payments' });
     await expect(byName['sdd-requirements']({ featureName: 'payments', content: '# Requirements', expectedRevision: 0, expectedArtifactSha256: null })).resolves.toMatchObject({ validation: { status: 'passed' } });
     await expect(byName['sdd-design']({ featureName: 'payments', content: '# Design', expectedRevision: 0, expectedArtifactSha256: null })).resolves.toMatchObject({ validation: { status: 'passed' } });

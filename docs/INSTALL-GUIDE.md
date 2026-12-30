@@ -296,9 +296,9 @@ Use an absolute npm **file spec**. Native npm 11.12.1 tries to execute a bare ar
 ```bash
 npm run build
 npm pack --pack-destination /absolute/temp
-SDD_MCP_PACKAGE=file:/absolute/temp/sdd-mcp-server-7.3.0.tgz ./bootstrap.sh
+SDD_MCP_PACKAGE=file:/absolute/temp/sdd-mcp-server-7.3.1.tgz ./bootstrap.sh
 # Without the wrapper:
-npx -y file:/absolute/temp/sdd-mcp-server-7.3.0.tgz setup-global
+npx -y file:/absolute/temp/sdd-mcp-server-7.3.1.tgz setup-global
 ```
 
 Isolate the test from your real user state:

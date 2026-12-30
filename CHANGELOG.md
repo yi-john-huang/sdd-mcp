@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.3.1] - 2026-12-30
+
+### Fixed
+- **Status without a feature name:** `sdd-status` failed for the complete project when it could not read one feature, for example a legacy feature whose `tasks.md` has no tasks (`LegacyTaskConflict`). It now lists every readable feature, and it names each other feature with its error in `unreadable`.
+
 ## [7.3.0] - 2026-12-30
 
 Review rounds end earlier and do not wait for a reviewer that is not available. The new rules apply to each review cycle, and to each tasks approval, that this version starts. A review cycle or a tasks approval of version 7.2.1 keeps its rules.

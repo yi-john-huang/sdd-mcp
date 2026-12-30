@@ -1,6 +1,6 @@
 # MCP SDD Server Architecture
 
-**Version**: 7.3.0
+**Version**: 7.3.1
 **Last Updated**: 2026-12-30
 
 ## Overview
@@ -87,7 +87,7 @@ See [docs/OPTIMIZATION-v7.md](docs/OPTIMIZATION-v7.md) for the v7.0.0 optimizati
 
 `sdd-jev-check` is opt-in and advisory. `JevAdvisoryService` reads a read-only snapshot from the workflow engine. It reaches JEV through an injected HTTPS port and `git` through an injected read-only port. It saves results as sidecar files bound to the artifact hash. It never writes `spec.json` and never affects approval. See [docs/WORKFLOW.md](docs/WORKFLOW.md#optional-jev-advisory).
 
-Every operation on an existing feature uses `featureName`. The server supplies the validated project root internally. Public `projectId` locators no longer exist. `sdd-status` may omit `featureName` to list the specs it contains. Native hosts discover the installed Skills.
+Every operation on an existing feature uses `featureName`. The server supplies the validated project root internally. Public `projectId` locators no longer exist. `sdd-status` may omit `featureName` to list the specs it contains. The list names each spec that the runtime cannot read in `unreadable`, with its error. Native hosts discover the installed Skills.
 
 One `SpecPathResolver` validates child names, checks canonical `realpath` containment, and rejects symlink escapes. The `spec.json` file on disk is the durable authority. Approval and test-case review therefore keep working after an MCP restart.
 

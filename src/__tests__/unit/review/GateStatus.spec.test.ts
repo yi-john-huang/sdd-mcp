@@ -86,7 +86,7 @@ describe('status and task progress of the engine', () => {
     expect(damaged.blockers).toEqual([expect.stringContaining(file)]);
     expect(damaged.gates).toMatchObject({ requirements: { round: 1 } });
     // The list of all features shows the stored state and reads no record.
-    expect((await engine.listFeatureStatuses({ projectRoot }))[0]).toMatchObject({ blockers: [], gates: { requirements: { round: 1 } } });
+    expect((await engine.listFeatureStatuses({ projectRoot })).features[0]).toMatchObject({ blockers: [], gates: { requirements: { round: 1 } } });
     expect(await specBytes(projectRoot, featureName)).toBe(before);
   });
 

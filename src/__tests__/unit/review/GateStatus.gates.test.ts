@@ -143,7 +143,7 @@ describe('the status of a gated feature after the last task', () => {
     const before = await project.bytes();
     const git = new SwitchableGit();
     const run = jest.spyOn(git, 'run');
-    const [listed] = await project.engine({ git }).listFeatureStatuses({ projectRoot: project.root }) as Json[];
+    const { features: [listed] } = await project.engine({ git }).listFeatureStatuses({ projectRoot: project.root });
     expect(listed).toMatchObject({ nextAction: { kind: 'code-review', round: 1 }, gates: { regression: 'passed' } });
     expect(run).not.toHaveBeenCalled();
     expect(await project.bytes()).toBe(before);
