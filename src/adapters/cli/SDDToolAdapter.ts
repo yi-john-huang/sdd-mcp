@@ -161,10 +161,7 @@ export class SDDToolAdapter {
     const { featureName } = args;
     const projectRoot = this.resolveWorkspaceRoot();
     if (featureName === undefined) {
-      const features = await this.workflowEngineService.listFeatureStatuses({
-        projectRoot,
-      });
-      return { features };
+      return this.workflowEngineService.listFeatureStatuses({ projectRoot });
     }
     return this.workflowEngineService.getFeatureStatus({
       projectRoot,

@@ -23,7 +23,7 @@ import {
 } from './ContextCompactionService.js';
 import { InvalidFeatureNameError, SpecPathResolver, validateFeatureName } from './SpecPathResolver.js';
 import { WorkflowValidationService, taskAcceptanceCriteria } from './WorkflowValidationService.js';
-import { GovernanceError } from './WorkflowErrors.js';
+import { GovernanceError, serializeToolError } from './WorkflowErrors.js';
 import {
   COMPLETED_BY_OLDER_RUNTIME, gateBlockers, gateNextAction, gateProgress, gatesStatus, reviewNextAction, savedTree, statusGuide, submissionGuide, storedGateProgress,
   type GateNextAction, type GateProgress, type GatesStatus, type ReviewNextAction,
@@ -188,6 +188,13 @@ export interface DurableFeatureStatus {
   /** For a gated feature only: its review cycles, and the section of the review rules for the next action. */
   readonly gates?: GatesStatus;
   readonly guide?: string;
+}
+/** A feature that the list cannot read, with the error that its own status gives. */
+export interface UnreadableFeature { readonly featureName: string; readonly code: string; readonly message: string }
+export interface FeatureList {
+  readonly features: readonly DurableFeatureStatus[];
+  /** Absent when every feature is readable. */
+  readonly unreadable?: readonly UnreadableFeature[];
 }
 export interface VerificationDrift {
   readonly taskNumber: string;
@@ -1185,11 +1192,13 @@ export class WorkflowEngineService {
     );
   }
 
-  async listFeatureStatuses(request: { projectRoot: string }): Promise<DurableFeatureStatus[]> {
+  /** One feature that the runtime cannot read, for example an old legacy spec, does not hide the other features. */
+  async listFeatureStatuses(request: { projectRoot: string }): Promise<FeatureList> {
     if (!this.fileSystem) throw new GovernanceError('StateInvariantViolation', 'FileSystemPort is required');
     const root = path.join(path.resolve(request.projectRoot), '.spec', 'specs');
-    if (!(await this.fileSystem.exists(root))) return [];
-    const statuses: DurableFeatureStatus[] = [];
+    if (!(await this.fileSystem.exists(root))) return { features: [] };
+    const features: DurableFeatureStatus[] = [];
+    const unreadable: UnreadableFeature[] = [];
     for (const name of (await this.fileSystem.readdir(root)).sort()) {
       try {
         validateFeatureName(name);
@@ -1197,12 +1206,15 @@ export class WorkflowEngineService {
         if (error instanceof InvalidFeatureNameError) continue;
         throw error;
       }
-      const candidate = path.join(root, name);
-      if ((await this.fileSystem.stat(candidate)).isDirectory()) {
-        statuses.push(await this.featureStatus({ projectRoot: request.projectRoot, featureName: name }, false));
+      try {
+        if (!(await this.fileSystem.stat(path.join(root, name))).isDirectory()) continue;
+        features.push(await this.featureStatus({ projectRoot: request.projectRoot, featureName: name }, false));
+      } catch (error) {
+        const { code, message } = serializeToolError(error);
+        unreadable.push({ featureName: name, code, message });
       }
     }
-    return statuses;
+    return { features, ...(unreadable.length > 0 ? { unreadable } : {}) };
   }
 
   /**
