@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.3.1] - 2026-12-30
+
 ### Fixed
 - **Status without a feature name:** `sdd-status` failed for the complete project when it could not read one feature, for example a legacy feature whose `tasks.md` has no tasks (`LegacyTaskConflict`). It now lists every readable feature, and it names each other feature with its error in `unreadable`.
 

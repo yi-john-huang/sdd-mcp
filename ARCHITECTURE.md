@@ -1,6 +1,6 @@
 # MCP SDD Server Architecture
 
-**Version**: 7.3.0
+**Version**: 7.3.1
 **Last Updated**: 2026-12-30
 
 ## Overview
