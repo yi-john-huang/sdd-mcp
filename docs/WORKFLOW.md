@@ -115,17 +115,60 @@ flowchart LR
 - All reviewers of a round start in parallel and read-only. A reviewer approves the exact revision or content, or it reports findings. The author fixes or disputes each blocking finding with a reason, and then the next round starts.
 - **Consensus** needs an approval of every active reviewer for the current content and zero open findings. A suggestion never blocks.
 - A cycle has at most 5 rounds, and no setting changes this limit. After round 5 without a consensus, the human makes the final decision.
-- When a reviewer is not available, the workflow waits. The human keeps, replaces, or drops the reviewer, or decides.
+- When a reviewer is not available, the fallback reviewer replaces it in the same round. Without a usable fallback, the workflow waits: the human keeps, replaces, or drops the reviewer, or decides.
 - With no independent reviewer, or with the loop off, the human reviews and answers the approval question as before.
 - After a consensus, a delegated approval also needs an explicit `approval.reviewers` list with every active reviewer. Otherwise it fails with `ReviewConsensusMissing`.
 
 The records are in `.spec/specs/<feature>/review/rounds/`. `spec.json` holds a short index with the hash of each file.
+
+The next three sections apply to each review cycle that this version starts. A cycle that version 7.2.1 started keeps its earlier rules.
+
+### Full and fix reviews
+
+- The first review of a reviewer is a **full review**. The reviewer reads the complete subject and reports every blocking finding now: at most 30 blocking findings and 12 others. It states with `complete` whether it read everything. A review that is not complete is no approval, and the next review is full again.
+- Each later review is a **fix review**. The reviewer checks its open findings and the changed parts only: at most 12 blocking findings and 12 others. When the runtime cannot compare the change, the review is full.
+- In a fix review, a new blocking finding blocks in three cases: it is in a changed part, a changed part causes it (`caused_by`), or it is reproduced with at most one unusual event. An unusual event is a failure, a crash, a race, or a user error that normal use does not produce.
+- Every other new blocking finding is a **follow-up**. It blocks no round. It blocks later only when another reviewer finds the same defect and confirms it (`confirms`).
+
+### Fallback reviewer and time limit
+
+- `reviewRounds.fallback` in `model-roles.yaml` names one reviewer. It replaces an unavailable reviewer one time in a cycle, in the same round and with no question. It continues the review of that reviewer. See [Model routing](MODEL-ROUTING.md#fallback-reviewer-and-time-limits).
+- Each reviewer run has a deadline: 30 minutes for a phase and 45 minutes for code, or the configured limit. A run with no answer at its deadline counts as unavailable (`time-limit`). A report before the deadline fails with `ReviewDeadlineNotReached`.
+- The runtime cannot start, watch, or stop a run, so the parent session checks the deadlines. This table shows how each route does this:
+
+| Route | Behavior | Call |
+|---|---|---|
+| T3 Code, `delegate_task` | Next event | No wake. The host tells an agent not to poll or time a delegated run. `task_cancel` stops a run. |
+| Orca worker | Next event | No wake. The coordinator ends its turn and runs no watch script. Report `time-limit` and leave the worker, unless the Orca rules permit a stop. |
+| Claude Code, reviewer agent | Wakes at the deadline | One background `Bash` command that ends at the deadline. Its limit is 120 minutes for each command. `TaskStop` stops the agent. |
+| Codex, reviewer agent | Wakes at the deadline | `wait_agent` with the remaining time as its time limit. Its limit is 1 hour for each call. |
+| OMP, reviewer agent | Wakes at the deadline | One background `bash` job that ends at the deadline, then `wait`. The limit of a job is 1 hour. `write proc://<id>/kill` stops an agent. |
+| Antigravity CLI, reviewer agent | Wakes at the deadline | `schedule` with `DurationSeconds` starts a one-shot timer. `manage_task` stops a task. |
+
+On a route with no wake, a reviewer that hangs can stop the round until your next message. The session tells you the earliest deadline as a clock time.
+
+### Follow-up list
+
+You decide about each follow-up. The Skill shows it with its reviewer, place, statement, and reason, and it marks two follow-ups of different reviewers at the same place as a possible match.
+
+- **Accept** it, or **direct a change** (the action `follow-up` of `sdd-review-round`). A directed follow-up is a required fix, and the reviewers check it in a further round.
+- Your approval of a phase accepts each follow-up of the phase that is still open. A delegated approval needs your decision first.
+- A code review consensus completes the feature only after you decided about each follow-up.
 
 ### Acceptance regression map
 
 The tasks artifact of a gated feature maps every acceptance criterion to an e2e case, or to a reason why no test applies. The identifier `FR-1.2` is item 2 of the acceptance criteria of `FR-1`. A criterion that is not mapped blocks the tasks phase. The tasks Skill shows every e2e case and the count of criteria that are not applicable. See the [Tasks Reference](../skills/sdd-tasks/REFERENCE.md) for the format.
 
 The result of a tasks submission also has a CI report in `ciReport`. It says whether a CI configuration contains the regression command: `found` with the path, `not-found`, or `no-ci-config`. It is advice and never blocks. The workflow changes a CI file only in an approved task.
+
+### E2E check of an owner task
+
+The owner task of an e2e case completes only with a passing e2e run of its test file. The check applies when the tasks were approved with this version, also for a task with no TDD.
+
+- A run counts when it is the regression command alone, or this command with an optional `--` and one or more mapped test files of the task. An added path does not always make a run smaller, because this depends on the test runner.
+- The completion run counts itself when the project has no `evidence.verifyCommand`. In every other case, the action `record-e2e` of `sdd-spec-impl` stores a run first.
+- A later change of the test file, of the project, or of the command makes a run out of date. The completion then fails with `E2ERunMissing`, and with `E2ETestMissing` when a file does not exist.
+- When a case needs work of a later task, the human can defer it (`defer-e2e`) with a reason. The regression gate after the last task still needs its test.
 
 ### Regression command and regression gate
 
@@ -150,12 +193,14 @@ The compact context and `context/gates.md` show the complete list of criteria an
 ### Limits
 
 - The runtime checks the binding and the order of records. It does not check the identity of the party that produced a verdict, a model name, or a human answer.
+- The runtime also cannot prove these statements: that a reviewer had no quota, that a reproduction is true, that a `caused_by` value is the real cause, that a `confirms` value names the same defect, that a named fallback comes from the user config, that the human gave an answer, or that the regression command runs each mapped test.
 - The credential check finds known forms only. Pass a secret through `evidence.passEnv` and never in the command.
 - An edit and its undo between two looks at the project are not visible.
 - The runtime sees the content that `git add -A` would store. An ignored file, an uncommitted edit in a submodule, and a file with the git mark `assume-unchanged` or `skip-worktree` are not a part of it.
 - With a file or folder name that is not UTF-8 in the project, the change has no identity, so the human reviews and confirms.
 - For a downgrade to 7.1.0, remove `codeReview` from `model-roles.yaml` and run `setup-global` again. No migration command exists in either direction.
 - A 7.1.0 runtime rejects a gated feature between the last task and its completion. If it records the last task itself, the new runtime shows that the feature was completed without gates and names the open gate.
+- Version 7.2.1 stops with an error on a feature with a review cycle or a tasks approval of this version, and it changes nothing in the feature. Remove `reviewRounds` from `model-roles.yaml` before a downgrade.
 
 ## Durable authority and continuation
 
@@ -331,6 +376,8 @@ Put the code in a script file and run the file instead.
 | `RedSetupFailure` | GREEN was recorded while the latest RED is classified `setup`. | Fix the test setup so the test fails on an assertion, then record RED again. |
 | `EvidenceContinuityViolation` | GREEN ran a different command than RED (`argv-mismatch`), or the working tree did not change since RED (`unchanged-tree`). | Run the RED command again for GREEN, after changing files. |
 | `ObservedArtifactMismatch` | A completion artifact did not change since the task started. The details list up to 20 paths. | Remove the listed paths, or make the change first. |
+| `E2ETestMissing` | A mapped test file of the owner task does not exist. The details list each path. | Write the file, or ask the human to defer its cases. |
+| `E2ERunMissing` | A mapped test file has no passing run for the current content. The details list each path and the regression command. | Record a run with `record-e2e`, then complete the task. |
 | `VerifyCommandMismatch` | COMPLETE carried a `run` that differs from `evidence.verifyCommand`. | Omit `run`, or pass the configured command. |
 
 ### Evidence binding

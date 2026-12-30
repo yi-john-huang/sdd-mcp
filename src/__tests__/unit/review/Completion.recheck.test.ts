@@ -26,7 +26,7 @@ describe('the check directly before the completion', () => {
   const open = () => round('open', { authors: [{ model: 'claude-opus-5-6', source: 'session' }], reviewers: [{ name: 'astra', model: 'gpt-6.3-astra' }] });
   const approve = async (ports: Ports = {}) => {
     const { rounds, subject } = await code();
-    const verdict = JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', findings: [], answers: [] });
+    const verdict = JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', complete: true, findings: [], answers: [] });
     return round('record', { verdicts: [{ reviewer: 'astra', verdict }], ...ports });
   };
   const confirm = async () => round('decide', { humanReview: true, confirm: (await round('summary')).changeIdentity as string });

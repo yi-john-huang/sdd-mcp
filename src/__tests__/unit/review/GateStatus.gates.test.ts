@@ -8,7 +8,7 @@ import { initialReviewGates, type ReviewCycleRecord, type ReviewGates } from '..
 import type { TreeBinding } from '../../../domain/types';
 import type { GitPort, ProcessPort } from '../../../domain/ports';
 import { exited } from '../workflow/evidence-harness';
-import { ActingPort, COMMAND, failureOf, GatedProject, passing, SwitchableGit, TEST_FILE, type Json } from './gated-project';
+import { ActingPort, COVERING, COMMAND, failureOf, GatedProject, passing, SwitchableGit, TEST_FILE, type Json } from './gated-project';
 
 const A = 'a'.repeat(64);
 const C1 = '1'.repeat(64);
@@ -181,7 +181,7 @@ describe('the status of a gated feature after the last task', () => {
     await project.feature('one', { open: true });
     const engine = project.engine({ env: { SDD_EVIDENCE_MODE: 'self-reported' } });
     const last = await engine.recordTaskProgress({
-      projectRoot: project.root, featureName: 'one', taskNumber: '1.1', action: 'complete', expectedRevision: 3, evidence: { command: 'jest', exitCode: 0, summary: 'pass' }, affectedArtifacts: ['src/order.ts'],
+      projectRoot: project.root, featureName: 'one', taskNumber: '1.1', action: 'complete', expectedRevision: 3, ...COVERING, affectedArtifacts: ['src/order.ts'],
     });
     expect(last).toMatchObject({ nextAction: { kind: 'regression-gate' }, guide: expect.stringContaining('Regression gate') });
     expect(await engine.beginImplementation({ projectRoot: project.root, featureName: 'one' })).toMatchObject({ nextAction: { kind: 'regression-gate' } });

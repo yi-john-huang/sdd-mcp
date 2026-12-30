@@ -3,6 +3,7 @@ import { isAlias, isMap, isScalar, isSeq, parseDocument, type Document } from 'y
 import { z } from 'zod';
 import { redactTokens } from '../application/services/JevRedaction.js';
 import { normalizeModel } from '../application/services/ReviewerIndependence.js';
+import { MAX_TIME_LIMIT_MINUTES, MIN_TIME_LIMIT_MINUTES } from '../application/services/ReviewGateState.js';
 import {
   CliUsageError,
   ROLE_MODEL_ROUTES,
@@ -15,9 +16,12 @@ import {
   renderCodeReviewNote,
   renderConsensusNote,
   renderEscalationNote,
+  renderFallbackNote,
   renderOrcaRoleNote,
   renderT3RoleNote,
 } from './tool-support/orchestrator-notes.js';
+
+export { fallbackProvider } from './tool-support/orchestrator-notes.js';
 
 export type OrchestratorMode = 'auto' | 'none' | 't3-code' | 'orca';
 export type DispatchMode = 'inline' | 'delegate' | 'ask-once';
@@ -68,10 +72,17 @@ export interface CodeReviewConfig {
   escalation: { t3Code?: T3CodeConsensusReviewer; orca?: OrcaConsensusReviewer };
 }
 
+/** The replacement for an unavailable reviewer, one for each orchestrator, and the time limits of a reviewer run. */
+export interface ReviewRoundsConfig {
+  fallback?: { t3Code?: T3CodeConsensusReviewer; orca?: OrcaConsensusReviewer };
+  timeLimitMinutes?: { spec?: number; code?: number };
+}
+
 export interface OrchestratorConfig {
   orchestrator: OrchestratorMode;
   approvalConsensus?: ApprovalConsensusConfig;
   codeReview?: CodeReviewConfig;
+  reviewRounds?: ReviewRoundsConfig;
 }
 
 export type ModelRoutes = Record<AgentRole, {
@@ -109,6 +120,7 @@ const ALLOWED_DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set([
   'codex', 'omp', 'claudeCode', 'model', 'effort',
   't3Code', 'orca', 'providerInstanceId', 'driverKind', 'options',
   'dispatch', 'isolation', 'agent', 'enabled', 'phases', 'name', 'codeReview', 'escalation',
+  'reviewRounds', 'fallback', 'timeLimitMinutes', 'spec', 'code',
 ]);
 const FORBIDDEN_YAML_KEYS: ReadonlySet<string> = new Set(['__proto__', 'prototype', 'constructor']);
 
@@ -219,14 +231,24 @@ const approvalConsensusSchema = z.object({
   uniqueReviewers(value.orca, ctx, 'orca');
 });
 
-const codeReviewSchema = z.object({
-  escalation: z.object({
-    t3Code: t3ConsensusReviewerSchema.optional(),
-    orca: orcaConsensusReviewerSchema.optional(),
-  }).strict().superRefine((value, ctx) => {
-    if (!value.t3Code && !value.orca) addReason(ctx, 'EMPTY_CONFIG');
-  }),
-}).strict();
+/** One reviewer for each orchestrator; one of them is necessary. */
+const namedReviewerSchema = z.object({
+  t3Code: t3ConsensusReviewerSchema.optional(),
+  orca: orcaConsensusReviewerSchema.optional(),
+}).strict().superRefine((value, ctx) => {
+  if (!value.t3Code && !value.orca) addReason(ctx, 'EMPTY_CONFIG');
+});
+const codeReviewSchema = z.object({ escalation: namedReviewerSchema }).strict();
+
+const minutesSchema = z.number().int().min(MIN_TIME_LIMIT_MINUTES).max(MAX_TIME_LIMIT_MINUTES).optional();
+const reviewRoundsSchema = z.object({
+  fallback: namedReviewerSchema.optional(),
+  timeLimitMinutes: z.object({ spec: minutesSchema, code: minutesSchema }).strict().superRefine((value, ctx) => {
+    if (value.spec === undefined && value.code === undefined) addReason(ctx, 'EMPTY_CONFIG');
+  }).optional(),
+}).strict().superRefine((value, ctx) => {
+  if (!value.fallback && !value.timeLimitMinutes) addReason(ctx, 'EMPTY_CONFIG');
+});
 
 // Preserve v7.0.0 legacy official-harness schemas unchanged.
 const selectorSchema = z.string().regex(/^[^\s:]+\/[^\s:]+:(minimal|low|medium|high|xhigh|max)$/, 'expected provider/model:effort');
@@ -271,9 +293,16 @@ const configSchema = z.object({
   modelRoles: modelRolesSchema.optional(),
   approvalConsensus: approvalConsensusSchema.optional(),
   codeReview: codeReviewSchema.optional(),
+  reviewRounds: reviewRoundsSchema.optional(),
 }).strict().superRefine((value, ctx) => {
-  if ([value.orchestrator, value.modelRoles, value.approvalConsensus, value.codeReview].every((section) => section === undefined)) {
+  if ([value.orchestrator, value.modelRoles, value.approvalConsensus, value.codeReview, value.reviewRounds].every((section) => section === undefined)) {
     addReason(ctx, 'EMPTY_CONFIG');
+  }
+  for (const orchestrator of ['t3Code', 'orca'] as const) {
+    const name = value.reviewRounds?.fallback?.[orchestrator]?.name;
+    if (name !== undefined && value.approvalConsensus?.[orchestrator]?.some((reviewer) => reviewer.name === name)) {
+      addReason(ctx, 'DUPLICATE_REVIEWER', ['reviewRounds', 'fallback', orchestrator, 'name']);
+    }
   }
   rejectTokens(value, ctx);
 });
@@ -456,6 +485,20 @@ function collectSameModelWarnings(routes: ModelRoutes, roles: z.infer<typeof mod
   return warnings;
 }
 
+/** One warning for each route and each consensus reviewer whose model prevents the fallback of the same orchestrator. */
+function collectFallbackWarnings(routes: ModelRoutes, { approvalConsensus, reviewRounds }: OrchestratorConfig): string[] {
+  return (['t3Code', 'orca'] as const).flatMap((orchestrator) => {
+    const model = reviewRounds?.fallback?.[orchestrator]?.model;
+    if (model === undefined) return [];
+    const others = [
+      ...(['planner', 'architect', 'implementer', 'reviewer'] as const).map((role) => ({ who: role as string, model: routes[role][orchestrator]?.model })),
+      ...(approvalConsensus?.[orchestrator] ?? []).map((reviewer) => ({ who: `the consensus reviewer ${reviewer.name}`, model: reviewer.model })),
+    ];
+    return others.filter((other) => other.model !== undefined && normalizeModel(other.model) === normalizeModel(model)).map(({ who }) =>
+      `${ORCHESTRATOR_NAMES[orchestrator]}: ${who} and the fallback reviewer use the same model. The fallback cannot run while this model is an author or stays an active reviewer.`);
+  });
+}
+
 function collectWarnings(routes: ModelRoutes, orchestratorConfig: OrchestratorConfig): string[] {
   const warnings: string[] = [];
   const { orchestrator, approvalConsensus } = orchestratorConfig;
@@ -476,20 +519,25 @@ function collectWarnings(routes: ModelRoutes, orchestratorConfig: OrchestratorCo
   return warnings;
 }
 
-/** The notes of the code review gate. A reviewer route or an adviser with a longer note fails at load. */
-function assertGateNoteBytes(reviewer: ModelRoutes['reviewer'], { orchestrator, codeReview }: OrchestratorConfig, cap: number): void {
+export function assertNoteBytes(place: string, note: string | undefined, cap: number): void {
+  const length = Buffer.byteLength(note ?? '', 'utf8');
+  if (length > cap) throw new CliUsageError(`Invalid model roles file: ${place} exceeds ${cap} bytes (${length} bytes).`);
+}
+
+/** The notes of the code review gate and of the fallback. A reviewer entry with a longer note fails at load. */
+function assertGateNoteBytes(reviewer: ModelRoutes['reviewer'], { orchestrator, codeReview, reviewRounds }: OrchestratorConfig, cap: number): void {
   const auto = orchestrator === 'auto';
   const { t3Code, orca } = codeReview?.escalation ?? {};
+  const { t3Code: t3Fallback, orca: orcaFallback } = reviewRounds?.fallback ?? {};
   const notes: Array<[string, string | undefined]> = [
     ['modelRoles.reviewer.t3Code (code review)', reviewer.t3Code && renderCodeReviewNote('T3 Code', reviewer.t3Code, false)],
     ['modelRoles.reviewer.orca (code review)', reviewer.orca && renderCodeReviewNote('Orca', reviewer.orca, auto && reviewer.t3Code !== undefined)],
     ['codeReview.escalation.t3Code', t3Code && renderEscalationNote('T3 Code', t3Code, false)],
     ['codeReview.escalation.orca', orca && renderEscalationNote('Orca', orca, auto && t3Code !== undefined)],
+    ['reviewRounds.fallback.t3Code', t3Fallback && renderFallbackNote('T3 Code', t3Fallback, false)],
+    ['reviewRounds.fallback.orca', orcaFallback && renderFallbackNote('Orca', orcaFallback, auto && t3Fallback !== undefined)],
   ];
-  for (const [place, note] of notes) {
-    const length = Buffer.byteLength(note ?? '', 'utf8');
-    if (length > cap) throw new CliUsageError(`Invalid model roles file: ${place} exceeds ${cap} bytes (${length} bytes).`);
-  }
+  for (const [place, note] of notes) assertNoteBytes(place, note, cap);
 }
 
 export function assertOrchestratorNoteBytes(
@@ -550,9 +598,10 @@ export function loadModelConfig(file: string): LoadedModelConfig {
     orchestrator: parsed.data.orchestrator ?? 'auto',
     ...(parsed.data.approvalConsensus ? { approvalConsensus: resolveConsensus(parsed.data.approvalConsensus) } : {}),
     ...(parsed.data.codeReview ? { codeReview: parsed.data.codeReview as CodeReviewConfig } : {}),
+    ...(parsed.data.reviewRounds ? { reviewRounds: parsed.data.reviewRounds as ReviewRoundsConfig } : {}),
   };
   assertOrchestratorNoteBytes(routes, orchestratorConfig);
-  const warnings = [...collectWarnings(routes, orchestratorConfig), ...collectSameModelWarnings(routes, parsed.data.modelRoles, orchestratorConfig.approvalConsensus)];
+  const warnings = [...collectWarnings(routes, orchestratorConfig), ...collectSameModelWarnings(routes, parsed.data.modelRoles, orchestratorConfig.approvalConsensus), ...collectFallbackWarnings(routes, orchestratorConfig)];
   return { routes, orchestratorConfig, warnings };
 }
 

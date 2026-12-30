@@ -87,3 +87,10 @@ export interface ProcessPort {
   /** Runs one program without a shell, with no stdin. Never rejects. */
   run(request: ProcessRunRequest): Promise<ProcessRunResult>;
 }
+
+export interface Clock {
+  /** The time of the server: the system time plus the offset. */
+  now(): Date;
+  /** Milliseconds; not 0 only in a test of a deadline. */
+  readonly offsetMs: number;
+}

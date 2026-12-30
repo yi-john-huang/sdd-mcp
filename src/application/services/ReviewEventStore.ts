@@ -4,7 +4,8 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { FileSystemPort } from '../../domain/ports.js';
 import { redactGateText, redactIdentifier } from './GateSecretRules.js';
-import { REVIEWER_NAME_PATTERN, type ReviewCycleRecord, type ReviewEventEntry, type ReviewEventKind, type ReviewType } from './ReviewGateState.js';
+import { REVIEWER_NAME_PATTERN, UNAVAILABLE_REASONS, type ReviewCycleRecord, type ReviewEventEntry, type ReviewEventKind, type ReviewType } from './ReviewGateState.js';
+import { storedKey } from './ReviewSections.js';
 import { SpecPathEscapeError, SpecPathResolver } from './SpecPathResolver.js';
 import { GovernanceError } from './WorkflowErrors.js';
 
@@ -16,12 +17,22 @@ import { GovernanceError } from './WorkflowErrors.js';
 
 export const MAX_EVENT_BYTES = 4 * 1024 * 1024;
 export const MAX_REASON_CHARACTERS = 1_000;
+/** A record that holds a part of a long list. */
+export const MAX_LIST_RECORD_BYTES = 1024 * 1024;
+/** Space for the header and the other fields of such a record. */
+const LIST_HEADER_BYTES = 4_096;
+/** The copy of a statement or of a proposed change; the `verdicts` record always holds the complete text. */
+export const MAX_COPY_CHARACTERS = 20_000;
+/** The ID that a reviewer chose for a finding, in the `outcome` record. */
+const MAX_OWN_ID_CHARACTERS = 100;
+/** The same ID as the source of a cut copy. The redaction can make it longer than the verdict that held it. */
+const MAX_SOURCE_ID_CHARACTERS = 24_576;
 const DIRECTORY = 'review/rounds';
 
 const id = z.string().regex(/^[FH][1-9]\d{0,5}$/);
 const name = z.string().regex(REVIEWER_NAME_PATTERN);
 const label = z.string().min(1).max(200);
-const text = z.string().max(20_000);
+const text = z.string().max(MAX_COPY_CHARACTERS);
 const reason = z.string().min(1).max(MAX_REASON_CHARACTERS);
 const identity = z.string().min(1).max(120);
 const natural = z.number().int().nonnegative();
@@ -37,9 +48,12 @@ const response = z.object({
   cites: z.string().min(1).max(500).optional(),
   unproven: z.literal(true).optional(),
 }).strict();
+/** A finding of an earlier cycle: `c<cycle>:<ID>`. */
+const reference = z.string().regex(/^c[1-9]\d{0,5}:F[1-9]\d{0,5}$/);
 const decision = z.object({
-  finding: id,
-  decision: z.enum(['overruled', 'must-change', 'must-fix', 'accept-risk', 'false-positive']),
+  /** An ID of the cycle, or for a follow-up its reference. */
+  finding: z.union([id, reference]),
+  decision: z.enum(['overruled', 'must-change', 'must-fix', 'accept-risk', 'false-positive', 'accepted']),
   reason: reason.optional(),
   base: identity.optional(),
 }).strict();
@@ -50,33 +64,82 @@ const openFinding = z.object({
   statement: text, proposed_change: text.optional(),
   response: z.string().max(20).optional(), reason: reason.optional(), cites: z.string().max(500).optional(),
 }).strict();
+/** A finding in a list of a rules-2 round. `source` names the complete text when the copy is cut. */
+const copiedFindingSchema = z.object({
+  id, by: z.string().max(40), kind: z.string().max(20), round: natural, place: z.string().max(4_200).optional(), statement: text, proposed_change: text.optional(),
+  source: z.object({ file: z.string().max(200), reviewer: name, id: z.string().max(MAX_SOURCE_ID_CHARACTERS) }).strict().optional(),
+}).strict();
+const files = z.array(z.string().regex(/^review\/rounds\/[a-z0-9-]{1,100}\.json$/)).max(100);
+const sha256Text = z.string().regex(/^[a-f0-9]{64}$/);
+const time = z.string().datetime();
+
+/** What a reviewer gets in one round. The lists of a rules-2 round are in records of their own. */
+const inputReviewer = model.extend({
+  dispatch: z.enum(['sent', 'not-independent', 'carried-over']),
+  /** True until the reviewer has a valid verdict in the cycle; it then needs no late reason. */
+  first: z.boolean(),
+  /** Empty in a rules-2 round. */
+  findings: z.array(openFinding).max(48),
+  /** Whether the change since the last valid verdict of this reviewer can be proven, and its parts. */
+  comparison: z.enum(['none', 'available', 'unavailable']),
+  changed: z.array(partKey).max(5_000).optional(),
+  changes_file: z.string().max(200).optional(),
+  line: natural.optional(),
+  mode: z.enum(['full', 'fix']).optional(),
+  limits: z.object({ blocking: natural, other: natural, characters: natural }).strict().optional(),
+  started_at: time.optional(),
+  deadline: time.optional(),
+  open_files: files.optional(),
+  follow_up_files: files.optional(),
+  response_files: files.optional(),
+}).strict();
+const RULES2_REVIEWER_FIELDS = ['line', 'mode', 'limits', 'open_files', 'follow_up_files', 'response_files'] as const;
+
+/** The evidence of one finding, computed before the redaction. It holds no text of the reviewer. */
+const findingFacts = z.object({
+  scope: z.enum(['changed', 'caused-by', 'outside']), evidence: z.enum(['reproduced', 'not-reproduced', 'unusual-events']), part_sha256: sha256Text, line: natural.optional(),
+}).strict();
+
 const sectionIndex = z.array(z.object({ key: z.string().max(100), start: natural, end: natural, sha256: z.string().length(64) }).strict()).max(5_000);
 
 /** The payload of each event kind. A record with an unknown key is rejected and nothing is stored. */
 const PAYLOADS = {
   input: z.object({
     round: natural,
+    /** Present for a rules-2 round, which names records in place of its lists. */
+    rules: z.literal(2).optional(),
     subject: identity,
     artifact: z.object({ path: z.string().max(500), revision: natural, sha256: z.string().length(64) }).strict().optional(),
     authors: z.array(z.object({ model: label, normalized: label, source: z.enum(['session', 'orchestrator', 'configured', 'human']) }).strict()).min(1).max(20),
-    reviewers: z.array(model.extend({
-      dispatch: z.enum(['sent', 'not-independent', 'carried-over']),
-      /** True until the reviewer has a valid verdict in the cycle; it then needs no late reason. */
-      first: z.boolean(),
-      findings: z.array(openFinding).max(48),
-      /** Whether the change since the last valid verdict of this reviewer can be proven, and its parts. */
-      comparison: z.enum(['none', 'available', 'unavailable']),
-      changed: z.array(partKey).max(5_000).optional(),
-      changes_file: z.string().max(200).optional(),
-    }).strict()).min(1).max(100),
+    reviewers: z.array(inputReviewer).min(1).max(100),
+    /** Empty in a rules-2 round. */
     responses: z.array(response),
+    response_files: files.optional(),
     section_index: sectionIndex.optional(),
+    /** For a spec above the limits of the index: the records with its complete section list. */
+    section_files: files.optional(),
+    /** The count of lines of a spec, so that a line after its end is no location. */
+    lines: natural.optional(),
+    /** The SHA-256 of each approved artifact of an earlier phase. */
+    earlier: z.object({ requirements: sha256Text.optional(), design: sha256Text.optional() }).strict().optional(),
     changes_file: z.string().max(200).optional(),
     /** The tree of a code round, in the persisted form of `TreeBindingCodec`. */
     tree: z.record(z.string(), z.unknown()).optional(),
     incomplete: z.literal(true).optional(),
-  }).strict(),
-  changes: z.object({ scope: z.enum(['feature', 'since-round']), round: natural, since_round: natural.optional(), paths: z.array(partKey).max(5_000) }).strict(),
+  }).strict().superRefine((input, ctx) => {
+    const reject = (path: Array<string | number>): void => { ctx.addIssue({ code: z.ZodIssueCode.custom, path, message: 'does not fit the rules of the round' }); };
+    const second = input.rules === 2;
+    if (second && input.responses.length > 0) reject(['responses']);
+    if ((input.response_files === undefined) === second) reject(['response_files']);
+    if ((input.lines !== undefined) !== (second && input.artifact !== undefined)) reject(['lines']);
+    if (!second && (input.section_files !== undefined || input.earlier !== undefined)) reject(['section_files']);
+    for (const [index, reviewer] of input.reviewers.entries()) {
+      if (second && (reviewer.findings.length > 0 || reviewer.changed !== undefined)) reject(['reviewers', index, 'findings']);
+      const field = RULES2_REVIEWER_FIELDS.find((key) => (reviewer[key] === undefined) === second);
+      if (field) reject(['reviewers', index, field]);
+    }
+  }),
+  changes: z.object({ scope: z.enum(['feature', 'since-round']), round: natural, since_round: natural.optional(), paths: z.array(partKey).max(10_000) }).strict(),
   verdicts: z.object({
     round: natural,
     entries: z.array(z.object({
@@ -84,6 +147,9 @@ const PAYLOADS = {
       status: z.enum(['valid', 'unavailable']),
       code: z.string().max(60).optional(),
       detail: z.string().max(300).optional(),
+      reason: z.enum(UNAVAILABLE_REASONS).optional(),
+      /** One entry for each finding of the verdict, in its order. */
+      facts: z.array(findingFacts).max(42).optional(),
       /** The verdict object as the reviewer sent it; only a secret is replaced. */
       verdict: z.record(z.string(), z.unknown()).optional(),
       /** Cycle ID to the ID that the reviewer chose. */
@@ -95,25 +161,54 @@ const PAYLOADS = {
     entries: z.array(z.object({ reviewer: name, action: z.enum(['keep', 'replace', 'drop']), replacement: model.optional(), decisions: z.array(decision).optional() }).strict()).optional(),
   }).strict(),
   decision: z.object({
-    decider: human, source: z.enum(['decide', 'approval']), subject: identity, human_review: z.literal(true).optional(),
+    decider: human, source: z.enum(['decide', 'approval', 'follow-up']), subject: identity, human_review: z.literal(true).optional(),
     decisions: z.array(decision),
-    /** Changes that the human directed. For code, each one is a required fix with its own ID. */
-    directed: z.array(z.object({ id: id.optional(), text: reason, base: identity.optional() }).strict()),
+    /** Changes that the human directed. For code, each one is a required fix with its own ID. A follow-up is named in `from`, with no copy of its text. */
+    directed: z.array(z.object({ id: id.optional(), text: reason.optional(), from: reference.optional(), base: identity.optional() }).strict()
+      .refine(({ text: own, from }) => (own === undefined) !== (from === undefined), 'needs a text or a follow-up')),
   }).strict(),
-  'advice-input': z.object({ adviser: model, subject: identity.optional(), findings: z.array(openFinding).min(1).max(200) }).strict(),
+  /** Rules 2: `findings` is empty, and the files hold the findings and the last responses. */
+  'advice-input': z.object({ adviser: model, subject: identity.optional(), findings: z.array(openFinding).max(200), open_files: files.optional(), response_files: files.optional() }).strict()
+    .refine(({ findings, open_files, response_files }) => (findings.length > 0 ? open_files === undefined && response_files === undefined : (open_files?.length ?? 0) > 0 && response_files !== undefined), 'needs one form of its lists'),
   advice: z.object({
     status: z.enum(['recorded', 'failed']), detail: z.string().max(300).optional(),
     positions: z.array(z.object({ finding: id, position: z.enum(['agree-with-reviewer', 'agree-with-author', 'other']), reason }).strict()),
   }).strict(),
-  confirm: z.object({ decider: human, subject: identity, identity, findings: z.array(id), implementation_revision: natural }).strict(),
-  respond: z.object({ subject: identity, responses: z.array(response).min(1) }).strict(),
+  confirm: z.object({ decider: human, subject: identity, identity, findings: z.array(id), implementation_revision: natural, accepted: z.array(reference).optional() }).strict(),
+  respond: z.object({ subject: identity, responses: z.array(response), response_files: files.optional() }).strict()
+    .refine(({ responses, response_files }) => (responses.length > 0) !== ((response_files?.length ?? 0) > 0), 'needs one form of its responses'),
   fix: z.object({
     findings: z.array(id).min(1), run: z.enum(['red', 'green', 'check']), reason: z.string().min(1).max(500).optional(), identity,
     argv: z.array(z.string().max(4_096)).max(64).optional(), command: z.string().max(200_000).optional(), exit_code: z.number().int(),
     source: z.enum(['engine', 'caller']), output_sha256: z.string().length(64).optional(), output_excerpt: z.string().max(8_192).optional(),
     duration_ms: natural.optional(), truncated: z.literal(true).optional(), classification: z.string().max(40).optional(), summary: text.optional(),
   }).strict(),
-  start: z.object({ decider: human, instruction: reason }).strict(),
+  start: z.object({
+    decider: human, instruction: reason,
+    /** The required fixes of follow-ups that the new cycle takes over. */
+    carried: z.array(z.object({ id, from: reference }).strict()).max(1_000).optional(),
+  }).strict(),
+  replacement: z.object({
+    round: natural, replaced: name, reason: z.enum(UNAVAILABLE_REASONS), code: z.string().max(60).optional(), detail: z.string().max(300).optional(), at: time,
+    /** The entry of the fallback: it takes the place of the replaced reviewer in the round. */
+    reviewer: inputReviewer,
+  }).strict(),
+  outcome: z.object({
+    round: natural,
+    entries: z.array(z.object({
+      reviewer: name, file: z.string().max(200), result: z.enum(['approve', 'reject']), counted: z.enum(['approve', 'reject']),
+      marks: z.array(z.enum(['review not complete', 'confirms', 'reject, follow-ups only'])).max(3),
+      findings: z.array(z.object({
+        id, own_id: z.string().max(MAX_OWN_ID_CHARACTERS), position: natural, state: z.enum(['open', 'follow-up', 'noted']), late: z.literal(true).optional(), via: z.literal('caused-by').optional(),
+        reason: z.enum(['not-reproduced', 'unusual-events']).optional(), match: z.array(id).max(36).optional(),
+      }).strict()).max(42),
+    }).strict()).max(5),
+    confirmations: z.array(z.object({ finding: id, by: z.array(name).min(1).max(4), owner: name }).strict()).max(200),
+    waiting: z.array(name).max(5),
+  }).strict(),
+  findings: z.object({ round: natural, reviewer: name, list: z.enum(['open', 'follow-ups']), part: natural.min(1), findings: z.array(copiedFindingSchema).min(1) }).strict(),
+  responses: z.object({ round: natural, part: natural.min(1), responses: z.array(response).min(1) }).strict(),
+  sections: z.object({ round: natural, part: natural.min(1), sections: z.array(z.tuple([natural.min(1), z.string().min(1).max(100)])).min(1) }).strict(),
 } as const;
 
 export type ReviewEventPayload<K extends ReviewEventKind = ReviewEventKind> = z.infer<(typeof PAYLOADS)[K]>;
@@ -128,21 +223,52 @@ export interface PreparedEvent<K extends ReviewEventKind = ReviewEventKind> {
 export type StoredEvent<K extends ReviewEventKind = ReviewEventKind> = EventHeader & { readonly version: 1; readonly kind: K; readonly redactions: number; readonly data: ReviewEventPayload<K> };
 
 /** Paths, hashes, and section keys are references that later calls compare, so redaction leaves them. */
-const REFERENCE_KEYS: ReadonlySet<string> = new Set(['paths', 'changed', 'section_index', 'tree', 'argv', 'artifact', 'changes_file', 'sha256', 'output_sha256']);
+const REFERENCE_KEYS: ReadonlySet<string> = new Set(['paths', 'changed', 'section_index', 'sections', 'tree', 'argv', 'artifact', 'changes_file', 'sha256', 'output_sha256']);
 
 /** Text that the runtime cuts by itself. The cut comes after the redaction, so it shows no part of a secret. */
-const CUT_KEYS: Readonly<Record<string, number>> = { detail: 300, output_excerpt: 8_192 };
+const CUT_KEYS: Readonly<Record<string, number>> = { detail: 300, output_excerpt: 8_192, own_id: MAX_OWN_ID_CHARACTERS };
+/** The runtime cuts these copies in a list of findings only; the text of a caller above the limit is rejected. */
+const COPY_CUT_KEYS: Readonly<Record<string, number>> = { ...CUT_KEYS, id: MAX_SOURCE_ID_CHARACTERS, statement: MAX_COPY_CHARACTERS, proposed_change: MAX_COPY_CHARACTERS };
 
 const IDENTIFIER_KEYS: ReadonlySet<string> = new Set(['model', 'normalized', 'provider']);
 
-function redactPayload(value: unknown): { value: unknown; count: number } {
+/** Redacts each text and each key name of a verdict. A reviewer writes this part, so no key is a reference. */
+function redactForeign(value: unknown): { value: unknown; count: number } {
+  let count = 0;
+  const redact = (text_: string): string => {
+    const result = redactGateText(text_);
+    count += result.count;
+    return result.text;
+  };
+  const walk = (node: unknown): unknown => {
+    if (typeof node === 'string') return redact(node);
+    if (Array.isArray(node)) return node.map(walk);
+    if (node === null || typeof node !== 'object') return node;
+    const used = new Map<string, unknown>();
+    for (const [key, child] of Object.entries(node)) {
+      const redacted = redact(key);
+      let unique = redacted;
+      for (let number = 2; used.has(unique); number += 1) unique = `${redacted}-${number}`;
+      used.set(unique, walk(child));
+    }
+    return Object.fromEntries(used);
+  };
+  return { value: walk(value), count };
+}
+
+function redactPayload(value: unknown, cuts: Readonly<Record<string, number>> = CUT_KEYS): { value: unknown; count: number } {
   let count = 0;
   const walk = (node: unknown, key?: string): unknown => {
     if (key !== undefined && REFERENCE_KEYS.has(key)) return node;
+    if (key === 'verdict') {
+      const foreign = redactForeign(node);
+      count += foreign.count;
+      return foreign.value;
+    }
     if (typeof node === 'string') {
       const result = IDENTIFIER_KEYS.has(key ?? '') ? redactIdentifier(node) : redactGateText(node);
       count += result.count;
-      return result.text.slice(0, CUT_KEYS[key ?? '']);
+      return result.text.slice(0, cuts[key ?? '']);
     }
     if (Array.isArray(node)) return node.map((child) => walk(child));
     if (node === null || typeof node !== 'object') return node;
@@ -151,11 +277,45 @@ function redactPayload(value: unknown): { value: unknown; count: number } {
   return { value: walk(value), count };
 }
 
+/**
+ * Splits a long list, so that each part fits in one record. It measures the redacted form, which can be longer.
+ * One entry is always far below the limit.
+ */
+export function splitList<T>(items: readonly T[]): T[][] {
+  const parts: T[][] = [];
+  let bytes = Infinity;
+  for (const item of items) {
+    // A section is a tuple of a line and a key; the store keeps it as it is.
+    const size = Buffer.byteLength(JSON.stringify(Array.isArray(item) ? item : redactPayload(item).value), 'utf8') + 1;
+    if (bytes + size > MAX_LIST_RECORD_BYTES - LIST_HEADER_BYTES) {
+      parts.push([]);
+      bytes = 0;
+    }
+    (parts[parts.length - 1] as T[]).push(item);
+    bytes += size;
+  }
+  return parts;
+}
+
+export type CopiedFinding = z.infer<typeof copiedFindingSchema>;
+
+/** A finding for a list of a round. A text above the limit is cut after its redaction, and the copy then names its source. */
+export function copiedFinding(finding: Omit<CopiedFinding, 'source'>, source: NonNullable<CopiedFinding['source']>): CopiedFinding {
+  const { place, statement, proposed_change, ...rest } = finding;
+  const texts = [statement, proposed_change].map((value) => (value === undefined ? undefined : redactGateText(value).text));
+  const isCut = texts.some((value) => (value?.length ?? 0) > MAX_COPY_CHARACTERS);
+  const [shortStatement, shortChange] = texts.map((value) => value?.slice(0, MAX_COPY_CHARACTERS));
+  return {
+    ...rest, ...(place === undefined ? {} : { place: place.length > 4_200 ? storedKey(place) : place }), statement: shortStatement as string,
+    ...(shortChange === undefined ? {} : { proposed_change: shortChange }), ...(isCut ? { source } : {}),
+  };
+}
+
 const sha256 = (bytes: string): string => createHash('sha256').update(bytes).digest('hex');
 
 /** Redacts, validates, and serializes one event, so that each stored event can be read again. Nothing is written. */
 export function prepareEvent<K extends ReviewEventKind>(header: EventHeader, kind: K, payload: ReviewEventPayload<K>): PreparedEvent<K> {
-  const { value, count } = redactPayload(payload);
+  const { value, count } = redactPayload(payload, kind === 'findings' ? COPY_CUT_KEYS : CUT_KEYS);
   const parsed = PAYLOADS[kind].safeParse(value);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

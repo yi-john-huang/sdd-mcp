@@ -28,6 +28,7 @@ const CATALOG = {
   'code-decision': { section: 'Code review decision', hint: 'The human decides and confirms the change.' },
   fix: { section: 'Fix evidence', hint: 'Prove each fix before you respond with fixed.' },
   advice: { section: 'Third-model advice', hint: 'It advises one time. The human decides.' },
+  'follow-ups': { section: 'Follow-up list', hint: 'Show each one. The human accepts or directs it.' },
   finish: { section: 'Completion', hint: 'Settle each gate that status names, then finish.' },
   implement: { section: 'Implementation', hint: 'Continue with the task that status names.' },
 } as const satisfies Record<string, GuideEntry>;

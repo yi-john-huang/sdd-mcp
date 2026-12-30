@@ -412,8 +412,8 @@ describe('advertised and enforced schemas', () => {
 
   it('stays within the tools/list byte budgets', () => {
     const bytes = (tools: unknown): number => Buffer.byteLength(JSON.stringify(tools), 'utf8');
-    expect(bytes(SDD_TOOL_DEFINITIONS.filter(({ name }) => name !== 'sdd-jev-check'))).toBeLessThanOrEqual(7_200);
-    expect(bytes(SDD_TOOL_DEFINITIONS)).toBeLessThanOrEqual(8_900);
+    expect(bytes(SDD_TOOL_DEFINITIONS.filter(({ name }) => name !== 'sdd-jev-check'))).toBeLessThanOrEqual(7_600);
+    expect(bytes(SDD_TOOL_DEFINITIONS)).toBeLessThanOrEqual(9_300);
   });
 });
 

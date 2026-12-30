@@ -7,6 +7,7 @@ import type { WorkflowEngineService } from '../../../application/services/Workfl
 import type { GovernanceError } from '../../../application/services/WorkflowErrors';
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 import { createEngine, specBytes, specPathOf } from '../workflow/evidence-harness';
+import { makeLegacy } from './gated-project';
 
 const FEATURE = 'payments';
 const AUTHOR = { model: 'claude-opus-5-6', source: 'session' as const };
@@ -22,7 +23,8 @@ const blocking = (id: string, overrides: Record<string, unknown> = {}) => ({ id,
 const dispute = (finding: string, reason = 'It is in FR-1.'): AuthorResponse => ({ finding, response: 'disputed', reason });
 const fixed = (finding: string): AuthorResponse => ({ finding, response: 'fixed' });
 
-describe('ReviewRoundService: later rounds', () => {
+/** The rules of version 7.2.1, which a cycle that started with that version keeps. */
+describe('ReviewRoundService: later rounds of a cycle of version 7.2.1', () => {
   let projectRoot: string;
   let engine: WorkflowEngineService;
   let service: ReviewRoundService;
@@ -73,6 +75,7 @@ describe('ReviewRoundService: later rounds', () => {
     await engine.initializeFeature({ projectRoot, featureName: FEATURE, description: 'Govern checkout', language: 'en' });
     await submit(artifact());
     await first();
+    await makeLegacy(specPathOf(projectRoot, FEATURE), 'requirements');
   });
   afterEach(async () => rm(projectRoot, { recursive: true, force: true }));
 

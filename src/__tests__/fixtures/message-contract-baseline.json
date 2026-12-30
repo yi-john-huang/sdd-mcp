@@ -70,7 +70,9 @@
           "5"
         ],
         "TaskDependencyIncomplete": [],
-        "TaskTransitionInvalid": [],
+        "TaskTransitionInvalid": [
+          "2"
+        ],
         "VerifyCommandMismatch": []
       }
     },

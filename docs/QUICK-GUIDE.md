@@ -178,6 +178,8 @@ flowchart LR
 
 Another model reviews each phase in review rounds before the question comes to you. A review has at most 5 rounds. If the models do not agree after that, the human makes the final decision.
 
+The first review reads everything, and later reviews check the fixes only. A late finding with weak evidence does not block: it goes to a list of follow-ups, and you accept each one or direct a change. A fallback reviewer replaces a reviewer that is not available, and each review has a time limit.
+
 Each phase waits for your explicit "yes". If you run a later phase too early, the Skill shows what blocks it and changes nothing.
 
 ### Continue after a break
@@ -202,7 +204,8 @@ Run the Skill for the phase you were in, for example `/sdd-implement user-export
 - **The saved record is the authority.** `.spec/specs/<feature>/spec.json` holds the workflow state. Chat text and checkboxes in Markdown do not count as progress.
 - **Hand edits are detected.** If you edit an approved document by hand, the workflow stops and reports the drift. Run that phase's Skill again to revise it.
 - **Test results are real.** In the default `verified` mode, the server runs each test command and records the exit code it sees. To go back to the 5.5.0 behavior, set `SDD_EVIDENCE_MODE=self-reported`. See [Verified execution evidence](WORKFLOW.md#verified-execution-evidence).
-- **The reviewer has another model.** With no independent reviewer, you get one notice line, and you review as before. A third model for advice is optional; set `codeReview.escalation` with `/sdd-model-setup`. See [Review rounds and gates](WORKFLOW.md#review-rounds-and-gates).
+- **E2E tests come with their task.** A task that owns an e2e case completes only with a passing e2e run. You can defer a case that needs a later task.
+- **The reviewer has another model.** With no independent reviewer, you get one notice line, and you review as before. A third model for advice is optional; set `codeReview.escalation` with `/sdd-model-setup`. The same Skill sets the fallback reviewer and the time limits (`reviewRounds`). See [Review rounds and gates](WORKFLOW.md#review-rounds-and-gates).
 - **Project settings** live in `.spec/sdd-config.json`. For example, `evidence.verifyCommand` sets the command that each task's final check runs.
 
 ## Read more

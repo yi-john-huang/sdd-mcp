@@ -1,0 +1,577 @@
+{
+  "version": "7.2.1",
+  "features": {
+    "closed-round": {
+      "name": "closed-round",
+      "files": {
+        "requirements.md": "# Requirements\n### FR-1: Checkout FR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. A persisted order is returned:\n   1. with a number\n   2. with a date\n2. A second order is refused.\n### NFR-1: Checkout NFR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. The answer needs 100 ms.\n",
+        "spec.json": "{\n  \"schema_version\": 5,\n  \"feature_name\": \"closed-round\",\n  \"description\": \"The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.\",\n  \"language\": \"en\",\n  \"phase\": \"requirements\",\n  \"created_at\": \"2026-12-30T04:07:59.150Z\",\n  \"updated_at\": \"2026-12-30T04:07:59.167Z\",\n  \"approvals\": {\n    \"requirements\": {\n      \"generated\": true,\n      \"approved\": false,\n      \"revision\": 1,\n      \"artifact_sha256\": \"3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.155Z\",\n        \"blockers\": []\n      }\n    },\n    \"design\": {\n      \"generated\": false,\n      \"approved\": false,\n      \"revision\": 0,\n      \"validation\": {\n        \"status\": \"not-run\",\n        \"blockers\": []\n      }\n    },\n    \"tasks\": {\n      \"generated\": false,\n      \"approved\": false,\n      \"revision\": 0,\n      \"validation\": {\n        \"status\": \"not-run\",\n        \"blockers\": []\n      }\n    }\n  },\n  \"workflow_options\": {\n    \"review_test_cases\": null\n  },\n  \"checkpoints\": {\n    \"test_cases\": {\n      \"required\": false,\n      \"reviewed\": false\n    }\n  },\n  \"review_gates\": {\n    \"version\": 1,\n    \"revision\": 2,\n    \"last_action\": 2,\n    \"cycles\": {\n      \"requirements\": [\n        {\n          \"cycle\": 1,\n          \"state\": \"in-review\",\n          \"rounds\": 1,\n          \"round_open\": false,\n          \"subject\": \"1:3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\",\n          \"author_models\": [\n            \"claude-opus-5-6\"\n          ],\n          \"reviewers\": [\n            {\n              \"name\": \"astra-6-3\",\n              \"provider\": \"codex\",\n              \"model\": \"gpt-6.3-astra\",\n              \"status\": \"active\",\n              \"last_verdict_round\": 1\n            },\n            {\n              \"name\": \"neon-4\",\n              \"provider\": \"antigravity\",\n              \"model\": \"gemini-4-neon\",\n              \"status\": \"active\",\n              \"last_verdict_round\": 1\n            }\n          ],\n          \"approvals\": {\n            \"neon-4\": \"1:3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\"\n          },\n          \"findings\": {\n            \"F1\": {\n              \"by\": \"astra-6-3\",\n              \"owner\": \"astra-6-3\",\n              \"kind\": \"blocking\",\n              \"state\": \"open\",\n              \"round\": 1,\n              \"since\": 2,\n              \"base\": \"1\"\n            }\n          },\n          \"fixes\": {},\n          \"advice\": \"none\",\n          \"events\": [\n            {\n              \"n\": 1,\n              \"kind\": \"input\",\n              \"file\": \"review/rounds/requirements-c1-001-input.json\",\n              \"sha256\": \"6a48970a0be5ac18acce3ec99c144e08c98d531006f478221761284f7d822333\"\n            },\n            {\n              \"n\": 2,\n              \"kind\": \"verdicts\",\n              \"file\": \"review/rounds/requirements-c1-002-verdicts.json\",\n              \"sha256\": \"20bc8f3df9a66e8328416cbcafdfde13d2c0c4253238d112fa24747839e8ebd2\"\n            }\n          ]\n        }\n      ]\n    }\n  }\n}\n",
+        "review/rounds/requirements-c1-001-input.json": "{\"version\":1,\"type\":\"requirements\",\"cycle\":1,\"n\":1,\"kind\":\"input\",\"at\":\"2026-12-30T04:07:59.161Z\",\"redactions\":0,\"data\":{\"round\":1,\"subject\":\"1:3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\",\"artifact\":{\"path\":\".spec/specs/closed-round/requirements.md\",\"revision\":1,\"sha256\":\"3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\"},\"authors\":[{\"model\":\"claude-opus-5-6\",\"normalized\":\"claude-opus-5-6\",\"source\":\"session\"}],\"reviewers\":[{\"name\":\"astra-6-3\",\"provider\":\"codex\",\"model\":\"gpt-6.3-astra\",\"dispatch\":\"sent\",\"first\":true,\"findings\":[],\"comparison\":\"none\"},{\"name\":\"neon-4\",\"provider\":\"antigravity\",\"model\":\"gemini-4-neon\",\"dispatch\":\"sent\",\"first\":true,\"findings\":[],\"comparison\":\"none\"}],\"responses\":[],\"section_index\":[{\"key\":\"Requirements\",\"start\":1,\"end\":1,\"sha256\":\"764d4c148b84cc64c802169b55a8da4c9098fed76b02c2601b80bb0b467c886e\"},{\"key\":\"FR-1\",\"start\":2,\"end\":9,\"sha256\":\"289805f1c6e827a5f8ff0f7784c21a53c8d101048d3f3e55bbe20eb2473d1747\"},{\"key\":\"NFR-1\",\"start\":10,\"end\":15,\"sha256\":\"f1531ab1a4b7e265316a71a6f1c5795d6e829f7e62fde96dabd215b20b6c64ce\"}]}}\n",
+        "review/rounds/requirements-c1-002-verdicts.json": "{\"version\":1,\"type\":\"requirements\",\"cycle\":1,\"n\":2,\"kind\":\"verdicts\",\"at\":\"2026-12-30T04:07:59.165Z\",\"redactions\":0,\"data\":{\"round\":1,\"entries\":[{\"reviewer\":\"astra-6-3\",\"status\":\"valid\",\"verdict\":{\"reviewer\":\"astra-6-3\",\"type\":\"requirements\",\"round\":1,\"subject\":{\"revision\":1,\"artifact_sha256\":\"3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\"},\"result\":\"reject\",\"findings\":[{\"id\":\"A-1\",\"class\":\"blocking\",\"location\":\"FR-1\",\"statement\":\"The limit is missing.\",\"proposed_change\":\"State the limit.\"}],\"answers\":[]},\"ids\":{\"F1\":\"A-1\"}},{\"reviewer\":\"neon-4\",\"status\":\"valid\",\"verdict\":{\"reviewer\":\"neon-4\",\"type\":\"requirements\",\"round\":1,\"subject\":{\"revision\":1,\"artifact_sha256\":\"3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\"},\"result\":\"approve\",\"findings\":[],\"answers\":[]},\"ids\":{}}]}}\n"
+      },
+      "status": {
+        "featureName": "closed-round",
+        "phase": "requirements",
+        "currentPhase": "requirements",
+        "nextAction": {
+          "kind": "review-round",
+          "phase": "requirements"
+        },
+        "blockers": [],
+        "phases": {
+          "requirements": {
+            "generated": true,
+            "approved": false,
+            "revision": 1,
+            "artifactSha256": "3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "design": {
+            "generated": false,
+            "approved": false,
+            "revision": 0,
+            "validation": {
+              "status": "not-run",
+              "blockers": []
+            }
+          },
+          "tasks": {
+            "generated": false,
+            "approved": false,
+            "revision": 0,
+            "validation": {
+              "status": "not-run",
+              "blockers": []
+            }
+          }
+        },
+        "checkpoint": {
+          "required": false,
+          "reviewed": false
+        },
+        "evidenceMode": "verified",
+        "gates": {
+          "requirements": {
+            "cycle": 1,
+            "round": 1,
+            "limit": 5,
+            "state": "in-review",
+            "roundOpen": false,
+            "openFindings": 1,
+            "requiredFixes": 0
+          },
+          "design": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "tasks": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "gateRevision": 2,
+          "code": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0,
+            "gate": "open"
+          },
+          "regression": "pending"
+        },
+        "guide": "Read \"Author responses\" in ../sdd-model-setup/references/review-rounds.md. Fix or dispute each open finding, then open the next round."
+      },
+      "summary": {
+        "featureName": "closed-round",
+        "type": "requirements",
+        "cycle": 1,
+        "round": 1,
+        "limit": 5,
+        "state": "in-review",
+        "roundOpen": false,
+        "openFindings": 1,
+        "requiredFixes": 0,
+        "gateRevision": 2,
+        "guide": "Read \"Author responses\" in ../sdd-model-setup/references/review-rounds.md. Fix or dispute each open finding, then open the next round.",
+        "findings": [
+          {
+            "id": "F1",
+            "reviewer": "astra-6-3",
+            "kind": "blocking",
+            "state": "open",
+            "roundsOpen": 1,
+            "statement": "The limit is missing.",
+            "path": ".spec/specs/closed-round/review/rounds/requirements-c1-002-verdicts.json"
+          }
+        ],
+        "suggestions": [],
+        "results": [
+          {
+            "round": 1,
+            "reviewer": "astra-6-3",
+            "provider": "codex",
+            "model": "gpt-6.3-astra",
+            "result": "reject"
+          },
+          {
+            "round": 1,
+            "reviewer": "neon-4",
+            "provider": "antigravity",
+            "model": "gemini-4-neon",
+            "result": "approve"
+          }
+        ]
+      }
+    },
+    "open-round": {
+      "name": "open-round",
+      "files": {
+        "requirements.md": "# Requirements\n### FR-1: Checkout FR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. A persisted order is returned:\n   1. with a number\n   2. with a date\n2. A second order is refused.\n### NFR-1: Checkout NFR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. The answer needs 100 ms.\n",
+        "spec.json": "{\n  \"schema_version\": 5,\n  \"feature_name\": \"open-round\",\n  \"description\": \"The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.\",\n  \"language\": \"en\",\n  \"phase\": \"requirements\",\n  \"created_at\": \"2026-12-30T04:07:59.176Z\",\n  \"updated_at\": \"2026-12-30T04:07:59.181Z\",\n  \"approvals\": {\n    \"requirements\": {\n      \"generated\": true,\n      \"approved\": false,\n      \"revision\": 1,\n      \"artifact_sha256\": \"3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.178Z\",\n        \"blockers\": []\n      }\n    },\n    \"design\": {\n      \"generated\": false,\n      \"approved\": false,\n      \"revision\": 0,\n      \"validation\": {\n        \"status\": \"not-run\",\n        \"blockers\": []\n      }\n    },\n    \"tasks\": {\n      \"generated\": false,\n      \"approved\": false,\n      \"revision\": 0,\n      \"validation\": {\n        \"status\": \"not-run\",\n        \"blockers\": []\n      }\n    }\n  },\n  \"workflow_options\": {\n    \"review_test_cases\": null\n  },\n  \"checkpoints\": {\n    \"test_cases\": {\n      \"required\": false,\n      \"reviewed\": false\n    }\n  },\n  \"review_gates\": {\n    \"version\": 1,\n    \"revision\": 1,\n    \"last_action\": 1,\n    \"cycles\": {\n      \"requirements\": [\n        {\n          \"cycle\": 1,\n          \"state\": \"in-review\",\n          \"rounds\": 1,\n          \"round_open\": true,\n          \"subject\": \"1:3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\",\n          \"author_models\": [\n            \"claude-opus-5-6\"\n          ],\n          \"reviewers\": [\n            {\n              \"name\": \"astra-6-3\",\n              \"provider\": \"codex\",\n              \"model\": \"gpt-6.3-astra\",\n              \"status\": \"active\",\n              \"last_verdict_round\": 0\n            },\n            {\n              \"name\": \"neon-4\",\n              \"provider\": \"antigravity\",\n              \"model\": \"gemini-4-neon\",\n              \"status\": \"active\",\n              \"last_verdict_round\": 0\n            }\n          ],\n          \"approvals\": {},\n          \"findings\": {},\n          \"fixes\": {},\n          \"dispatched\": [\n            \"astra-6-3\",\n            \"neon-4\"\n          ],\n          \"excluded\": [],\n          \"advice\": \"none\",\n          \"events\": [\n            {\n              \"n\": 1,\n              \"kind\": \"input\",\n              \"file\": \"review/rounds/requirements-c1-001-input.json\",\n              \"sha256\": \"261d2d75ab6dc0efcf67df58953bf4764691ea74561bdaa4d9a24a54ab8d7431\"\n            }\n          ]\n        }\n      ]\n    }\n  }\n}\n",
+        "review/rounds/requirements-c1-001-input.json": "{\"version\":1,\"type\":\"requirements\",\"cycle\":1,\"n\":1,\"kind\":\"input\",\"at\":\"2026-12-30T04:07:59.180Z\",\"redactions\":0,\"data\":{\"round\":1,\"subject\":\"1:3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\",\"artifact\":{\"path\":\".spec/specs/open-round/requirements.md\",\"revision\":1,\"sha256\":\"3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6\"},\"authors\":[{\"model\":\"claude-opus-5-6\",\"normalized\":\"claude-opus-5-6\",\"source\":\"session\"}],\"reviewers\":[{\"name\":\"astra-6-3\",\"provider\":\"codex\",\"model\":\"gpt-6.3-astra\",\"dispatch\":\"sent\",\"first\":true,\"findings\":[],\"comparison\":\"none\"},{\"name\":\"neon-4\",\"provider\":\"antigravity\",\"model\":\"gemini-4-neon\",\"dispatch\":\"sent\",\"first\":true,\"findings\":[],\"comparison\":\"none\"}],\"responses\":[],\"section_index\":[{\"key\":\"Requirements\",\"start\":1,\"end\":1,\"sha256\":\"764d4c148b84cc64c802169b55a8da4c9098fed76b02c2601b80bb0b467c886e\"},{\"key\":\"FR-1\",\"start\":2,\"end\":9,\"sha256\":\"289805f1c6e827a5f8ff0f7784c21a53c8d101048d3f3e55bbe20eb2473d1747\"},{\"key\":\"NFR-1\",\"start\":10,\"end\":15,\"sha256\":\"f1531ab1a4b7e265316a71a6f1c5795d6e829f7e62fde96dabd215b20b6c64ce\"}]}}\n"
+      },
+      "status": {
+        "featureName": "open-round",
+        "phase": "requirements",
+        "currentPhase": "requirements",
+        "nextAction": {
+          "kind": "review-round",
+          "phase": "requirements"
+        },
+        "blockers": [],
+        "phases": {
+          "requirements": {
+            "generated": true,
+            "approved": false,
+            "revision": 1,
+            "artifactSha256": "3f41e19b0de730576819926c2b6350a597501b89a82dd5e1e73452bf839b84b6",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "design": {
+            "generated": false,
+            "approved": false,
+            "revision": 0,
+            "validation": {
+              "status": "not-run",
+              "blockers": []
+            }
+          },
+          "tasks": {
+            "generated": false,
+            "approved": false,
+            "revision": 0,
+            "validation": {
+              "status": "not-run",
+              "blockers": []
+            }
+          }
+        },
+        "checkpoint": {
+          "required": false,
+          "reviewed": false
+        },
+        "evidenceMode": "verified",
+        "gates": {
+          "requirements": {
+            "cycle": 1,
+            "round": 1,
+            "limit": 5,
+            "state": "in-review",
+            "roundOpen": true,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "design": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "tasks": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "gateRevision": 1,
+          "code": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0,
+            "gate": "open"
+          },
+          "regression": "pending"
+        },
+        "guide": "Read \"Dispatch\" in ../sdd-model-setup/references/review-rounds.md. Start all reviewers in parallel, then record every result."
+      },
+      "summary": {
+        "featureName": "open-round",
+        "type": "requirements",
+        "cycle": 1,
+        "round": 1,
+        "limit": 5,
+        "state": "in-review",
+        "roundOpen": true,
+        "openFindings": 0,
+        "requiredFixes": 0,
+        "gateRevision": 1,
+        "guide": "Read \"Dispatch\" in ../sdd-model-setup/references/review-rounds.md. Start all reviewers in parallel, then record every result.",
+        "findings": [],
+        "suggestions": [],
+        "results": []
+      }
+    },
+    "not-gated": {
+      "name": "not-gated",
+      "files": {
+        "design.md": "# Design\n## Requirements Traceability\nFR-1, NFR-1\n## Architecture and Data Flow\nRequest to service to store.\n## Components and Interfaces\nCheckout service and order store.\n## Failure Handling\nFailures do not leave partial writes.\n## Verification\nFocused unit checks.\n### D-1: Atomic order creation\n**Covers:** FR-1, NFR-1\n**Decision:** Commit the order atomically.\n**Failure behavior:** Roll back the transaction.\n**Verification:** Exercise successful and failed commits.",
+        "requirements.md": "# Requirements\n### FR-1: Checkout FR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. A persisted order is returned:\n   1. with a number\n   2. with a date\n2. A second order is refused.\n### NFR-1: Checkout NFR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. The answer needs 100 ms.",
+        "spec.json": "{\n  \"schema_version\": 5,\n  \"feature_name\": \"not-gated\",\n  \"description\": \"The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.\",\n  \"language\": \"en\",\n  \"phase\": \"implementation\",\n  \"created_at\": \"2026-12-30T04:07:59.187Z\",\n  \"updated_at\": \"2026-12-30T04:07:59.218Z\",\n  \"approvals\": {\n    \"requirements\": {\n      \"generated\": true,\n      \"approved\": true,\n      \"revision\": 1,\n      \"artifact_sha256\": \"665bb965b324ccb708e4f72a570e72d341190304fae96a35b6f2f38d78afca5f\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.188Z\",\n        \"blockers\": []\n      }\n    },\n    \"design\": {\n      \"generated\": true,\n      \"approved\": true,\n      \"revision\": 1,\n      \"artifact_sha256\": \"9e1051c0fe22be23a2b9f8f71a874f863e6700e0110163c79a3785fbfb6da10b\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.195Z\",\n        \"blockers\": []\n      }\n    },\n    \"tasks\": {\n      \"generated\": true,\n      \"approved\": true,\n      \"revision\": 1,\n      \"artifact_sha256\": \"86ac762ce023e62447946547c16161aca90bb8a415db2ae5af82f1dfdd0e9f8a\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.202Z\",\n        \"blockers\": []\n      }\n    }\n  },\n  \"workflow_options\": {\n    \"review_test_cases\": false\n  },\n  \"checkpoints\": {\n    \"test_cases\": {\n      \"required\": false,\n      \"reviewed\": false\n    }\n  },\n  \"implementation\": {\n    \"revision\": 1,\n    \"tasks_revision\": 1,\n    \"legacy_imported\": false,\n    \"tasks\": {\n      \"1.1\": {\n        \"title\": \"Create the order\",\n        \"tdd_required\": false,\n        \"dependencies\": [],\n        \"status\": \"in-progress\",\n        \"evidence\": {},\n        \"planned_artifacts\": [\n          \"src/order.ts\",\n          \"src/checkout.e2e.test.ts\"\n        ],\n        \"observed_artifacts\": [],\n        \"start_tree\": {\n          \"status\": \"unavailable\",\n          \"reason\": \"not-a-git-repo\"\n        }\n      }\n    }\n  }\n}\n",
+        "tasks.md": "# Tasks\n## Tasks\n### 1.1 Create the order\n**Covers:** FR-1, NFR-1, D-1\n**Dependencies:** none\n**TDD:** not-applicable — a stored feature of an earlier version\n**Affected artifacts:** src/order.ts, src/checkout.e2e.test.ts\n**Acceptance criteria:** 1. The order is atomic.\n**Verification:** Run the order test.\n"
+      },
+      "status": {
+        "featureName": "not-gated",
+        "phase": "implementation",
+        "currentPhase": "implementation",
+        "nextAction": {
+          "kind": "continue-task",
+          "taskNumber": "1.1",
+          "taskState": "in-progress"
+        },
+        "blockers": [],
+        "phases": {
+          "requirements": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "665bb965b324ccb708e4f72a570e72d341190304fae96a35b6f2f38d78afca5f",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "design": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "9e1051c0fe22be23a2b9f8f71a874f863e6700e0110163c79a3785fbfb6da10b",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "tasks": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "86ac762ce023e62447946547c16161aca90bb8a415db2ae5af82f1dfdd0e9f8a",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          }
+        },
+        "checkpoint": {
+          "required": false,
+          "reviewed": false
+        },
+        "implementation": {
+          "revision": 1,
+          "completed": 0,
+          "total": 1,
+          "active": 1,
+          "blocked": 0,
+          "tasks": {
+            "1.1": {
+              "status": "in-progress",
+              "evidence": {},
+              "binding": "unbound"
+            }
+          }
+        },
+        "evidenceMode": "verified"
+      },
+      "completed": {
+        "featureName": "not-gated",
+        "taskNumber": "1.1",
+        "taskState": "completed",
+        "revision": 2,
+        "nextAction": {
+          "kind": "complete"
+        },
+        "handoff": {
+          "status": "published",
+          "path": "<root>/.spec/specs/not-gated/context/handoff.md",
+          "fingerprint": "<varies>",
+          "payloadEstimatedTokens": 464
+        },
+        "evidenceMode": "verified",
+        "observed": {
+          "exitCode": 0,
+          "outputSha256": "<varies>",
+          "outputExcerpt": "<varies>",
+          "durationMs": "<varies>",
+          "truncated": false,
+          "redactions": 0
+        }
+      },
+      "statusAfter": {
+        "featureName": "not-gated",
+        "phase": "implementation-completed",
+        "currentPhase": "implementation-completed",
+        "nextAction": {
+          "kind": "complete"
+        },
+        "blockers": [],
+        "phases": {
+          "requirements": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "665bb965b324ccb708e4f72a570e72d341190304fae96a35b6f2f38d78afca5f",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "design": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "9e1051c0fe22be23a2b9f8f71a874f863e6700e0110163c79a3785fbfb6da10b",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "tasks": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "86ac762ce023e62447946547c16161aca90bb8a415db2ae5af82f1dfdd0e9f8a",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          }
+        },
+        "checkpoint": {
+          "required": false,
+          "reviewed": false
+        },
+        "implementation": {
+          "revision": 2,
+          "completed": 1,
+          "total": 1,
+          "active": 0,
+          "blocked": 0,
+          "tasks": {
+            "1.1": {
+              "status": "completed",
+              "evidence": {
+                "verification": "engine"
+              },
+              "binding": "unbound"
+            }
+          }
+        },
+        "evidenceMode": "verified",
+        "verificationBinding": "unavailable"
+      }
+    },
+    "owner-task": {
+      "name": "owner-task",
+      "files": {
+        "design.md": "# Design\n## Requirements Traceability\nFR-1, NFR-1\n## Architecture and Data Flow\nRequest to service to store.\n## Components and Interfaces\nCheckout service and order store.\n## Failure Handling\nFailures do not leave partial writes.\n## Verification\nFocused unit checks.\n### D-1: Atomic order creation\n**Covers:** FR-1, NFR-1\n**Decision:** Commit the order atomically.\n**Failure behavior:** Roll back the transaction.\n**Verification:** Exercise successful and failed commits.",
+        "requirements.md": "# Requirements\n### FR-1: Checkout FR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. A persisted order is returned:\n   1. with a number\n   2. with a date\n2. A second order is refused.\n### NFR-1: Checkout NFR-1\n**Objective:** Complete checkout\n**EARS Specification:** WHEN a cart is valid, THE system SHALL create an order.\n**Acceptance Criteria:**\n1. The answer needs 100 ms.",
+        "spec.json": "{\n  \"schema_version\": 5,\n  \"feature_name\": \"owner-task\",\n  \"description\": \"The goal is to let a shopper complete checkout for developers and users. This feature provides an order transaction and supports a latency measurement. Success criteria measure that 100% of valid carts create exactly one persisted order.\",\n  \"language\": \"en\",\n  \"phase\": \"implementation\",\n  \"created_at\": \"2026-12-30T04:07:59.235Z\",\n  \"updated_at\": \"2026-12-30T04:07:59.260Z\",\n  \"approvals\": {\n    \"requirements\": {\n      \"generated\": true,\n      \"approved\": true,\n      \"revision\": 1,\n      \"artifact_sha256\": \"665bb965b324ccb708e4f72a570e72d341190304fae96a35b6f2f38d78afca5f\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.237Z\",\n        \"blockers\": []\n      }\n    },\n    \"design\": {\n      \"generated\": true,\n      \"approved\": true,\n      \"revision\": 1,\n      \"artifact_sha256\": \"9e1051c0fe22be23a2b9f8f71a874f863e6700e0110163c79a3785fbfb6da10b\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.241Z\",\n        \"blockers\": []\n      }\n    },\n    \"tasks\": {\n      \"generated\": true,\n      \"approved\": true,\n      \"revision\": 1,\n      \"artifact_sha256\": \"a7c39872a38a3c216ea424d1307863c109b34d2863fa0263c3ef0b2299f5cca8\",\n      \"validation\": {\n        \"status\": \"passed\",\n        \"checked_at\": \"2026-12-30T04:07:59.249Z\",\n        \"blockers\": []\n      }\n    }\n  },\n  \"workflow_options\": {\n    \"review_test_cases\": false\n  },\n  \"checkpoints\": {\n    \"test_cases\": {\n      \"required\": false,\n      \"reviewed\": false\n    }\n  },\n  \"review_gates\": {\n    \"version\": 1,\n    \"revision\": 1,\n    \"last_action\": 0,\n    \"cycles\": {},\n    \"feature_start\": {\n      \"status\": \"unavailable\",\n      \"reason\": \"not-a-git-repo\"\n    }\n  },\n  \"implementation\": {\n    \"revision\": 1,\n    \"tasks_revision\": 1,\n    \"legacy_imported\": false,\n    \"tasks\": {\n      \"1.1\": {\n        \"title\": \"Create the order\",\n        \"tdd_required\": false,\n        \"dependencies\": [],\n        \"status\": \"in-progress\",\n        \"evidence\": {},\n        \"planned_artifacts\": [\n          \"src/order.ts\",\n          \"src/checkout.e2e.test.ts\"\n        ],\n        \"observed_artifacts\": [],\n        \"start_tree\": {\n          \"status\": \"unavailable\",\n          \"reason\": \"not-a-git-repo\"\n        }\n      }\n    }\n  }\n}\n",
+        "tasks.md": "# Tasks\n## Tasks\n### 1.1 Create the order\n**Covers:** FR-1, NFR-1, D-1\n**Dependencies:** none\n**TDD:** not-applicable — a stored feature of an earlier version\n**Affected artifacts:** src/order.ts, src/checkout.e2e.test.ts\n**Acceptance criteria:** 1. The order is atomic.\n**Verification:** Run the order test.\n## Acceptance regression map\n### E2E-1: Case 1\n**Covers:** FR-1.1, FR-1.2\n**Owner task:** 1.1\n**Test file:** src/checkout.e2e.test.ts\n**Given:** A valid cart.\n**When:** The shopper pays.\n**Then:** One order exists.\n### Not applicable\n\n- NFR-1.1: not-applicable — a unit test measures the time."
+      },
+      "status": {
+        "featureName": "owner-task",
+        "phase": "implementation",
+        "currentPhase": "implementation",
+        "nextAction": {
+          "kind": "continue-task",
+          "taskNumber": "1.1",
+          "taskState": "in-progress"
+        },
+        "blockers": [],
+        "phases": {
+          "requirements": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "665bb965b324ccb708e4f72a570e72d341190304fae96a35b6f2f38d78afca5f",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "design": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "9e1051c0fe22be23a2b9f8f71a874f863e6700e0110163c79a3785fbfb6da10b",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          },
+          "tasks": {
+            "generated": true,
+            "approved": true,
+            "revision": 1,
+            "artifactSha256": "a7c39872a38a3c216ea424d1307863c109b34d2863fa0263c3ef0b2299f5cca8",
+            "validation": {
+              "status": "passed",
+              "checkedAt": "<varies>",
+              "blockers": []
+            }
+          }
+        },
+        "checkpoint": {
+          "required": false,
+          "reviewed": false
+        },
+        "implementation": {
+          "revision": 1,
+          "completed": 0,
+          "total": 1,
+          "active": 1,
+          "blocked": 0,
+          "tasks": {
+            "1.1": {
+              "status": "in-progress",
+              "evidence": {},
+              "binding": "unbound"
+            }
+          }
+        },
+        "evidenceMode": "verified",
+        "gates": {
+          "requirements": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "design": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "tasks": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0
+          },
+          "gateRevision": 1,
+          "regressionCommand": [
+            "npm",
+            "run",
+            "test:e2e"
+          ],
+          "code": {
+            "cycle": 1,
+            "round": 0,
+            "limit": 5,
+            "state": "not-started",
+            "roundOpen": false,
+            "openFindings": 0,
+            "requiredFixes": 0,
+            "gate": "open"
+          },
+          "regression": "pending"
+        },
+        "guide": "Read \"Implementation\" in ../sdd-model-setup/references/review-rounds.md. Continue with the task that status names."
+      }
+    }
+  },
+  "config": {
+    "evidence": {
+      "regressionCommand": [
+        "npm",
+        "run",
+        "test:e2e"
+      ],
+      "regressionCommandChanges": 1,
+      "regressionCommandChangeId": "4706903c-b930-48d2-b583-a05af21d457b"
+    }
+  },
+  "modelRoles": [
+    {
+      "yaml": "modelRoles:\n  planner:\n    claudeCode: { model: claude-opus-5-5, effort: high }\n    codex: openai-codex/gpt-6-sol:xhigh\n    omp: openai-codex/gpt-6-sol:xhigh\n  implementer:\n    claudeCode: { model: claude-sonnet-5-5, effort: medium }\n    codex: openai-codex/gpt-6-luna:medium\n    omp: openai-codex/gpt-6-luna:medium\n",
+      "status": 0,
+      "stdout": "Model roles valid (<root>/roles.yaml); orchestrator: auto\nNotice: Claude Code: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\nNotice: Codex: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\nNotice: OMP: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\n",
+      "stderr": ""
+    },
+    {
+      "yaml": "orchestrator: t3-code\nmodelRoles:\n  architect:\n    t3Code: { providerInstanceId: claudeAgent, model: claude-fable-5-2, options: { effort: high }, dispatch: ask-once }\n  reviewer:\n    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra, options: { reasoningEffort: xhigh }, dispatch: ask-once }\napprovalConsensus:\n  enabled: true\n  phases: [requirements, design, tasks]\n  t3Code:\n    - name: fable-5-2\n      providerInstanceId: claudeAgent\n      model: claude-fable-5-2\n      options: { effort: high }\n    - name: astra-6-3\n      providerInstanceId: codex\n      model: gpt-6.3-astra\n      options: { reasoningEffort: xhigh }\n",
+      "status": 0,
+      "stdout": "Model roles valid (<root>/roles.yaml); orchestrator: t3-code\nOrchestrator roles: architect, reviewer\nApproval consensus: enabled (requirements, design, tasks; reviewers: fable-5-2, astra-6-3)\nNotice: T3 Code: architect and the consensus reviewer fable-5-2 use the same model, so the review is not independent. Set another model for one of them.\n",
+      "stderr": ""
+    },
+    {
+      "yaml": "orchestrator: orca\nmodelRoles:\n  reviewer:\n    orca: { agent: codex, model: gpt-6.3-astra, effort: xhigh, dispatch: ask-once }\n  implementer:\n    orca: { agent: claude, model: claude-sonnet-5-6, effort: medium, dispatch: inline, isolation: worktree }\n",
+      "status": 0,
+      "stdout": "Model roles valid (<root>/roles.yaml); orchestrator: orca\nOrchestrator roles: reviewer, implementer\n",
+      "stderr": ""
+    },
+    {
+      "yaml": "orchestrator: auto\nmodelRoles:\n  planner:\n    claudeCode: { model: claude-opus-5-5, effort: high }\n    t3Code: { providerInstanceId: claudeAgent, model: claude-fable-5-2, options: { effort: high } }\n    orca: { agent: claude, model: claude-fable-5-2, effort: high }\napprovalConsensus:\n  enabled: false\n  phases: [requirements, design, tasks]\n  t3Code:\n    - name: fable-5-2\n      providerInstanceId: claudeAgent\n      model: claude-fable-5-2\n      options: { effort: high }\n  orca:\n    - name: astra-6-3\n      agent: codex\n      model: gpt-6.3-astra\n      effort: xhigh\n",
+      "status": 0,
+      "stdout": "Model roles valid (<root>/roles.yaml); orchestrator: auto\nOrchestrator roles: planner\nApproval consensus: disabled (saved reviewers: fable-5-2, astra-6-3)\nNotice: Claude Code: planner and reviewer use the same model, so the review is not independent. Set another model for one of them.\nNotice: T3 Code: planner and the consensus reviewer fable-5-2 use the same model, so the review is not independent. Set another model for one of them.\n",
+      "stderr": ""
+    }
+  ]
+}
