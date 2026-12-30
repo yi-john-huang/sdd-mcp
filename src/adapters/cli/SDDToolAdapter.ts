@@ -268,12 +268,14 @@ export class SDDToolAdapter {
       projectRoot,
       featureName: this.requireFeatureName(args.featureName),
       taskNumber: args.taskNumber as string,
-      action: args.action as "start" | "record-red" | "record-green" | "complete" | "block",
+      action: args.action as "start" | "record-red" | "record-green" | "complete" | "block" | "record-e2e" | "defer-e2e",
       expectedRevision: args.expectedRevision as number,
       evidence: args.evidence as { command: string; exitCode: number; summary: string } | undefined,
       run: args.run as { argv: readonly string[] } | undefined,
       affectedArtifacts: args.affectedArtifacts as string[] | undefined,
       blocker: args.blocker as string | undefined,
+      cases: args.cases as string[] | undefined,
+      reason: args.reason as string | undefined,
     });
   }
 

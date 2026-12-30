@@ -20,7 +20,29 @@ const RULES: ReadonlyArray<readonly [topic: string, heading: string, sentence: s
   ['loop on', 'Candidates', 'On T3 Code and Orca, the loop is on for a phase when `approvalConsensus.enabled` is true, `phases` contains the phase, and one or more candidates are independent.'],
   ['the reviewer question', 'Candidates', 'ask one time for each session: "May independent reviewer agents run?" The same answer applies to the code review gate.'],
   ['loop off', 'Candidates', 'In every other case the loop is off: start no reviewer and ask the approval question of the Skill.'],
-  ['zero independent reviewers', 'Candidates', 'With zero independent reviewers, show exactly one notice line with the reason, start no reviewer, and give the review to the human.'],
+  ['zero independent reviewers', 'Candidates', 'With zero independent reviewers and no independent fallback, show exactly one notice line with the reason, start no reviewer, and give the review to the human.'],
+  ['the fallback as a candidate', 'Candidates', 'An independent fallback entry of the active orchestrator counts as an independent candidate. Send it only as `fallback`, and never in `reviewers`.'],
+  ['every reviewer of a phase', 'Spec review round', 'Send every configured reviewer and the fallback in the `open` call of round 1, also when only the fallback is independent.'],
+  ['every reviewer of the code', 'Code review gate', 'Send every configured reviewer and the fallback in the `open` call of round 1, also when only the fallback is independent.'],
+  ['a round in parts', 'Dispatch', 'Send `record` each time that a run ends. A call has one or more entries in `verdicts`, and a round can have more than one call.'],
+  ['a failed run', 'Dispatch', 'Report a run that failed, or that the provider refused, at once. Do not wait for the other runs.'],
+  ['the reasons', 'Dispatch', '`provider-refused`, `run-failed`, `time-limit`, or `no-verdict`'],
+  ['a waiting reviewer', 'Unavailable reviewer', 'This section applies only when a result names a reviewer in `waiting`.'],
+  ['rule 1 of the deadline', 'Fallback reviewer and time limit', '1. When a result has a handoff for the fallback, start the fallback at once and alone. Do not wait for the other runs.'],
+  ['rule 2 of the deadline', 'Fallback reviewer and time limit', '2. Report a run that failed, or that the provider refused, at once with one `record` entry.'],
+  ['rule 3 of the deadline', 'Fallback reviewer and time limit', '3. Use the wake call of the host and route when the table has one.'],
+  ['rule 4 of the deadline', 'Fallback reviewer and time limit', '4. At each event of the session while a round is open, compare the time with each deadline.'],
+  ['rule 5 of the deadline', 'Fallback reviewer and time limit', 'stop the run when the host permits it, then report `time-limit`. On `ReviewDeadlineNotReached`, wait for the next event.'],
+  ['rule 6 of the deadline', 'Fallback reviewer and time limit', '6. On a route with no wake call, state the earliest deadline as a clock time before the turn ends.'],
+  ['follow-ups before the approval', 'Approval question', 'Show each pending follow-up first, as "Follow-up list" describes.'],
+  ['an approval in an open round', 'Approval question', 'When a round is open, send `stop`, show the new summary with each finding and follow-up, and then ask.'],
+  ['a decision in an open round', 'Human decision', 'When a round is open, send `stop`, show the new summary with each finding and follow-up, and then ask.'],
+  ['follow-ups before the code decision', 'Code review decision', 'Show each pending follow-up first, as "Follow-up list" describes.'],
+  ['follow-ups at the completion', 'Completion', '`review-follow-ups`: follow "Follow-up list".'],
+  ['the covering run', 'Implementation', 'Record a passing e2e run before or with the completion of each owner task, as "E2E check of an owner task" describes.'],
+  ['record-e2e', 'E2E check of an owner task', 'the regression command alone, or this command with an optional `--` and one or more mapped test files of the task'],
+  ['a deferred case', 'E2E check of an owner task', 'Send `defer-e2e` only after a clear answer of the human in the current turn.'],
+  ['report: replacements', 'Execution report', 'each replacement with its reason; the count of follow-ups; the covering run of each completed owner task; each deferred case;'],
   ['parallel dispatch', 'Dispatch', 'Start all reviewers of the round in parallel, read-only, each with its own provider and model.'],
   ['no retry', 'Dispatch', 'Never retry a failed reviewer run automatically, and never change a provider or a model by yourself.'],
   ['unchanged texts', 'Dispatch', 'Pass each text unchanged, with nothing added.'],
@@ -93,13 +115,45 @@ describe('the shared review reference', () => {
   });
 
   it('should name every action of both tools', () => {
-    for (const action of ['open', 'record', 'choose', 'decide', 'respond', 'confirm', 'advise-open', 'advise-record', 'start-cycle', 'summary', 'check-command', 'set-command', 'regression', 'fix-red', 'fix-green', 'fix-check', 'finish']) {
+    for (const action of ['open', 'record', 'choose', 'decide', 'respond', 'confirm', 'advise-open', 'advise-record', 'start-cycle', 'summary', 'follow-up', 'record-e2e', 'defer-e2e', 'check-command', 'set-command', 'regression', 'fix-red', 'fix-green', 'fix-check', 'finish']) {
       expect(reference).toContain(`\`${action}\``);
     }
   });
 });
 
+describe('the table of the wake calls', () => {
+  const rows = section('Fallback reviewer and time limit').split('\n').filter((line) => /^\| (?!Route|-)/.test(line)).map((line) => line.split('|').slice(1, 4).map((cell) => cell.trim()));
+
+  it('should have one row for each route, and a call for each wake', () => {
+    expect(rows.map(([route]) => route)).toEqual(['T3 Code, `delegate_task`', 'Orca worker', 'Claude Code, reviewer agent', 'Codex, reviewer agent', 'OMP, reviewer agent', 'Antigravity CLI, reviewer agent']);
+    const calls: Record<string, string[]> = { 'Claude Code': ['`Bash`', '`TaskStop`'], Codex: ['`wait_agent`'], OMP: ['`bash`', '`wait`', '`write proc://<id>/kill`'], 'Antigravity CLI': ['`schedule`', '`DurationSeconds`', '`manage_task`'] };
+    for (const [route, behavior, call] of rows as Array<[string, string, string]>) {
+      const expected = calls[route.split(',')[0]!];
+      expect([route, behavior]).toEqual([route, expected ? 'Wakes at the deadline' : 'Next event']);
+      for (const name of expected ?? ['No wake']) expect(call).toContain(name);
+    }
+  });
+});
+
 describe('the Skills and the reviewer agent', () => {
+  it('should tell the parent of an owner task about the covering run', () => {
+    const skill = read('skills/sdd-implement/SKILL.md');
+    expect(skill).toContain('An owner task of e2e cases also needs a passing `record-e2e` run before or with COMPLETE.');
+    expect(Buffer.byteLength(skill)).toBeLessThanOrEqual(4_000);
+  });
+
+  it('should state the owner task rule in the tasks reference', () => {
+    const text = read('skills/sdd-tasks/REFERENCE.md');
+    for (const sentence of ['Give each e2e case the first task after which the case can pass as its owner task.', 'The owner task completes only with a passing e2e run.', 'Give cases of different owner tasks different test files, or skip the later cases in the test code until their owner task.']) expect(text).toContain(sentence);
+  });
+
+  it('should offer the fallback and the time limits in the setup Skill', () => {
+    const skill = read('skills/sdd-model-setup/SKILL.md');
+    for (const part of ['`reviewRounds.fallback`', '`reviewRounds.timeLimitMinutes`']) expect(skill).toContain(part);
+    const examples = [...read('skills/sdd-model-setup/REFERENCE.md').matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1] as string).filter((yaml) => yaml.includes('reviewRounds:'));
+    expect(examples).toHaveLength(1);
+  });
+
   const POINTER = 'When a result has a `guide`, read and follow its section.';
 
   it.each(['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement'])('should point %s to the guide in one short line', (skill) => {

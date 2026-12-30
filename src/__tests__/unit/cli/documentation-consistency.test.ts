@@ -489,6 +489,39 @@ describe('documented review rounds and gates', () => {
     expect(content).toMatch(/the human (?:decides|makes the final decision)/i);
   });
 
+  it.each([['docs/QUICK-GUIDE.md', quick], ['README.md', readme], ['AGENTS.md', agents]])('%s names the fallback, the time limit, the follow-ups, and the e2e check', (_name, content) => {
+    for (const term of [/fallback reviewer/i, /time limit/i, /follow-ups?/i, /passing e2e run/i]) expect(content).toMatch(term);
+  });
+
+  it('describes faster review rounds in the workflow guide', () => {
+    for (const heading of ['### Full and fix reviews', '### Fallback reviewer and time limit', '### Follow-up list', '### E2E check of an owner task']) expect(workflow.split('\n')).toContain(heading);
+    for (const part of ['30 blocking findings', '12 blocking findings', '`follow-up`', '`record-e2e`', '`defer-e2e`', '`E2ERunMissing`', '`E2ETestMissing`', '`ReviewDeadlineNotReached`', 'one time in a cycle', 'at most one unusual event']) expect(workflow).toContain(part);
+  });
+
+  it('has the same table of wake calls as the review rules', () => {
+    const rows = (text: string): string[] => text.split('\n').filter((line) => /^\| (?:T3 Code, `delegate_task`|Orca worker|.*, reviewer agent) \|/.test(line));
+    const rules = rows(read('skills/sdd-model-setup/references/review-rounds.md'));
+    expect(rules).toHaveLength(6);
+    expect(rows(workflow)).toEqual(rules);
+  });
+
+  it('states the limits of the new checks', () => {
+    for (const claim of ['that a reviewer had no quota', 'that a reproduction is true', 'that a `caused_by` value is the real cause', 'that a `confirms` value names the same defect', 'that a named fallback comes from the user config', 'that the human gave an answer', 'that the regression command runs each mapped test']) {
+      expect(workflow).toContain(claim);
+    }
+    expect(workflow).toContain('An added path does not always make a run smaller, because this depends on the test runner.');
+  });
+
+  it('describes the review settings of the user config with one example', () => {
+    for (const part of ['`reviewRounds.fallback`', '`reviewRounds.timeLimitMinutes`', '10 to 180', 'reviewRounds:\n  fallback:\n    t3Code:', 'Version 7.2.1 rejects the `reviewRounds` section.']) expect(routing).toContain(part);
+    expect(routing).toMatch(/warning.*fallback/i);
+  });
+
+  it('states what version 7.2.1 does with a new feature', () => {
+    const unreleased = read('CHANGELOG.md').split('## [Unreleased]')[1]!.split('## [7.2.1]')[0]!;
+    for (const part of ['reviewRounds', 'follow-up', 'record-e2e', 'defer-e2e', 'Version 7.2.1 stops with an error on a feature with version 2 of the gate state, and it changes nothing in the feature.']) expect(unreleased).toContain(part);
+  });
+
   it('states what the runtime cannot prove', () => {
     expect(workflow).toContain('The runtime checks the binding and the order of records. It does not check the identity of the party that produced a verdict, a model name, or a human answer.');
   });

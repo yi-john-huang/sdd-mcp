@@ -11,6 +11,7 @@ import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFile
 import { checkClarity } from '../../helpers/message-clarity';
 import { extractMessagesFromSource } from '../../helpers/message-extractor';
 import { createEngine, design, initializeUngated, requirements, specBytes, specPathOf } from '../workflow/evidence-harness';
+import { makeLegacy } from './gated-project';
 
 const FEATURE = 'payments';
 const authors = [{ model: 'claude-opus-5-6', source: 'session' as const }];
@@ -37,8 +38,11 @@ describe('ReviewRoundService: open and record', () => {
   });
   const open = (fields: Partial<ReviewRoundRequest> = {}) => call('open', { authors, reviewers: [astra, neon], ...fields });
   const verdict = (reviewer: string, overrides: Record<string, unknown> = {}): string => JSON.stringify({
-    reviewer, type: 'requirements', round: 1, subject: { revision: submitted.revision, artifact_sha256: submitted.sha }, result: 'approve', findings: [], answers: [], ...overrides,
+    reviewer, type: 'requirements', round: 1, subject: { revision: submitted.revision, artifact_sha256: submitted.sha }, result: 'approve', complete: true, findings: [], answers: [], ...overrides,
   });
+  /** Opens round 1 of a cycle that keeps the rules of version 7.2.1; its verdicts have no `complete`. */
+  const openLegacy = async () => { await open(); await makeLegacy(specPathOf(projectRoot, FEATURE), 'requirements'); };
+  const legacy = { complete: undefined };
   const blocking = { id: 'A-1', class: 'blocking', location: 'FR-1', statement: 'No limit.', proposed_change: 'State one.' };
 
   /** The error of a call, after a check that `spec.json` did not change. */
@@ -81,10 +85,25 @@ describe('ReviewRoundService: open and record', () => {
     for (const part of ['`astra-6-3`', '.spec/specs/payments/requirements.md', '.spec/specs/payments/review/rounds/requirements-c1-001-input.json', submitted.sha]) expect(text).toContain(part);
   });
 
-  it('records verdicts, gives cycle IDs, and keeps each verdict as it was sent', async () => {
+  it('makes each new cycle a rules-2 cycle, and an older cycle with a round stays as it is', async () => {
+    const cycles = async () => (await spec()).review_gates;
     await open();
-    const sent = verdict('astra-6-3', { result: 'reject', findings: [blocking, { ...blocking, id: 'A-2', class: 'suggestion' }] });
-    const result = await call('record', { verdicts: [{ reviewer: 'astra-6-3', verdict: sent }, { reviewer: 'neon-4', verdict: verdict('neon-4') }] });
+    expect(await cycles()).toMatchObject({ version: 2, cycles: { requirements: [{ rules: 2, time_limit_minutes: 30, reviewers: [{ line: 1, owes_full: true }, { line: 2 }] }] } });
+    await makeLegacy(specPathOf(projectRoot, FEATURE), 'requirements');
+    expect(await cycles()).toMatchObject({ version: 1 });
+    await call('record', { verdicts: ['astra-6-3', 'neon-4'].map((reviewer) => ({ reviewer, verdict: verdict(reviewer, reviewer === 'neon-4' ? { ...legacy, result: 'reject', findings: [blocking] } : legacy) })) });
+    await open({ reviewers: undefined, responses: [{ finding: 'F1', response: 'disputed', reason: 'It is in FR-1.' }] });
+    expect((await cycles()).cycles.requirements[0]).not.toHaveProperty('rules');
+    expect(await cycles()).toMatchObject({ version: 1 });
+    await call('stop');
+    await call('start-cycle', { instruction: 'Start again.' });
+    expect(await cycles()).toMatchObject({ version: 2, cycles: { requirements: [{ cycle: 1 }, { cycle: 2, rules: 2, state: 'not-started' }] } });
+  });
+
+  it('records verdicts of a cycle of version 7.2.1, gives cycle IDs, and keeps each verdict as it was sent', async () => {
+    await openLegacy();
+    const sent = verdict('astra-6-3', { ...legacy, result: 'reject', findings: [blocking, { ...blocking, id: 'A-2', class: 'suggestion' }] });
+    const result = await call('record', { verdicts: [{ reviewer: 'astra-6-3', verdict: sent }, { reviewer: 'neon-4', verdict: verdict('neon-4', legacy) }] });
     expect(result).toMatchObject({
       state: 'in-review', round: 1, roundOpen: false, openFindings: 1, gateRevision: 2, guide: guide('respond'),
       verdicts: [{ reviewer: 'astra-6-3', status: 'reject', findings: ['F1', 'F2'] }, { reviewer: 'neon-4', status: 'approve', findings: [] }],
@@ -104,9 +123,9 @@ describe('ReviewRoundService: open and record', () => {
     expect(await refused(() => open({ reviewers: undefined }))).toMatchObject({ code: 'ReviewCycleClosed' });
   });
 
-  it('makes a reviewer unavailable for a bad verdict or no verdict, with the reason', async () => {
-    await open();
-    const result = await call('record', { verdicts: [{ reviewer: 'astra-6-3', verdict: verdict('astra-6-3', { round: 2 }) }, { reviewer: 'neon-4', unavailable: 'quota is used up' }] });
+  it('makes a reviewer of a cycle of version 7.2.1 unavailable for a bad verdict or no verdict, with the reason', async () => {
+    await openLegacy();
+    const result = await call('record', { verdicts: [{ reviewer: 'astra-6-3', verdict: verdict('astra-6-3', { ...legacy, round: 2 }) }, { reviewer: 'neon-4', unavailable: 'quota is used up' }] });
     expect(result).toMatchObject({
       state: 'awaiting-choice', guide: guide('choice'),
       verdicts: [{ reviewer: 'astra-6-3', status: 'unavailable', code: 'other-subject' }, { reviewer: 'neon-4', status: 'unavailable', code: 'no-verdict', detail: 'quota is used up' }],
@@ -116,9 +135,9 @@ describe('ReviewRoundService: open and record', () => {
     ]);
   });
 
-  it('refuses a missing, an extra, and an ambiguous entry', async () => {
-    await open();
-    const good = { reviewer: 'neon-4', verdict: verdict('neon-4') };
+  it('refuses a missing, an extra, and an ambiguous entry in a cycle of version 7.2.1', async () => {
+    await openLegacy();
+    const good = { reviewer: 'neon-4', verdict: verdict('neon-4', legacy) };
     for (const verdicts of [undefined, [good], [good, { reviewer: 'other', unavailable: 'x' }], [good, { reviewer: 'astra-6-3' }], [good, { reviewer: 'astra-6-3', verdict: '{}', unavailable: 'x' }]]) {
       expect(await refused(() => call('record', { verdicts }))).toMatchObject({ code: 'InvalidParams' });
     }
@@ -169,7 +188,7 @@ describe('ReviewRoundService: open and record', () => {
     await open({ reviewers: [neon] });
     const round = verdict('neon-4', { result: 'reject', findings: [{ ...blocking, location: 'line:5' }] });
     await submit(`${requirements}\n### FR-2: More\n**Objective:** x\n**EARS Specification:** WHEN x, THE system SHALL y.\n**Acceptance Criteria:** 1. z`, submitted.revision, submitted.sha);
-    expect((await call('record', { verdicts: [{ reviewer: 'neon-4', verdict: round }] })).verdicts).toEqual([{ reviewer: 'neon-4', status: 'reject', findings: ['F1'] }]);
+    expect((await call('record', { verdicts: [{ reviewer: 'neon-4', verdict: round }] })).verdicts).toEqual([{ reviewer: 'neon-4', status: 'reject', counted: 'reject', marks: [], findings: ['F1'] }]);
   });
 
   it('gives GateNotApplicable for a feature that is not gated, with no write', async () => {
@@ -182,8 +201,8 @@ describe('ReviewRoundService: open and record', () => {
 });
 
 describe('guides', () => {
-  it('has at most 16 entries of at most 200 bytes, and one for each cycle state', () => {
-    expect(GUIDE_KEYS.length).toBeLessThanOrEqual(16);
+  it('has at most 17 entries of at most 200 bytes, and one for each cycle state', () => {
+    expect(GUIDE_KEYS.length).toBeLessThanOrEqual(17);
     for (const key of GUIDE_KEYS) {
       expect(Buffer.byteLength(guide(key))).toBeLessThanOrEqual(200);
       expect(guide(key)).toContain('review-rounds.md');

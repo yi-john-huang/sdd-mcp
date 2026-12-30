@@ -7,7 +7,7 @@ import { lookAtTree, observationOf, type ChangeObservation, type ChangeSource } 
 import { regressionCommandSha256 } from './EvidenceSettings.js';
 import { cycleGuide, guide } from './GuideCatalog.js';
 import { isGateRecordValid, type GateContext } from './GateValidity.js';
-import { settle } from './ReviewCycle.js';
+import { hasPendingFollowUp, settle } from './ReviewCycle.js';
 import { ReviewEventStore, type PreparedEvent } from './ReviewEventStore.js';
 import { currentCycle, mutateGates, type ReviewGates } from './ReviewGateState.js';
 import { SpecPathResolver } from './SpecPathResolver.js';
@@ -45,6 +45,10 @@ export interface GateCondition {
   readonly reason: string;
   readonly missing?: readonly string[];
 }
+
+/** A consensus alone does not satisfy the gate while the human must decide about a follow-up. */
+const FOLLOW_UPS_OPEN = 'a follow-up of the code review is not accepted';
+export const isFollowUpCondition = ({ reason }: GateCondition): boolean => reason === FOLLOW_UPS_OPEN;
 
 /** The test files of the map, each one time. */
 export const mappedTestFiles = (tasks: string): string[] => [...new Set(parseAcceptanceMap(tasks).cases.flatMap(({ testFile }) => testFile ?? []))];
@@ -95,7 +99,9 @@ export function openConditions(gates: ReviewGates, view: GateView, subject: stri
   const conditions: GateCondition[] = [];
   if (view.missing.length > 0) conditions.push({ gate: 'regression', reason: 'a mapped test file is missing', missing: view.missing });
   if (view.hasCases && !isGateRecordValid('regression', context)) conditions.push({ gate: 'regression', reason: 'no regression pass is valid for the current content' });
-  if (!satisfiedReview(context)) conditions.push({ gate: 'code-review', reason: 'no code review consensus or human confirmation is valid for the current content' });
+  const review = satisfiedReview(context);
+  if (review === 'consensus' && hasPendingFollowUp(gates.cycles.code ?? [])) conditions.push({ gate: 'code-review', reason: FOLLOW_UPS_OPEN });
+  if (!review) conditions.push({ gate: 'code-review', reason: 'no code review consensus or human confirmation is valid for the current content' });
   return conditions;
 }
 
@@ -104,6 +110,7 @@ export function gateGuide(gates: ReviewGates, view: GateView): string {
   const [first] = gates.completed ? [] : openConditions(gates, view, observeView(gates, view).subject);
   if (!first) return guide('finish');
   if (first.gate === 'regression') return guide('regression');
+  if (isFollowUpCondition(first)) return guide('follow-ups');
   const cycle = currentCycle(gates, 'code');
   return cycleGuide('code', cycle?.state ?? 'not-started', cycle?.round_open ?? false);
 }

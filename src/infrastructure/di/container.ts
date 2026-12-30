@@ -11,6 +11,7 @@ import type {
   ValidationPort,
   JevHttpPort,
   GitPort,
+  Clock,
 } from "../../domain/ports.js";
 
 // Infrastructure adapters
@@ -19,6 +20,7 @@ import { ConsoleLoggerAdapter } from "../adapters/ConsoleLoggerAdapter.js";
 import { AjvValidationAdapter } from "../adapters/AjvValidationAdapter.js";
 import { FetchJevHttpAdapter } from "../adapters/FetchJevHttpAdapter.js";
 import { NodeGitAdapter } from "../adapters/NodeGitAdapter.js";
+import { SystemClockAdapter } from "../adapters/SystemClockAdapter.js";
 
 // MCP components
 import { MCPServer } from "../mcp/MCPServer.js";
@@ -61,6 +63,10 @@ export function createContainer(): Container {
   // JEV advisory checks: HTTPS and git are ports so tests can replace them.
   container.bind<JevHttpPort>(TYPES.JevHttpPort).to(FetchJevHttpAdapter);
   container.bind<GitPort>(TYPES.GitPort).to(NodeGitAdapter);
+  // The server reads the clock offset one time, here at its start.
+  container
+    .bind<Clock>(TYPES.Clock)
+    .toConstantValue(SystemClockAdapter.fromEnvironment(process.env, (line) => console.error(line)));
   // Verified execution evidence: the process port, the runner, and the environment JEV shares.
   bindEvidence(container, process.env);
 

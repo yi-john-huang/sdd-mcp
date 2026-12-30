@@ -16,7 +16,7 @@ describe('ReviewRoundService: a secret in a call', () => {
   const events = async (): Promise<Json[]> => Promise.all((await cycle()).events.map(async ({ file }: Json) => JSON.parse(await project.read(`.spec/specs/one/${file}`))));
   const reject = async (fields: Json = {}) => {
     const { rounds, subject } = await cycle();
-    const verdict = { reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'reject', findings: [{ ...finding, ...fields }], answers: [] };
+    const verdict = { reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'reject', complete: true, findings: [{ ...finding, ...fields }], answers: [] };
     return round('record', { verdicts: [{ reviewer: 'astra', verdict: JSON.stringify(verdict) }] });
   };
 
@@ -50,14 +50,14 @@ describe('ReviewRoundService: a secret in a call', () => {
 
   it('should give the stored text back, and not the text of the call', async () => {
     await open();
-    const result = await round('record', { verdicts: [{ reviewer: 'astra', unavailable: 'Failed --token example5678 at the start' }] });
-    expect(result.verdicts).toEqual([{ reviewer: 'astra', status: 'unavailable', code: 'no-verdict', detail: 'Failed --token [REDACTED] at the start' }]);
-    expect((await events()).at(-1)).toMatchObject({ redactions: 1, data: { entries: [{ detail: 'Failed --token [REDACTED] at the start' }] } });
+    const result = await round('record', { verdicts: [{ reviewer: 'astra', unavailable: 'Failed --token example5678 at the start', reason: 'run-failed' }] });
+    expect(result.verdicts).toEqual([{ reviewer: 'astra', status: 'unavailable', reason: 'run-failed', detail: 'Failed --token [REDACTED] at the start' }]);
+    expect((await events()).find(({ kind }) => kind === 'verdicts')).toMatchObject({ redactions: 1, data: { entries: [{ detail: 'Failed --token [REDACTED] at the start' }] } });
   });
 
   it('should store a long reason of an unavailable reviewer when the redaction makes it longer', async () => {
     await open();
-    const result = await round('record', { verdicts: [{ reviewer: 'astra', unavailable: `${'a'.repeat(290)} --token x` }] });
+    const result = await round('record', { verdicts: [{ reviewer: 'astra', unavailable: `${'a'.repeat(290)} --token x`, reason: 'run-failed' }] });
     expect(result.verdicts?.[0]?.detail).toHaveLength(300);
   });
 
@@ -87,7 +87,7 @@ describe('ReviewRoundService: a secret in a call', () => {
     expect(error).toMatchObject({ code: 'InvalidParams', message: expect.stringContaining('reason') });
     expect(await project.bytes()).toBe(before);
     expect(await respond('a'.repeat(900) + secret)).toMatchObject({ round: 2, roundOpen: true });
-    expect(await round('record', { verdicts: [{ reviewer: 'astra', unavailable: 'timeout' }] })).toMatchObject({ roundOpen: false });
+    expect(await round('record', { verdicts: [{ reviewer: 'astra', unavailable: 'timeout', reason: 'run-failed' }] })).toMatchObject({ roundOpen: false });
   });
 
   it('should show a stored record that has an unknown shape as a blocker, and permit a new cycle', async () => {

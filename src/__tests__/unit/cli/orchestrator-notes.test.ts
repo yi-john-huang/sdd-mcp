@@ -1,3 +1,4 @@
+import * as orchestratorNotes from '../../../cli/tool-support/orchestrator-notes';
 import { ROLE_MODEL_ROUTES, type AgentRole } from '../../../cli/install-target';
 import type {
   ModelRoutes,
@@ -275,6 +276,56 @@ describe('orchestrator-notes', () => {
         expect(bytes(note)).toBeGreaterThan(200);
         expect(bytes(note)).toBeLessThanOrEqual(MAX_ROLE_NOTE_BYTES);
       }
+    });
+  });
+
+  describe('fallback and time limit notes', () => {
+    const { renderFallbackNote, renderTimeLimitNote } = orchestratorNotes as any;
+    const t3Code = { name: 'neon-4', providerInstanceId: 'antigravity', model: 'gemini-4-neon', options: { thought_level: 'xhigh' } };
+    const orca = { name: 'neon-4', agent: 'antigravity', model: 'gemini-4-neon' };
+    const bytes = (value: string): number => Buffer.byteLength(value, 'utf8');
+    const REVIEW_SKILLS = ['sdd-requirements', 'sdd-design', 'sdd-tasks', 'sdd-implement'];
+    const own = (skill: string, config: OrchestratorConfig): string[] =>
+      renderOrchestratorNotes(skill, undefined, ROLE_MODEL_ROUTES, config).split('\n').filter((line) => /^(?:Fallback reviewer|Reviewer time limit)/.test(line));
+
+    it.each(REVIEW_SKILLS)('gives %s the fallback of each permitted orchestrator', (skill) => {
+      const reviewRounds = { fallback: { t3Code, orca } };
+      const [first, second, ...others] = own(skill, { orchestrator: 'auto', reviewRounds });
+      expect(others).toEqual([]);
+      expect(first).toMatch(/^Fallback reviewer \(T3 Code active; else ignore\): /);
+      expect(second).toMatch(/^Fallback reviewer \(Orca active; T3 wins; else ignore\): /);
+      for (const part of [JSON.stringify(t3Code), 'provider="antigravity"', '`fallback`', '`open` call of round 1', 'only with a handoff that a result names for it', 'no retry', 'review-rounds.md']) expect(first).toContain(part);
+      expect(own(skill, { orchestrator: 't3-code', reviewRounds })).toEqual([first]);
+      expect(own(skill, { orchestrator: 'orca', reviewRounds })).toEqual([expect.stringMatching(/^Fallback reviewer \(Orca active; else ignore\)/)]);
+      expect(own(skill, { orchestrator: 'auto', reviewRounds: { fallback: { orca } } })).toEqual([expect.stringMatching(/^Fallback reviewer \(Orca active; else ignore\)/)]);
+      expect(own(skill, { orchestrator: 'none', reviewRounds })).toEqual([]);
+      expect(own(skill, { orchestrator: 'auto' })).toEqual([]);
+    });
+
+    it('gives each Skill its own time limit on every host', () => {
+      for (const orchestrator of ['auto', 'none', 't3-code'] as const) {
+        const limits = (skill: string, timeLimitMinutes: object) => own(skill, { orchestrator, reviewRounds: { timeLimitMinutes } });
+        for (const skill of REVIEW_SKILLS) {
+          const minutes = skill === 'sdd-implement' ? 60 : 20;
+          expect(limits(skill, { spec: 20, code: 60 })).toEqual([expect.stringContaining(`\`timeLimitMinutes\`: ${minutes}`)]);
+        }
+        expect(limits('sdd-implement', { spec: 20 })).toEqual([]);
+        expect(limits('sdd-design', { code: 60 })).toEqual([]);
+        expect(limits('sdd-review', { spec: 20, code: 60 })).toEqual([]);
+      }
+    });
+
+    it('keeps the note of the largest valid entry at or below 1,280 bytes', () => {
+      const id = 'a'.repeat(64);
+      const options = Object.fromEntries([1, 2, 3, 4].map((index) => [`opt${index}${'_'.repeat(28)}`, 'v'.repeat(32)]));
+      for (const note of [
+        renderFallbackNote('T3 Code', { name: 'r'.repeat(40), providerInstanceId: id, driverKind: id, model: id, options }, true),
+        renderFallbackNote('Orca', { name: 'r'.repeat(40), agent: id, model: id, effort: 'e'.repeat(16) }, true),
+      ]) {
+        expect(bytes(note)).toBeGreaterThan(200);
+        expect(bytes(note)).toBeLessThanOrEqual(MAX_ROLE_NOTE_BYTES);
+      }
+      expect(bytes(renderTimeLimitNote(180))).toBeLessThanOrEqual(200);
     });
   });
 });

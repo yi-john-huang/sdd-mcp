@@ -1,6 +1,7 @@
 import { GateService } from '../../../application/services/GateService';
 import { ReviewRoundService, type ReviewRoundRequest, type ReviewRoundResult } from '../../../application/services/ReviewRoundService';
-import { failureOf, GatedProject, passing, type Json } from './gated-project';
+import { specPathOf } from '../workflow/evidence-harness';
+import { failureOf, GatedProject, makeLegacy, passing, type Json } from './gated-project';
 
 const authors = [{ model: 'claude-opus-5-6', source: 'session' as const }];
 const astra = { name: 'astra', provider: 'codex', model: 'gpt-6.3-astra' };
@@ -22,13 +23,14 @@ describe('ReviewRoundService: third-model advice', () => {
     return error;
   };
   /** An escalated cycle after round 2, in which the author disputed F1 and F2. */
-  const escalate = async () => {
+  const escalate = async ({ legacy = false } = {}) => {
     const send = async (overrides: Json) => {
-      const { rounds, subject } = await cycle();
-      return round('record', { verdicts: [{ reviewer: 'astra', verdict: JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'reject', findings: [], answers: [], ...overrides }) }] });
+      const { rounds, subject, rules } = await cycle();
+      return round('record', { verdicts: [{ reviewer: 'astra', verdict: JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'reject', ...(rules === 2 ? { complete: true } : {}), findings: [], answers: [], ...overrides }) }] });
     };
     await new GateService(project.engine({ port: passing() }), project.fileSystem).execute({ projectRoot: project.root, featureName: 'one', action: 'regression', expectedGateRevision: (await project.gates()).revision });
     await round('open', { authors, reviewers: [astra] });
+    if (legacy) await makeLegacy(specPathOf(project.root, 'one'), 'code');
     await send({ findings: [important, { ...important, id: 'A-2', trigger: 'A crash.' }] });
     await round('open', { authors, responses: ['F1', 'F2'].map((finding) => ({ finding, response: 'disputed', reason: `The caller locks ${finding}.`, cites: 'src/order.ts' })) });
     await send({ answers: ['F1', 'F2'].map((finding) => ({ finding, answer: 'maintained' })) });
@@ -38,8 +40,8 @@ describe('ReviewRoundService: third-model advice', () => {
   beforeEach(async () => { project = await GatedProject.create(); await project.feature(); });
   afterEach(() => project.remove());
 
-  it('should store the attempt first, and give a handoff with paths and finding IDs only', async () => {
-    await escalate();
+  it('should store the attempt first, and give a handoff with paths and finding IDs only, in a cycle of version 7.2.1', async () => {
+    await escalate({ legacy: true });
     const opened = await adviseOpen();
     expect(opened).toMatchObject({ state: 'escalated', openFindings: 2, handoffs: [{ reviewer: 'neon', provider: 'antigravity', model: 'gemini-4-neon' }] });
     const { advice, events } = await cycle();

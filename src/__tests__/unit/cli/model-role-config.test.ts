@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { CliUsageError, ROLE_MODEL_ROUTES } from '../../../cli/install-target';
+import * as modelRoleConfig from '../../../cli/model-role-config';
 import {
   assertOrchestratorNoteBytes,
   loadModelConfig,
@@ -481,6 +482,76 @@ describe('model-role-config', () => {
     it('should reject a section with no escalation or another key', () => {
       expect(failure('codeReview: {}\n')).toBe('Invalid model roles file: codeReview.escalation: invalid_type');
       expect(failure('codeReview: { rounds: 9 }\n')).toContain('unrecognized key');
+    });
+  });
+
+  describe('reviewRounds', () => {
+    const load = (config: unknown) => loadModelConfig(writeYaml(JSON.stringify(config)));
+    const failure = (config: unknown): string => {
+      try { load(config); return ''; } catch (error) { expect(error).toBeInstanceOf(CliUsageError); return (error as Error).message; }
+    };
+    const t3Code = { name: 'neon-4', providerInstanceId: 'antigravity', model: 'gemini-4-neon', options: { thought_level: 'xhigh' } };
+    const orca = { name: 'neon-4', agent: 'antigravity' };
+
+    it.each<[string, object]>([
+      ['one T3 Code fallback', { fallback: { t3Code } }],
+      ['an Orca fallback with no model', { fallback: { orca } }],
+      ['both fallbacks and both limits', { fallback: { t3Code, orca }, timeLimitMinutes: { spec: 10, code: 180 } }],
+      ['one limit alone', { timeLimitMinutes: { spec: 20 } }],
+    ])('should accept a file with only %s', (_name, reviewRounds) => {
+      expect(load({ reviewRounds })).toMatchObject({ orchestratorConfig: { orchestrator: 'auto', reviewRounds }, warnings: [] });
+    });
+
+    it.each<[string, unknown, string]>([
+      ['an empty section', {}, 'reviewRounds: EMPTY_CONFIG'],
+      ['a fallback with no entry', { fallback: {} }, 'reviewRounds.fallback: EMPTY_CONFIG'],
+      ['limits with no entry', { timeLimitMinutes: {} }, 'reviewRounds.timeLimitMinutes: EMPTY_CONFIG'],
+      ['an unknown key', { fallback: { t3Code: { ...t3Code, prompt: 's3cret' } } }, 'reviewRounds.fallback.t3Code: unrecognized key "<key>"'],
+      ['no provider', { fallback: { t3Code: { name: 's3cret', model: 'm' } } }, 'reviewRounds.fallback.t3Code: MISSING_PROVIDER'],
+      ['a limit of 9', { timeLimitMinutes: { spec: 9 } }, 'reviewRounds.timeLimitMinutes.spec: too_small'],
+      ['a limit of 181', { timeLimitMinutes: { code: 181 } }, 'reviewRounds.timeLimitMinutes.code: too_big'],
+      ['a limit of 10.5', { timeLimitMinutes: { code: 10.5 } }, 'reviewRounds.timeLimitMinutes.code: invalid_type'],
+      ['a limit as text', { timeLimitMinutes: { code: 's3cret' } }, 'reviewRounds.timeLimitMinutes.code: invalid_type'],
+      ['an unknown limit', { timeLimitMinutes: { spec: 20, design: 20 } }, 'reviewRounds.timeLimitMinutes: unrecognized key "<key>"'],
+    ])('should reject %s with the sanitized message', (_name, reviewRounds, message) => {
+      const found = failure({ reviewRounds });
+      expect(found).toBe(`Invalid model roles file: ${message}`);
+      expect(found).not.toContain('s3cret');
+    });
+
+    it('should reject the name of a consensus reviewer of the same orchestrator only', () => {
+      const approvalConsensus = { t3Code: [{ ...t3Code, model: 'other' }] };
+      expect(failure({ approvalConsensus, reviewRounds: { fallback: { t3Code } } })).toBe('Invalid model roles file: reviewRounds.fallback.t3Code.name: DUPLICATE_REVIEWER');
+      expect(failure({ approvalConsensus, reviewRounds: { fallback: { orca } } })).toBe('');
+    });
+
+    it('should warn for each route and consensus reviewer with the model of the fallback', () => {
+      const route = { driverKind: 'x', model: 'vendor/Gemini-4-Neon:high' };
+      const { warnings } = load({
+        modelRoles: { architect: { t3Code: route }, reviewer: { t3Code: route }, implementer: { orca: { agent: 'x', model: 'gemini-4-neon' } }, 'security-auditor': { t3Code: route } },
+        approvalConsensus: { t3Code: [{ name: 'other', ...route }, { name: 'astra', driverKind: 'codex', model: 'gpt-6.3-astra' }] }, reviewRounds: { fallback: { t3Code } },
+      });
+      const own = warnings.filter((line) => line.includes('fallback'));
+      expect(own).toEqual(['architect', 'reviewer', 'the consensus reviewer other'].map((who) =>
+        `T3 Code: ${who} and the fallback reviewer use the same model. The fallback cannot run while this model is an author or stays an active reviewer.`));
+    });
+
+    it('should check the size of a note and name the field with both byte counts', () => {
+      const { assertNoteBytes } = modelRoleConfig as any;
+      expect(() => assertNoteBytes('reviewRounds.fallback.t3Code', 'x'.repeat(1_280), 1_280)).not.toThrow();
+      expect(() => assertNoteBytes('reviewRounds.fallback.t3Code', 'x'.repeat(1_281), 1_280)).toThrow('Invalid model roles file: reviewRounds.fallback.t3Code exceeds 1280 bytes (1281 bytes).');
+      const place = (reviewRounds: object): string => {
+        const { orchestratorConfig } = load({ reviewRounds });
+        // The routes of the roles have no note here, so only the fallback can be above the limit.
+        try { assertOrchestratorNoteBytes(ROLE_MODEL_ROUTES as ModelRoutes, orchestratorConfig, { role: 60, consensus: 60 }); return ''; } catch (error) { return (error as Error).message; }
+      };
+      expect(place({ fallback: { t3Code } })).toMatch(/reviewRounds\.fallback\.t3Code exceeds 60 bytes/);
+      expect(place({ fallback: { orca } })).toMatch(/reviewRounds\.fallback\.orca exceeds 60 bytes/);
+    });
+
+    it('should give the provider that the runtime stores for a fallback', () => {
+      const { fallbackProvider } = modelRoleConfig as any;
+      expect([t3Code, { ...t3Code, driverKind: 'x' }, { name: 'a', driverKind: 'grok', model: 'm' }, orca].map((entry) => fallbackProvider(entry))).toEqual(['antigravity', 'antigravity', 'grok', 'antigravity']);
     });
   });
 });

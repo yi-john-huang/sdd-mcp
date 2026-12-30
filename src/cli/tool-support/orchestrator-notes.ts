@@ -6,6 +6,7 @@ import type {
   OrcaConsensusReviewer,
   OrcaRoleRoute,
   OrchestratorConfig,
+  ReviewRoundsConfig,
   T3CodeConsensusReviewer,
   T3CodeRoleRoute,
 } from '../model-role-config.js';
@@ -100,6 +101,35 @@ export function renderEscalationNote(label: 'T3 Code' | 'Orca', adviser: T3CodeC
   return `Escalation adviser (${label} active${hasT3Sibling ? '; T3 wins' : ''}; else ignore): only after the human asks for third-model advice, 1 read-only run (specialistDepth: 1) with the handoff unchanged: ${JSON.stringify(adviser)}; no retry. ${REVIEW_RULES}`;
 }
 
+/** The provider that the parent sends to the runtime for a reviewer entry. */
+export function fallbackProvider(entry: T3CodeConsensusReviewer | OrcaConsensusReviewer): string {
+  return 'agent' in entry ? entry.agent : (entry.providerInstanceId ?? entry.driverKind) as string;
+}
+
+/** The one replacement that the user approved in advance for an unavailable reviewer. */
+export function renderFallbackNote(label: 'T3 Code' | 'Orca', entry: T3CodeConsensusReviewer | OrcaConsensusReviewer, hasT3Sibling: boolean): string {
+  return `Fallback reviewer (${label} active${hasT3Sibling ? '; T3 wins' : ''}; else ignore): ${JSON.stringify(entry)}. Send it as \`fallback\` (name, provider="${fallbackProvider(entry)}", model) in the \`open\` call of round 1. Start it only with a handoff that a result names for it, read-only (specialistDepth: 1), no retry. ${REVIEW_RULES}`;
+}
+
+export const renderTimeLimitNote = (minutes: number): string =>
+  `Reviewer time limit: send \`timeLimitMinutes\`: ${minutes} in the \`open\` call of round 1.`;
+
+/** The Skills that run review rounds: three spec phases and the code review gate. */
+function appendReviewRoundNotes(notes: string[], skillName: string, { fallback }: ReviewRoundsConfig, allowT3: boolean, allowOrca: boolean): void {
+  if (!isReviewSkill(skillName)) return;
+  const [t3Entry, orcaEntry] = [allowT3 ? fallback?.t3Code : undefined, allowOrca ? fallback?.orca : undefined];
+  if (t3Entry) notes.push(renderFallbackNote('T3 Code', t3Entry, false));
+  if (orcaEntry) notes.push(renderFallbackNote('Orca', orcaEntry, t3Entry !== undefined));
+}
+
+const isReviewSkill = (skillName: string): boolean => skillName === 'sdd-implement' || PHASE_SKILLS[skillName] !== undefined;
+
+/** The limit applies on every host, so it does not depend on an orchestrator. */
+function timeLimitNote(skillName: string, limits: ReviewRoundsConfig['timeLimitMinutes']): string {
+  const minutes = skillName === 'sdd-implement' ? limits?.code : limits?.spec;
+  return isReviewSkill(skillName) && minutes !== undefined ? renderTimeLimitNote(minutes) : '';
+}
+
 /** Only `sdd-implement` runs the code review gate. */
 function appendGateNotes(
   notes: string[],
@@ -161,8 +191,9 @@ export function renderOrchestratorNotes(
   routes: ModelRoutes,
   orchestratorConfig: OrchestratorConfig = { orchestrator: 'auto' },
 ): string {
-  const { orchestrator, approvalConsensus, codeReview } = orchestratorConfig;
-  if (orchestrator === 'none') return '';
+  const { orchestrator, approvalConsensus, codeReview, reviewRounds } = orchestratorConfig;
+  const limitNote = timeLimitNote(skillName, reviewRounds?.timeLimitMinutes);
+  if (orchestrator === 'none') return limitNote;
 
   const allowT3 = orchestrator === 'auto' || orchestrator === 't3-code';
   const allowOrca = orchestrator === 'auto' || orchestrator === 'orca';
@@ -170,5 +201,7 @@ export function renderOrchestratorNotes(
   appendRoleNotes(notes, skillName, role, routes, allowT3, allowOrca);
   appendConsensusNotes(notes, skillName, approvalConsensus, allowT3, allowOrca);
   appendGateNotes(notes, skillName, routes.reviewer, codeReview?.escalation, allowT3, allowOrca);
+  appendReviewRoundNotes(notes, skillName, reviewRounds ?? {}, allowT3, allowOrca);
+  if (limitNote) notes.push(limitNote);
   return notes.join('\n');
 }

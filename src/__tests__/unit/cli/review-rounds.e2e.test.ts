@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { writeLegacy, type LegacyKey } from './legacy-project';
 import { packedRuntime, RuntimeSession, type PackedRuntime, type ToolResult } from './packed-runtime';
 
 /** Spec review rounds through the packed runtime over stdio. Each reviewer is a stub: the test sends its verdict text. */
@@ -29,9 +30,9 @@ class Feature {
   readonly name: string;
   revision = 0;
   sha: string | null = null;
-  constructor(readonly phase = 'requirements') {
+  constructor(readonly phase = 'requirements', name?: string) {
     count += 1;
-    this.name = `feature-${count}`;
+    this.name = name ?? `feature-${count}`;
   }
   get folder(): string { return path.join(root, '.spec', 'specs', this.name); }
   bytes(): string { return readFileSync(path.join(this.folder, 'spec.json'), 'utf8'); }
@@ -55,11 +56,11 @@ class Feature {
   open(fields: Json = {}): Promise<Json> { return this.round('open', { authors: AUTHORS, ...(this.spec().review_gates?.cycles[this.phase] ? {} : { reviewers: [astra, neon] }), ...fields }); }
   verdict(reviewer: string, overrides: Json = {}): string {
     return JSON.stringify({
-      reviewer, type: this.phase, round: this.cycle().rounds, subject: { revision: this.revision, artifact_sha256: this.sha }, result: 'approve', findings: [], answers: [], ...overrides,
+      reviewer, type: this.phase, round: this.cycle().rounds, subject: { revision: this.revision, artifact_sha256: this.sha }, result: 'approve', complete: true, findings: [], answers: [], ...overrides,
     });
   }
   record(verdicts: Json): Promise<Json> {
-    return this.round('record', { verdicts: Object.entries(verdicts).map(([reviewer, verdict]) => ({ reviewer, ...(typeof verdict === 'string' ? { verdict } : verdict) })) });
+    return this.round('record', { verdicts: Object.entries(verdicts).map(([reviewer, verdict]) => ({ reviewer, ...(typeof verdict === 'string' ? { verdict } : { reason: 'run-failed', ...verdict }) })) });
   }
   /** The result of a call that must not change `spec.json`. */
   async unchanged(run: () => Promise<Json>): Promise<Json> {
@@ -74,6 +75,14 @@ async function start(content = requirements): Promise<Feature> {
   expect(await session.call('sdd-init', { featureName: feature.name, description, language: 'en' })).toMatchObject({ status: 'initialized' });
   return feature.submit(content);
 }
+/** A feature whose review cycle started with version 7.2.1, so it keeps the rules of that version. */
+function legacy(key: LegacyKey): Feature {
+  const feature = new Feature('requirements', writeLegacy(root, key));
+  const { revision, artifact_sha256: sha } = feature.spec().approvals.requirements;
+  return Object.assign(feature, { revision, sha });
+}
+/** No verdict of a cycle of version 7.2.1 has this key. */
+const old = { complete: undefined };
 const blocking = (id = 'A-1', overrides: Json = {}): Json => ({ id, class: 'blocking', location: 'FR-1', statement: 'The limit is missing.', proposed_change: 'State the limit.', ...overrides });
 
 const openSession = (): RuntimeSession => new RuntimeSession({ entrypoint: runtime.entrypoint, cwd: root, projectRoot: root });
@@ -96,7 +105,7 @@ describe('spec review rounds: open and record', () => {
     const sent = { 'astra-6-3': feature.verdict('astra-6-3'), 'neon-4': feature.verdict('neon-4') };
     expect(await feature.record(sent)).toMatchObject({ state: 'consensus', openFindings: 0, verdicts: [{ status: 'approve' }, { status: 'approve' }] });
 
-    expect(feature.files()).toEqual(['requirements-c1-001-input.json', 'requirements-c1-002-verdicts.json']);
+    expect(feature.files()).toEqual(['requirements-c1-001-input.json', 'requirements-c1-002-verdicts.json', 'requirements-c1-003-outcome.json']);
     expect(readdirSync(path.join(feature.folder, 'review'))).toEqual(['rounds']);
     expect(feature.event('input')).toMatchObject({
       cycle: 1, at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
@@ -104,7 +113,7 @@ describe('spec review rounds: open and record', () => {
     });
     expect(feature.event('verdicts').data.entries.map(({ verdict }: Json) => JSON.stringify(verdict))).toEqual(Object.values(sent));
     expect(await feature.unchanged(() => feature.open())).toMatchObject({ code: 'ReviewCycleClosed' });
-    expect(feature.files()).toHaveLength(2);
+    expect(feature.files()).toHaveLength(3);
   });
 
   it('E2E-2: makes a reviewer unavailable for a malformed or a stale verdict', async () => {
@@ -112,10 +121,10 @@ describe('spec review rounds: open and record', () => {
     const cases: Array<[string, (feature: Feature) => string]> = [
       ['result-disagrees', (feature) => feature.verdict('neon-4', { findings: [blocking()] })],
       ['result-disagrees', (feature) => feature.verdict('neon-4', { result: 'reject', findings: [other] })],
-      ['too-many-findings', (feature) => feature.verdict('neon-4', { result: 'reject', findings: Array.from({ length: 13 }, (_, index) => blocking(`A-${index}`)) })],
+      ['too-many-findings', (feature) => feature.verdict('neon-4', { result: 'reject', findings: Array.from({ length: 31 }, (_, index) => blocking(`A-${index}`)) })],
       ['schema', (feature) => feature.verdict('neon-4', { extra: true })],
       ['schema', (feature) => feature.verdict('neon-4', { round: 'one' })],
-      ['too-long', (feature) => feature.verdict('neon-4').padEnd(8_193)],
+      ['too-long', (feature) => feature.verdict('neon-4').padEnd(24_577)],
       ['other-subject', (feature) => feature.verdict('neon-4', { subject: { revision: 9, artifact_sha256: feature.sha } })],
     ];
     for (const [code, make] of cases) {
@@ -123,7 +132,16 @@ describe('spec review rounds: open and record', () => {
       await feature.open({ reviewers: [neon] });
       expect(await feature.record({ 'neon-4': make(feature) })).toMatchObject({ state: 'awaiting-choice', openFindings: 0, verdicts: [{ reviewer: 'neon-4', status: 'unavailable', code }] });
       expect(feature.cycle()).toMatchObject({ findings: {}, unavailable: ['neon-4'], rounds: 1 });
-      expect(feature.event('verdicts').data.entries).toEqual([{ reviewer: 'neon-4', status: 'unavailable', code, detail: expect.any(String) }]);
+      expect(feature.event('verdicts').data.entries).toEqual([{ reviewer: 'neon-4', status: 'unavailable', reason: 'malformed', code, detail: expect.any(String) }]);
+    }
+    const oldCases: Array<[string, (feature: Feature) => string]> = [
+      ['too-many-findings', (feature) => feature.verdict('neon-4', { ...old, result: 'reject', findings: Array.from({ length: 13 }, (_, index) => blocking(`A-${index}`)) })],
+      ['too-long', (feature) => feature.verdict('neon-4', old).padEnd(8_193)],
+    ];
+    for (const [code, make] of oldCases) {
+      const feature = legacy('open-round');
+      expect(await feature.record({ 'neon-4': make(feature), 'astra-6-3': feature.verdict('astra-6-3', old) })).toMatchObject({ state: 'awaiting-choice', openFindings: 0 });
+      expect(feature.event('verdicts').data.entries[0]).toEqual({ reviewer: 'neon-4', status: 'unavailable', code, detail: expect.any(String) });
     }
     const feature = await start();
     expect(await feature.unchanged(() => feature.open({ reviewers: [{ ...neon, name: 'Neon' }] }))).toMatchObject({ code: 'InvalidParams' });
@@ -144,7 +162,7 @@ describe('spec review rounds: open and record', () => {
     const feature = await start();
     const own = { name: 'self', model: 'claude-opus-5-6' };
     expect(await feature.unchanged(() => feature.open({ reviewers: [own] }))).toMatchObject({ code: 'NoIndependentReviewer', details: { excluded: [{ name: 'self', reason: 'not independent' }] } });
-    const inline = JSON.stringify({ reviewer: 'self', type: 'requirements', round: 1, subject: { revision: 1, artifact_sha256: feature.sha }, result: 'approve', findings: [], answers: [] });
+    const inline = JSON.stringify({ reviewer: 'self', type: 'requirements', round: 1, subject: { revision: 1, artifact_sha256: feature.sha }, result: 'approve', complete: true, findings: [], answers: [] });
     expect(await feature.unchanged(() => feature.record({ self: inline }))).toMatchObject({ code: 'ReviewRoundConflict' });
     expect(feature.files()).toEqual([]);
     expect(feature.spec().review_gates.cycles).toEqual({});
@@ -194,7 +212,10 @@ async function rejected(findings: Json[] = [blocking()], content = requirements)
 describe('spec review rounds: later rounds', () => {
   it('E2E-7: reaches consensus in round 2 after a fix', async () => {
     const feature = await rejected([blocking('A-1'), { ...blocking('A-2'), class: 'suggestion' }]);
-    expect(feature.event('verdicts').data.entries[1].ids).toEqual({ F1: 'A-1', F2: 'A-2' });
+    expect(feature.event('outcome').data.entries[1].findings).toMatchObject([{ id: 'F1', own_id: 'A-1' }, { id: 'F2', own_id: 'A-2' }]);
+    const older = legacy('open-round');
+    await older.record({ 'astra-6-3': older.verdict('astra-6-3', old), 'neon-4': older.verdict('neon-4', { ...old, ...reject([blocking('A-1'), { ...blocking('A-2'), class: 'suggestion' }]) }) });
+    expect(older.event('verdicts').data.entries[1].ids).toEqual({ F1: 'A-1', F2: 'A-2' });
     await feature.submit(revised());
     const opened = await feature.open({ responses: [fixed('F1'), { finding: 'F2', response: 'applied' }] });
     expect(opened).toMatchObject({ round: 2, handoffs: [{ reviewer: 'astra-6-3' }, { reviewer: 'neon-4' }] });
@@ -236,7 +257,7 @@ describe('spec review rounds: later rounds', () => {
     await feature.open({ reviewers: [neon] });
     for (let round = 1; round <= 4; round += 1) {
       const known = Object.keys(feature.cycle().findings);
-      const findings = Array.from({ length: 12 }, (_, index) => blocking(`R${round}-${index}`, { statement: 'zebra', ...(round > 1 ? { late_reason: 'more' } : {}) }));
+      const findings = Array.from({ length: 12 }, (_, index) => blocking(`R${round}-${index}`, { statement: 'zebra', ...(round > 1 ? { scenario: { start: 'A cart.', action: 'Pay.', wrong_result: 'No order.' }, unusual_events: 0 } : {}) }));
       expect(await feature.record({ 'neon-4': feature.verdict('neon-4', reject(findings, known.map((id) => answer(id, 'maintained')))) })).toMatchObject({ state: 'in-review', openFindings: 12 * round });
       const opened = await feature.open({ responses: Object.keys(feature.cycle().findings).map((id) => dispute(id)) });
       if (round < 4) continue;
@@ -248,15 +269,14 @@ describe('spec review rounds: later rounds', () => {
     }
   });
 
-  it('E2E-12: needs a late reason for a new finding outside the changed sections', async () => {
+  it('E2E-12: needs a late reason for a new finding outside the changed sections in a cycle of version 7.2.1', async () => {
     const run = async (extra: Json): Promise<Json> => {
-      const feature = await rejected([blocking('A-1', { location: 'FR-2' })]);
-      await feature.submit(revised());
-      await feature.open({ responses: [fixed('F1')] });
-      return feature.record({ 'astra-6-3': feature.verdict('astra-6-3'), 'neon-4': feature.verdict('neon-4', reject([blocking('A-2', { location: 'FR-1', ...extra })], [answer('F1', 'resolved')])) });
+      const feature = legacy('closed-round');
+      await feature.open({ responses: [dispute('F1')] });
+      return feature.record({ 'astra-6-3': feature.verdict('astra-6-3', { ...old, ...reject([blocking('A-2', { location: 'FR-1', ...extra })], [answer('F1', 'resolved')]) }) });
     };
-    expect(await run({})).toMatchObject({ state: 'awaiting-choice', openFindings: 1, verdicts: [{}, { status: 'unavailable', code: 'missing-late-reason' }] });
-    expect(await run({ late_reason: 'I compared both sections.' })).toMatchObject({ state: 'in-review', openFindings: 1, verdicts: [{}, { status: 'reject', findings: ['F2'] }] });
+    expect(await run({})).toMatchObject({ state: 'awaiting-choice', openFindings: 1, verdicts: [{ status: 'unavailable', code: 'missing-late-reason' }] });
+    expect(await run({ late_reason: 'I compared both sections.' })).toMatchObject({ state: 'in-review', openFindings: 1, verdicts: [{ status: 'reject', findings: ['F2'] }] });
   });
 });
 
@@ -336,7 +356,7 @@ describe('spec review rounds: the human', () => {
       return feature.record({ 'sol-6': feature.verdict('sol-6', verdict(feature)) });
     };
     expect(await replaced(() => ({}))).toMatchObject({ state: 'awaiting-choice', verdicts: [{ status: 'unavailable', code: 'answers' }] });
-    expect(await replaced(() => reject([blocking('S-1', { location: 'FR-1' })], [answer('F1', 'resolved')]))).toMatchObject({ state: 'in-review', openFindings: 1, verdicts: [{ status: 'reject', findings: ['F2'] }] });
+    expect(await replaced(() => reject([blocking('S-1', { location: 'FR-2' })], [answer('F1', 'resolved')]))).toMatchObject({ state: 'in-review', openFindings: 1, verdicts: [{ status: 'reject', findings: ['F2'] }] });
   });
 
   it('E2E-16: drops an unavailable reviewer with a decision, or lets the human decide', async () => {

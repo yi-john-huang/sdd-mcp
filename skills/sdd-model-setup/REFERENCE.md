@@ -107,6 +107,22 @@ approvalConsensus:
       options: { reasoningEffort: xhigh }
 ```
 
+### Review fallback and time limits
+
+`reviewRounds.fallback` names one reviewer for each orchestrator. It replaces an unavailable reviewer one time in a review cycle. Its name and its model must differ from each reviewer, and its model must differ from the author model, or it cannot run. `reviewRounds.timeLimitMinutes` limits each reviewer run: `spec` for the three phases and `code` for the code review, each from 10 to 180 minutes. The defaults are 30 and 45.
+
+```yaml
+orchestrator: t3-code
+modelRoles:
+  reviewer:
+    t3Code: { providerInstanceId: codex, model: gpt-6.3-astra, options: { reasoningEffort: xhigh }, dispatch: delegate }
+reviewRounds:
+  fallback:
+    t3Code: { name: neon-4, providerInstanceId: antigravity, model: gemini-4-neon, options: { thought_level: xhigh } }
+    orca: { name: neon-4, agent: antigravity, model: gemini-4-neon }
+  timeLimitMinutes: { spec: 30, code: 60 }
+```
+
 ### Orca cross-provider
 
 ```yaml

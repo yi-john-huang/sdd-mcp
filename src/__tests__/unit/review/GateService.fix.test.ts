@@ -30,7 +30,7 @@ describe('GateService: fix evidence', () => {
   };
   const record = async (overrides: Json = {}) => {
     const { rounds, subject } = await cycle();
-    return round('record', { verdicts: [{ reviewer: 'astra', verdict: JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', findings: [], answers: [], ...overrides }) }] });
+    return round('record', { verdicts: [{ reviewer: 'astra', verdict: JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', complete: true, findings: [], answers: [], ...overrides }) }] });
   };
   /** Round 1 leaves F1, and the project content is `A`. */
   const raise = async (behavioral = true, findings = [finding('A-1', behavioral)]) => {

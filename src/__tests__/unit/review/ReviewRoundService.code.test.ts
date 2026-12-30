@@ -1,7 +1,8 @@
 import { GateService } from '../../../application/services/GateService';
 import { ReviewRoundService, type ReviewRoundRequest, type ReviewRoundResult } from '../../../application/services/ReviewRoundService';
 import type { GitPort } from '../../../domain/ports';
-import { failureOf, GatedProject, passing, SwitchableGit, TEST_FILE, type Json } from './gated-project';
+import { specPathOf } from '../workflow/evidence-harness';
+import { failureOf, GatedProject, makeLegacy, passing, SwitchableGit, TEST_FILE, type Json } from './gated-project';
 
 const authors = [{ model: 'claude-opus-5-6', source: 'session' as const }];
 const astra = { name: 'astra', provider: 'codex', model: 'gpt-6.3-astra' };
@@ -25,8 +26,8 @@ describe('ReviewRoundService: rounds for code', () => {
     return JSON.parse(await project.read(`.spec/specs/one/${entry.file}`)).data;
   };
   const verdict = async (reviewer: string, overrides: Json = {}): Promise<string> => {
-    const { rounds, subject } = await cycle();
-    return JSON.stringify({ reviewer, type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', findings: [], answers: [], ...overrides });
+    const { rounds, subject, rules } = await cycle();
+    return JSON.stringify({ reviewer, type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', ...(rules === 2 ? { complete: true } : {}), findings: [], answers: [], ...overrides });
   };
   const record = async (byReviewer: Json = {}, fields: { git?: GitPort } = {}) => {
     const { dispatched } = await cycle();
@@ -34,7 +35,12 @@ describe('ReviewRoundService: rounds for code', () => {
   };
   const reject = (finding: Json = important): Json => ({ result: 'reject', findings: [finding] });
   /** A round that leaves one open finding of `astra`. */
-  const firstRound = async () => { await gate('regression'); await open(); await record({ astra: reject() }); };
+  const firstRound = async ({ legacy = false } = {}) => {
+    await gate('regression');
+    await open();
+    if (legacy) await makeLegacy(specPathOf(project.root, 'one'), 'code');
+    await record({ astra: reject() });
+  };
   const dispute = { responses: [{ finding: 'F1', response: 'disputed' as const, reason: 'The caller holds a lock.', cites: 'src/order.ts' }], reviewers: undefined };
 
   beforeEach(async () => { project = await GatedProject.create(); });
@@ -123,9 +129,9 @@ describe('ReviewRoundService: rounds for code', () => {
     expect(await record({}, { git })).toMatchObject({ state: 'in-review' });
   });
 
-  it('should give one shared list of changed files since the last round, and use it for a late finding', async () => {
+  it('should give one shared list of changed files since the last round, and use it for a late finding of a cycle of version 7.2.1', async () => {
     await project.feature();
-    await firstRound();
+    await firstRound({ legacy: true });
     await project.write('src/order.ts', 'edited');
     await project.write('src/new.ts', 'new');
     await gate('regression');
@@ -142,12 +148,12 @@ describe('ReviewRoundService: rounds for code', () => {
     expect(result.verdicts).toMatchObject([{ reviewer: 'astra', status: 'unavailable', code: expect.any(String), detail: expect.stringContaining('late_reason') }, { reviewer: 'neon', status: 'reject', findings: ['F2'] }]);
   });
 
-  it('should prove no change when the commit of the last round is gone', async () => {
+  it('should prove no change when the commit of the last round is gone, in a cycle of version 7.2.1', async () => {
     await project.feature();
     const start = project.git('rev-parse', 'HEAD').trim();
     await project.write('src/order.ts', 'committed');
     project.commit('review me');
-    await firstRound();
+    await firstRound({ legacy: true });
     expect((await event('input')).tree.head).not.toBe(start);
     project.git('reset', '-q', '--soft', start);
     project.git('reflog', 'expire', '--expire=now', '--all');
@@ -177,7 +183,7 @@ describe('ReviewRoundService: rounds for code', () => {
 
   it('should need a citation for a dispute of a code finding', async () => {
     await project.feature();
-    await firstRound();
+    await firstRound({ legacy: true });
     const [response] = dispute.responses;
     for (const cites of [undefined, '/etc/passwd', '../x']) {
       expect(await failureOf(open({ ...dispute, responses: [{ ...response, ...(cites ? { cites } : { cites: undefined }) } as never] }))).toMatchObject({ code: 'ReviewResponseMissing', details: { finding: 'F1' } });

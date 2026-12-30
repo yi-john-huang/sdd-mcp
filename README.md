@@ -196,7 +196,9 @@ SDD workflow skills are explicit commands and do not activate implicitly from or
 For each new feature, another model reviews the requirements, the design, the tasks, and the final code change:
 
 - **Review rounds:** the author fixes or disputes each blocking finding. A review has at most 5 rounds. Without a consensus, the human makes the final decision.
-- **Acceptance regression map:** each acceptance criterion has an e2e test or a reason. The server runs `evidence.regressionCommand` in the regression gate, and a CI report says whether your CI configuration contains the command.
+- **Shorter rounds:** the first review reads everything, and later reviews check the fixes only. A late finding with weak evidence becomes one of the follow-ups, and you accept it or direct a change.
+- **No waiting:** a fallback reviewer replaces a reviewer that is not available, and each review has a time limit (`reviewRounds` in `model-roles.yaml`).
+- **Acceptance regression map:** each acceptance criterion has an e2e test or a reason. The task that owns the test completes only with a passing e2e run. The server runs `evidence.regressionCommand` in the regression gate, and a CI report says whether your CI configuration contains the command.
 - **Code review gate:** the feature completes only when the complete change is reviewed and the regression tests pass for the same content. `codeReview.escalation` can name a third model for advice.
 
 See [Review rounds and gates](docs/WORKFLOW.md#review-rounds-and-gates).

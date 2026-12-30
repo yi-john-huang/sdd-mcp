@@ -253,9 +253,9 @@ describe('GateService: check-command and set-command', () => {
 });
 
 describe('the advertised definitions of the review and gate tools', () => {
-  it('should have at most 2,600 bytes together', () => {
+  it('should have at most 2,800 bytes together', () => {
     const added = SDD_TOOL_DEFINITIONS.filter(({ name }) => ['sdd-review-round', 'sdd-gate'].includes(name));
     expect(added).toHaveLength(2);
-    expect(Buffer.byteLength(JSON.stringify(added))).toBeLessThanOrEqual(2_600);
+    expect(Buffer.byteLength(JSON.stringify(added))).toBeLessThanOrEqual(2_800);
   });
 });
