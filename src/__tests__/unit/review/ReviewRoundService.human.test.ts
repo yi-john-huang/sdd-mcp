@@ -40,8 +40,8 @@ describe('ReviewRoundService: human actions', () => {
   async function record(verdicts: Record<string, Record<string, unknown> | string>): Promise<ReviewRoundResult> {
     const { rounds } = await cycle();
     return call('record', {
-      verdicts: Object.entries(verdicts).map(([reviewer, value]) => (typeof value === 'string' ? { reviewer, unavailable: value } : {
-        reviewer, verdict: JSON.stringify({ reviewer, type: 'requirements', round: rounds, subject: { revision: current.revision, artifact_sha256: current.sha }, result: 'approve', findings: [], answers: [], ...value }),
+      verdicts: Object.entries(verdicts).map(([reviewer, value]) => (typeof value === 'string' ? { reviewer, unavailable: value, reason: 'run-failed' } : {
+        reviewer, verdict: JSON.stringify({ reviewer, type: 'requirements', round: rounds, subject: { revision: current.revision, artifact_sha256: current.sha }, result: 'approve', complete: true, findings: [], answers: [], ...value }),
       })),
     });
   }
@@ -74,7 +74,7 @@ describe('ReviewRoundService: human actions', () => {
 
   it('names every action that a round needs', async () => {
     const error = await refused(() => call('close'));
-    expect(error.message).toBe('The action close is not known. Use one of open, record, choose, stop, decide, respond, confirm, advise-open, advise-record, start-cycle, summary.');
+    expect(error.message).toBe('The action close is not known. Use one of open, record, choose, stop, decide, follow-up, respond, confirm, advise-open, advise-record, start-cycle, summary.');
   });
 
   it.each<[string, Record<string, unknown>]>([
@@ -148,7 +148,8 @@ describe('ReviewRoundService: human actions', () => {
     await open([], [astra]);
     await record({ 'astra-6-3': reject(blocking('A'), blocking('B', { class: 'suggestion' })) });
     await call('respond', { responses: [{ finding: 'F2', response: 'declined', reason: 'Later.' }] });
-    expect((await lastEvent()).data.responses).toEqual([{ finding: 'F2', response: 'declined', reason: 'Later.' }]);
+    const { response_files: [file] } = (await lastEvent()).data;
+    expect(JSON.parse(await readFile(path.join(folder(), file), 'utf8')).data.responses).toEqual([{ finding: 'F2', response: 'declined', reason: 'Later.' }]);
     await call('stop');
     await call('decide', { decisions: [{ finding: 'F1', decision: 'must-change' }] });
     expect(await refused(() => call('respond', { responses: [{ finding: 'F1', response: 'fixed' }] }))).toMatchObject({ code: 'ReviewResponseMissing' });

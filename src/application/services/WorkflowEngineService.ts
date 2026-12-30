@@ -30,7 +30,8 @@ import {
 } from './GateStatus.js';
 import { guide } from './GuideCatalog.js';
 import { acceptanceSummary, parseAcceptanceMap, type AcceptanceSummary } from './AcceptanceMap.js';
-import { activeReviewers, applyCycleEvent, openFindings, requiredFixes, settle, type CycleContext } from './ReviewCycle.js';
+import { assertCompletion, attemptRun, completionSettings, deferCases, runDetails, storeCompletion, storeRun, withTaskE2E, type CoveredCompletion, type E2ETask } from './TaskE2ECheck.js';
+import { activeReviewers, applyReviewEvent, hasPendingFollowUp, openFindings, requiredFixes, settle, type CycleContext } from './ReviewCycle.js';
 import { prepareEvent, ReviewEventStore } from './ReviewEventStore.js';
 import { currentCycle, initialReviewGates, mutateGates, parseReviewGates, requireReviewGates, REVIEW_TYPES, type ReviewCycleRecord, type ReviewGates, type ReviewType } from './ReviewGateState.js';
 import { assertTreeBinding, parseTreeBinding, serializeTreeBinding } from './TreeBindingCodec.js';
@@ -44,6 +45,8 @@ const JOURNAL_FILE_LIMIT = 24 * 1024 * 1024;
 const PHASE_CONTENT_CHARACTER_LIMIT = 1_048_576;
 const EVIDENCE_ACTIONS: ReadonlySet<string> = new Set(['record-red', 'record-green', 'complete']);
 const TREE_ACTIONS: ReadonlySet<string> = new Set(['start', 'record-red', 'record-green', 'complete']);
+/** The states in which a task can get an e2e run. */
+const E2E_RUN_STATES: ReadonlySet<string> = new Set(['in-progress', 'red-observed', 'green-observed']);
 
 /** What a transition check needs beyond the spec: the tree observed for this action and the resolved settings. */
 interface TransitionContext {
@@ -142,6 +145,14 @@ export interface PhaseSubmissionResult {
   readonly ciReport?: CiReport;
 }
 /** A feature inside its lock. */
+/** What one task action observed outside the feature lock. */
+interface TaskObservation {
+  readonly tree?: TreeBinding | undefined;
+  readonly unmatched?: readonly string[] | undefined;
+  readonly outcome?: ObservedEvidence;
+  /** For the completion of an owner task: the test files before the command, and the tree after it. */
+  readonly e2e?: { readonly before: CoveredCompletion['files']; readonly tree: TreeBinding };
+}
 interface LockedSpec { readonly projectRoot: string; readonly featureRoot: string; readonly spec: WorkflowSpecV5; commitSpec(next: WorkflowSpecV5): Promise<void> }
 
 /** The locked view of a gated feature that the review and gate tools work on. */
@@ -220,11 +231,13 @@ export interface AdvisoryRedEntry {
   readonly redClassification?: EvidenceClassification;
 }
 export interface RecordTaskProgressRequest extends FeatureRequest {
-  readonly taskNumber: string; readonly action: 'start' | 'record-red' | 'record-green' | 'complete' | 'block';
+  readonly taskNumber: string; readonly action: 'start' | 'record-red' | 'record-green' | 'complete' | 'block' | 'record-e2e' | 'defer-e2e';
   readonly expectedRevision: number; readonly evidence?: { command: string; exitCode: number; summary: string };
   /** The test command the server runs itself; required for evidence actions in verified mode. */
   readonly run?: { readonly argv: readonly string[] };
   readonly affectedArtifacts?: string[]; readonly blocker?: string;
+  /** `defer-e2e`: the e2e cases of the task that the human defers, and why. */
+  readonly cases?: readonly string[]; readonly reason?: string;
 }
 /** What the server observed when it ran the evidence command; echoed in results and error details. */
 export interface ObservedEvidenceResult {
@@ -236,6 +249,10 @@ export interface RecordTaskProgressResult {
   evidenceMode?: EvidenceMode; observed?: ObservedEvidenceResult; warnings?: readonly string[];
   /** For a gated feature only: the section of the review rules for the next step. */
   guide?: string;
+  /** `record-e2e`: the mapped test files that the run covers. */
+  coveredFiles?: readonly string[];
+  /** `defer-e2e`: the deferred cases of the call with the stored reason. */
+  deferred?: ReadonlyArray<{ readonly case: string; readonly reason: string }>;
 }
 interface WorkflowSpecV5 extends Record<string, unknown> {
   schema_version: 5; feature_name: string; description: string; language: string; phase: WorkflowPhase;
@@ -531,6 +548,7 @@ export class WorkflowEngineService {
           ...record, approved: true, ...delegation,
         };
         spec.phase = this.phaseValue(request.phase);
+        this.startTaskE2E(request.phase, spec);
         spec.updated_at = new Date().toISOString();
         await commitApproval();
       }
@@ -542,13 +560,18 @@ export class WorkflowEngineService {
     });
   }
 
+  /** The tasks approval of a gated feature starts the e2e check of its owner tasks. */
+  private startTaskE2E(phase: ApprovablePhase, spec: WorkflowSpecV5): void {
+    if (phase === 'tasks' && spec.review_gates) spec.review_gates = withTaskE2E(spec.review_gates);
+  }
+
   /** Prepares the review cycle of a gated phase for an approval, and returns the write that ends it together with the approval. */
   private async approveReviewCycle(request: ApprovalRequest, featureRoot: string, spec: WorkflowSpecV5, commit: () => Promise<void>): Promise<() => Promise<void>> {
     const record = spec.approvals[request.phase];
     const cycle = spec.review_gates && !record.approved ? currentCycle(spec.review_gates, request.phase) : undefined;
     if (!cycle) return commit;
     if (request.approvedBy === undefined && request.reviewSidecar === undefined) return () => this.endReviewCycle(request.phase, featureRoot, spec, cycle, commit);
-    await this.writeConsensusSidecars(request, featureRoot, record, cycle);
+    await this.writeConsensusSidecars(request, featureRoot, record, spec.review_gates?.cycles[request.phase] ?? []);
     return commit;
   }
 
@@ -558,28 +581,31 @@ export class WorkflowEngineService {
 
   /**
    * A human approval is possible in every state of a review cycle. It overrules the open work, and the reviewers
-   * of an open round no longer count. A consensus for this exact revision stays as it is.
+   * of an open round no longer count. It also accepts each pending follow-up of the phase. A consensus for this exact
+   * revision stays as it is.
    */
   private async endReviewCycle(phase: ApprovablePhase, featureRoot: string, spec: WorkflowSpecV5, stored: ReviewCycleRecord, commit: () => Promise<void>): Promise<void> {
     const gates = spec.review_gates as ReviewGates;
     const context = this.reviewContext(phase, spec.approvals[phase], gates.revision + 1);
     const cycle = settle(stored, context);
-    if (cycle.state === 'consensus') return commit();
-    const overruled = [...openFindings(cycle), ...requiredFixes(cycle)];
-    const { cycle: ended } = applyCycleEvent(cycle, { kind: 'approve' }, context);
+    const { cycles: ended, accepted = [] } = applyReviewEvent(gates.cycles[phase] ?? [], { kind: 'approve' }, context);
+    if (cycle.state === 'consensus' && accepted.length === 0) return commit();
+    const overruled = cycle.state === 'consensus' ? [] : [...openFindings(cycle), ...requiredFixes(cycle)];
     const event = prepareEvent({ type: phase, cycle: cycle.cycle, n: cycle.events.length + 1, at: new Date().toISOString() }, 'decision', {
-      decider: 'human', source: 'approval', subject: context.subject, decisions: overruled.map((finding) => ({ finding, decision: 'overruled' as const })), directed: [],
+      decider: 'human', source: 'approval', subject: context.subject,
+      decisions: [...overruled.map((finding) => ({ finding, decision: 'overruled' as const })), ...accepted.map((finding) => ({ finding, decision: 'accepted' as const }))], directed: [],
     });
     spec.review_gates = mutateGates(gates, (draft) => {
-      const cycles = draft.cycles[phase] as ReviewCycleRecord[];
-      cycles[cycles.length - 1] = { ...ended, events: [...ended.events, event.entry] };
+      const last = ended.at(-1) as ReviewCycleRecord;
+      draft.cycles[phase] = [...ended.slice(0, -1), { ...last, events: [...last.events, event.entry] }];
     });
     await new ReviewEventStore(this.requireAtomicFileSystem(), featureRoot).commit([event], commit);
   }
 
   /** The first condition of a delegated approval that is not satisfied, or undefined. */
-  private async missingConsensus(request: ApprovalRequest, record: PhaseRecord, cycle: ReviewCycleRecord): Promise<string | undefined> {
+  private async missingConsensus(request: ApprovalRequest, record: PhaseRecord, cycle: ReviewCycleRecord, all: readonly ReviewCycleRecord[]): Promise<string | undefined> {
     if (settle(cycle, this.reviewContext(request.phase, record, 0)).state !== 'consensus') return 'state';
+    if (hasPendingFollowUp(all)) return 'follow-ups';
     if (cycle.reviewers.some(({ status }) => status === 'dropped')) return 'dropped-reviewer';
     const settings = resolveApprovalSettings(await readProjectConfig(request.projectRoot, this.fileSystem));
     if (settings.mode !== 'delegated-reviewer') return 'approval.mode';
@@ -589,8 +615,9 @@ export class WorkflowEngineService {
   }
 
   /** Writes the 7.1.0 sidecar of each active reviewer from the stored consensus. The 7.1.0 checks then run on it. */
-  private async writeConsensusSidecars(request: ApprovalRequest, featureRoot: string, record: PhaseRecord, cycle: ReviewCycleRecord): Promise<void> {
-    const condition = await this.missingConsensus(request, record, cycle);
+  private async writeConsensusSidecars(request: ApprovalRequest, featureRoot: string, record: PhaseRecord, all: readonly ReviewCycleRecord[]): Promise<void> {
+    const cycle = all.at(-1) as ReviewCycleRecord;
+    const condition = await this.missingConsensus(request, record, cycle, all);
     if (condition) {
       throw new GovernanceError('ReviewConsensusMissing', `The reviewers cannot approve this phase, because the condition ${condition} is not satisfied. Ask the human the approval question.`, { condition });
     }
@@ -727,13 +754,45 @@ export class WorkflowEngineService {
    * the transition is checked before the run and again, against the current revision, before the commit.
    */
   async recordTaskProgress(original: RecordTaskProgressRequest): Promise<RecordTaskProgressResult> {
+    if (original.action === 'record-e2e' || original.action === 'defer-e2e') return this.recordTaskE2E(original);
     return this.withEvidenceRunLock(original.projectRoot, original.featureName, async () => {
       const request = await this.withVerifyCommand(original);
       // The tree is observed before the command runs and outside the feature lock, so status reads stay free.
       const { tree, unmatched } = await this.observeForAction(request);
-      const outcome = request.run && EVIDENCE_ACTIONS.has(request.action) ? await this.observeBeforeCommit(request, request.run, tree, unmatched) : undefined;
-      return this.commitTaskProgress(request, outcome, tree, unmatched);
+      const run = request.run && EVIDENCE_ACTIONS.has(request.action) ? await this.observeBeforeCommit(request, request.run, tree, unmatched) : undefined;
+      return this.commitTaskProgress(request, { tree, unmatched, ...run });
     });
+  }
+
+  /** `record-e2e` and `defer-e2e`: the checks run before the command and again before the write, as for each task action. */
+  private async recordTaskE2E(request: RecordTaskProgressRequest): Promise<RecordTaskProgressResult> {
+    return this.withEvidenceRunLock(request.projectRoot, request.featureName, async () => {
+      const before = await this.withLockedFeature(request.projectRoot, request.featureName, false, (locked) => this.e2eTask(locked, request));
+      const attempt = request.action === 'record-e2e' ? await attemptRun(this, this.requireAtomicFileSystem(), request, before) : undefined;
+      return this.withLockedFeature(request.projectRoot, request.featureName, true, async (locked) => {
+        const task = await this.e2eTask(locked, request);
+        const at = new Date().toISOString();
+        locked.spec.review_gates = mutateGates(requireReviewGates(locked.spec), (draft, order) => {
+          draft.task_e2e = attempt ? storeRun(task, attempt, order, at) : deferCases(task, request, at);
+        }, { observationOnly: true });
+        const deferred = locked.spec.review_gates.task_e2e?.deferred ?? {};
+        return this.commitProgress(locked, request, task.settings, attempt
+          ? { coveredFiles: Object.keys(attempt.files), ...(attempt.observed ? { observed: runDetails(attempt.observed) } : {}) }
+          : { deferred: (request.cases ?? []).map((id) => ({ case: id, reason: deferred[id]?.reason ?? '' })) });
+      });
+    });
+  }
+
+  /** The task of an e2e action, with its cases and the present settings. */
+  private async e2eTask({ projectRoot, featureRoot, spec }: LockedSpec, request: RecordTaskProgressRequest): Promise<E2ETask> {
+    await this.assertNoApprovedArtifactDrift(featureRoot, spec);
+    const { task } = this.currentTask(spec, request);
+    const stored = spec.review_gates?.task_e2e;
+    if (!stored) throw new GovernanceError('TaskTransitionInvalid', 'The tasks of this feature were approved with earlier rules, so no e2e check applies. Continue with the other task actions.');
+    const allowed = request.action === 'record-e2e' ? E2E_RUN_STATES.has(task.status) : task.status !== 'completed';
+    if (!allowed) this.invalidTransition(request.action, task.status);
+    const { cases } = parseAcceptanceMap(await this.requireArtifact(featureRoot, 'tasks'));
+    return { projectRoot, taskNumber: request.taskNumber, state: task.status as E2ETask['state'], cases, settings: await this.evidenceSettings(projectRoot), stored };
   }
 
   /** In verified mode, completion without a run uses the project verify command; the transition check compares any run with it. */
@@ -773,23 +832,57 @@ export class WorkflowEngineService {
     return { tree, unmatched: await unmatchedArtifacts(this.normalizeArtifacts(request.affectedArtifacts ?? []), changed.paths, specPathExists) };
   }
 
-  private async observeBeforeCommit(request: RecordTaskProgressRequest, run: NonNullable<RecordTaskProgressRequest['run']>, tree: TreeBinding | undefined, unmatched: readonly string[] | undefined): Promise<ObservedEvidence> {
-    const { projectRoot, settings } = await this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ projectRoot, featureRoot, spec }) => {
+  private async observeBeforeCommit(request: RecordTaskProgressRequest, run: NonNullable<RecordTaskProgressRequest['run']>, tree: TreeBinding | undefined, unmatched: readonly string[] | undefined): Promise<Pick<TaskObservation, 'outcome' | 'e2e'>> {
+    const { projectRoot, settings, covered } = await this.withLockedFeature(request.projectRoot, request.featureName, false, async ({ projectRoot, featureRoot, spec }) => {
       await this.assertNoApprovedArtifactDrift(featureRoot, spec);
       const settings = await this.evidenceSettings(projectRoot);
       this.assertTransition(spec, request, { tree, settings, unmatched });
-      return { projectRoot, settings };
+      const e2e = await this.completionTask({ projectRoot, featureRoot, spec }, request, settings);
+      const covered = e2e ? await assertCompletion(this.requireAtomicFileSystem(), request, e2e, { tree, hasGreen: this.hasGreen(spec, request) }) : undefined;
+      return { projectRoot, settings: e2e ? completionSettings(request, e2e) : settings, covered };
     });
-    return this.runEvidence(run.argv, projectRoot, settings);
+    const outcome = await this.runEvidence(run.argv, projectRoot, settings);
+    // The command can change a file, so the second e2e check uses the tree after it.
+    return { outcome, ...(covered ? { e2e: { before: covered.files, tree: await lookAtTree(this.changeSource(projectRoot)) } } : {}) };
   }
 
-  /** Every precondition of the action, without mutating the spec. */
-  private assertTransition(spec: WorkflowSpecV5, request: RecordTaskProgressRequest, context: TransitionContext) {
+  private hasGreen(spec: WorkflowSpecV5, { taskNumber }: RecordTaskProgressRequest): boolean {
+    return spec.implementation?.tasks[taskNumber]?.evidence.green !== undefined;
+  }
+
+  /** The task of a completion in a feature with the e2e check, or undefined when the rules of version 7.2.1 apply. */
+  private async completionTask({ projectRoot, featureRoot, spec }: Pick<LockedSpec, 'projectRoot' | 'featureRoot' | 'spec'>, request: RecordTaskProgressRequest, settings: EvidenceSettings): Promise<E2ETask | undefined> {
+    const stored = spec.review_gates?.task_e2e;
+    if (request.action !== 'complete' || !stored) return undefined;
+    const { cases } = parseAcceptanceMap(await this.requireArtifact(featureRoot, 'tasks'));
+    const state = this.currentTask(spec, request).task.status as E2ETask['state'];
+    return { projectRoot, taskNumber: request.taskNumber, state, cases, settings, stored };
+  }
+
+  /** The e2e check at the write of a completion. Its runs are stored with the completion. */
+  private async coverCompletion(locked: LockedSpec, request: RecordTaskProgressRequest, settings: EvidenceSettings, { tree, outcome, e2e }: TaskObservation): Promise<void> {
+    const task = await this.completionTask(locked, request, settings);
+    if (!task) return;
+    const moment = { tree: e2e?.tree ?? tree, hasGreen: this.hasGreen(locked.spec, request), ...(e2e ? { before: e2e.before } : {}) };
+    const covered: CoveredCompletion | undefined = await assertCompletion(this.requireAtomicFileSystem(), request, task, moment);
+    if (!covered) return;
+    locked.spec.review_gates = mutateGates(requireReviewGates(locked.spec), (draft, order) => {
+      draft.task_e2e = storeCompletion(request, task, covered, { order, at: new Date().toISOString(), observed: outcome, tree: moment.tree });
+    }, { observationOnly: true });
+  }
+
+  private currentTask(spec: WorkflowSpecV5, request: RecordTaskProgressRequest): { implementation: NonNullable<WorkflowSpecV5['implementation']>; task: SpecTask } {
     const implementation = spec.implementation;
     if (!implementation) throw new GovernanceError('TaskTransitionInvalid', 'Implementation has not started. Start implementation before changing task state.');
     if (implementation.revision !== request.expectedRevision) throw new GovernanceError('RevisionConflict', 'Implementation revision is stale. Reload status and submit again with the current revision.');
     const task = implementation.tasks[request.taskNumber];
     if (!task) throw new GovernanceError('TaskTransitionInvalid', `Unknown task ${request.taskNumber}. Use a task number from the approved tasks artifact.`);
+    return { implementation, task };
+  }
+
+  /** Every precondition of the action, without mutating the spec. */
+  private assertTransition(spec: WorkflowSpecV5, request: RecordTaskProgressRequest, context: TransitionContext) {
+    const { implementation, task } = this.currentTask(spec, request);
     const incomplete = task.dependencies.filter((dependency) => implementation.tasks[dependency]?.status !== 'completed');
     if (request.action === 'start' && incomplete.length > 0) throw new GovernanceError('TaskDependencyIncomplete', 'Task dependencies are incomplete. Complete the listed dependency tasks first.', { dependencies: incomplete });
     const prior = task.status;
@@ -813,12 +906,14 @@ export class WorkflowEngineService {
     }
   }
 
-  private async commitTaskProgress(request: RecordTaskProgressRequest, outcome: ObservedEvidence | undefined, tree: TreeBinding | undefined, unmatched: readonly string[] | undefined): Promise<RecordTaskProgressResult> {
-    return this.withLockedFeature(request.projectRoot, request.featureName, true, async ({ projectRoot, featureRoot, spec, commitSpec }) => {
+  private async commitTaskProgress(request: RecordTaskProgressRequest, observation: TaskObservation): Promise<RecordTaskProgressResult> {
+    const { outcome, tree, unmatched } = observation;
+    return this.withLockedFeature(request.projectRoot, request.featureName, true, async (locked) => {
+      const { projectRoot, featureRoot, spec } = locked;
       await this.assertNoApprovedArtifactDrift(featureRoot, spec);
       const settings = await this.evidenceSettings(projectRoot);
       let observed: ObservedEvidenceResult | undefined;
-      const { implementation, task, prior } = this.assertTransition(spec, request, { tree, settings, unmatched });
+      const { task, prior } = this.assertTransition(spec, request, { tree, settings, unmatched });
       if (request.action === 'start') {
         if (prior === 'pending') { task.status = 'in-progress'; if (tree) task.start_tree = tree; }
         else if (prior === 'blocked' && task.blocked_from) { task.status = task.blocked_from; delete task.blocker; delete task.blocked_from; }
@@ -835,24 +930,31 @@ export class WorkflowEngineService {
         const artifacts = this.normalizeArtifacts(request.affectedArtifacts ?? []);
         const obtained = this.obtainEvidence(request, settings, 'verification', outcome);
         if (obtained.evidence.exitCode !== 0) this.invalidTransition(request.action, prior, obtained.observed);
+        await this.coverCompletion(locked, request, settings, observation);
         task.status = 'completed'; task.evidence.verification = bindEvidence(obtained.evidence, tree, true); task.observed_artifacts = artifacts; observed = obtained.observed;
       } else {
         if (!['in-progress', 'red-observed', 'green-observed'].includes(prior) || !request.blocker?.trim()) this.invalidTransition(request.action, prior);
         if (request.blocker.length > 2_000) throw new GovernanceError('InvalidParams', 'Task blocker exceeds 2000 characters');
         task.status = 'blocked'; task.blocked_from = prior as 'in-progress' | 'red-observed' | 'green-observed'; task.blocker = request.blocker.trim();
       }
-      implementation.revision += 1;
-      spec.phase = this.implementationPhase(spec, implementation);
-      spec.updated_at = new Date().toISOString();
-      await commitSpec(spec);
-      const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
-      return {
-        featureName: request.featureName, taskNumber: request.taskNumber, taskState: task.status, revision: implementation.revision, ...await this.stepAfterTask({ projectRoot, featureRoot, spec, commitSpec }), handoff,
-        evidenceMode: settings.mode,
-        ...(observed ? { observed } : {}),
-        ...(settings.warnings.length > 0 ? { warnings: settings.warnings } : {}),
-      };
+      return this.commitProgress(locked, request, settings, observed ? { observed } : {});
     });
+  }
+
+  /** Writes the changed task records and describes the next step. */
+  private async commitProgress(locked: LockedSpec, request: RecordTaskProgressRequest, settings: EvidenceSettings, extra: Partial<RecordTaskProgressResult>): Promise<RecordTaskProgressResult> {
+    const { spec, commitSpec } = locked;
+    const { implementation, task } = this.currentTask(spec, request);
+    implementation.revision += 1;
+    spec.phase = this.implementationPhase(spec, implementation);
+    spec.updated_at = new Date().toISOString();
+    await commitSpec(spec);
+    const handoff = await this.publishHandoff(request.projectRoot, request.featureName);
+    return {
+      featureName: request.featureName, taskNumber: request.taskNumber, taskState: task.status, revision: implementation.revision, ...await this.stepAfterTask(locked), handoff,
+      evidenceMode: settings.mode, ...extra,
+      ...(settings.warnings.length > 0 ? { warnings: settings.warnings } : {}),
+    };
   }
 
   private async evidenceSettings(projectRoot: string): Promise<EvidenceSettings> {

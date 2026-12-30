@@ -30,9 +30,9 @@ For each selected task, internally record `start` with the exact revision. RED, 
 1. **RED:** for TDD-required work, write a focused observable test and record RED with its command as `run.argv` before production changes; a zero exit is rejected. On `classification` `setup`, fix the test and record RED again; `assertion` is final. Then, if `sdd-jev-check` is available, run the JEV `red` check internally and show its line (advisory only).
 2. **GREEN:** implement only enough to pass, then record GREEN with the same `run.argv` after changing files.
 3. **REFACTOR:** simplify without changing behavior; rerun focused verification.
-4. **COMPLETE:** after all acceptance and security checks, record completion with the verification `run.argv` and the affected project-relative artifacts. COMPLETE may omit `run` when status shows a verify command.
+4. **COMPLETE:** after all acceptance and security checks, record completion with the `run.argv` and the affected project-relative artifacts. An owner task of e2e cases also needs a passing `record-e2e` run before or with COMPLETE. COMPLETE may omit `run` when status shows a verify command.
 
-If work cannot continue, internally record the blocker and reason; never fabricate evidence. Resume from the persisted state and reread status after every record. REFERENCE.md holds REFACTOR, not-applicable, and Mandatory Checks detail.
+If work cannot continue, internally record the blocker and reason; never fabricate evidence. Resume from the persisted state and reread status after every record.
 
 ## Stop and Escalate
 
@@ -44,4 +44,4 @@ Report task states, artifacts, RED/GREEN/verification evidence, security decisio
 
 ## Optional Reference
 
-Read [REFERENCE.md](REFERENCE.md) only for test design, focused test commands, progress examples, evidence errors, Mandatory Checks, SOLID, OWASP, or completion checklists.
+Read [REFERENCE.md](REFERENCE.md) only for test design, focused test commands, progress examples, evidence errors, REFACTOR, not-applicable, Mandatory Checks, SOLID, OWASP, or completion checklists.

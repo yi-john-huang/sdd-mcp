@@ -7,6 +7,9 @@ import { GovernanceError } from './WorkflowErrors.js';
  * `spec.json`. A feature is gated only when the key is present. The key is additive: `schema_version` stays 5,
  * and a 7.1.0 runtime copies the key when it rewrites the file.
  *
+ * Version 2 adds the fields of a rules-2 cycle and of the e2e check of a task. The version changes with the first
+ * of these fields, so an older runtime stops before it reads a state that it does not know.
+ *
  * This module owns the shape and the revision rule. `ReviewCycle` owns the transitions.
  */
 
@@ -26,6 +29,26 @@ const contentId = z.string().min(1).max(100);
 const subjectKey = z.string().min(1).max(120);
 const findingId = z.string().regex(/^[FH][1-9]\d{0,5}$/);
 
+const cycleFindingId = z.string().regex(/^F[1-9]\d{0,5}$/);
+/** A finding outside its cycle: `c<cycle>:<ID>`. */
+const findingReference = z.string().regex(/^c[1-9]\d{0,5}:F[1-9]\d{0,5}$/);
+const instant = z.string().datetime();
+const marked = z.literal(true).optional();
+
+/** Why a reviewer gave no verdict, as the parent reports it. */
+export const REPORTED_REASONS = ['provider-refused', 'run-failed', 'time-limit', 'no-verdict'] as const;
+export type ReportedReason = (typeof REPORTED_REASONS)[number];
+/** The reasons that the runtime sets itself come after the reported ones. */
+export const UNAVAILABLE_REASONS = [...REPORTED_REASONS, 'malformed', 'not-independent'] as const;
+export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
+
+export const MIN_TIME_LIMIT_MINUTES = 10;
+export const MAX_TIME_LIMIT_MINUTES = 180;
+/** 3 other lines with 12 late findings each. */
+const MAX_MATCHES = 36;
+/** A task has at most 100 planned files, and each covering run holds the newest run of one or more files. */
+const MAX_TASK_RUNS = 100;
+
 const reviewerSchema = z.object({
   name: reviewerName,
   provider: z.string().min(1).max(100).optional(),
@@ -33,6 +56,9 @@ const reviewerSchema = z.object({
   status: z.enum(['active', 'replaced', 'dropped']),
   /** The last round with a valid verdict of this reviewer; 0 when there is none. */
   last_verdict_round: count,
+  /** A replacement continues the line of the reviewer that it replaces. */
+  line: count.min(1).max(4).optional(),
+  owes_full: z.boolean().optional(),
 }).strict();
 
 const findingSchema = z.object({
@@ -40,7 +66,7 @@ const findingSchema = z.object({
   owner: z.string().min(1).max(40),
   /** The class of a spec finding, the severity of a code finding, or `directed` for a change that the human directed. */
   kind: z.enum(['blocking', 'suggestion', 'critical', 'important', 'minor', 'directed']),
-  state: z.enum(['open', 'resolved', 'withdrawn', 'overruled', 'accept-risk', 'false-positive', 'required', 'fixed', 'noted']),
+  state: z.enum(['open', 'resolved', 'withdrawn', 'overruled', 'accept-risk', 'false-positive', 'required', 'fixed', 'noted', 'follow-up', 'accepted', 'directed']),
   round: count,
   /** Order and content of the latest record that defines the open work. */
   since: count,
@@ -49,12 +75,24 @@ const findingSchema = z.object({
   response: z.enum(['fixed', 'disputed', 'applied', 'declined', 'listed']).optional(),
   /** The runtime could not prove a change for this fix, so the human confirms it. */
   unproven: z.literal(true).optional(),
+  /** A blocking finding of a fix review that is not in a changed part. */
+  late: marked,
+  /** Why a late finding does not block. */
+  reason: z.enum(['not-reproduced', 'unusual-events']).optional(),
+  via: z.literal('caused-by').optional(),
+  /** Late findings of other lines at the same place in the same round. */
+  match: z.array(cycleFindingId).min(1).max(MAX_MATCHES).optional(),
+  confirmed_by: z.array(reviewerName).min(1).max(4).optional(),
+  /** The follow-up that this required fix settles. */
+  from: findingReference.optional(),
 }).strict();
 
 const fixRunSchema = z.object({ order: count, identity: contentId, argv_sha256: z.string().regex(SHA256) }).strict();
 const fixSchema = z.object({ red: fixRunSchema.optional(), green: fixRunSchema.optional(), check: fixRunSchema.optional() }).strict();
 
-export const EVENT_KINDS = ['input', 'changes', 'verdicts', 'choice', 'decision', 'advice-input', 'advice', 'confirm', 'respond', 'fix', 'start'] as const;
+export const EVENT_KINDS = ['input', 'changes', 'verdicts', 'choice', 'decision', 'advice-input', 'advice', 'confirm', 'respond', 'fix', 'start', 'replacement', 'outcome', 'findings', 'responses', 'sections'] as const;
+/** The record kinds that only a rules-2 cycle has. */
+const RULES2_KINDS: ReadonlySet<string> = new Set(['replacement', 'outcome', 'findings', 'responses', 'sections']);
 export type ReviewEventKind = (typeof EVENT_KINDS)[number];
 
 const eventSchema = z.object({
@@ -64,8 +102,17 @@ const eventSchema = z.object({
   sha256: z.string().regex(SHA256),
 }).strict();
 
+const fallbackSchema = z.object({
+  name: reviewerName,
+  provider: z.string().min(1).max(100).optional(),
+  model: z.string().min(1).max(200).optional(),
+  used: z.object({ round: count.min(1), replaced: reviewerName.optional(), reason: z.enum([...UNAVAILABLE_REASONS, 'no-independent-reviewer']), at: instant }).strict().optional(),
+}).strict();
+
 const cycleSchema = z.object({
   cycle: count.min(1),
+  /** The marker of a rules-2 cycle; absent for a cycle of version 7.2.1. */
+  rules: z.literal(2).optional(),
   state: z.enum(CYCLE_STATES),
   rounds: count.max(5),
   round_open: z.boolean(),
@@ -73,12 +120,17 @@ const cycleSchema = z.object({
   subject: subjectKey.optional(),
   author_models: z.array(z.string().min(1).max(200)),
   reviewers: z.array(reviewerSchema),
+  time_limit_minutes: count.min(MIN_TIME_LIMIT_MINUTES).max(MAX_TIME_LIMIT_MINUTES).optional(),
+  fallback: fallbackSchema.optional(),
   approvals: z.record(reviewerName, subjectKey),
   findings: z.record(findingId, findingSchema),
   fixes: z.record(findingId, fixSchema),
   /** The reviewers of the open round: dispatched, and excluded because they are not independent. */
   dispatched: z.array(reviewerName).optional(),
   excluded: z.array(reviewerName).optional(),
+  /** While a round is open: the time of each run, and the reviewers whose valid verdict the round holds. */
+  runs: z.record(reviewerName, z.object({ started_at: instant, deadline: instant }).strict()).optional(),
+  recorded: z.array(reviewerName).optional(),
   /** The reviewers for which the human must make a choice. */
   unavailable: z.array(reviewerName).optional(),
   escalation: z.enum(['round-limit', 'stopped', 'human-choice', 'subject-changed']).optional(),
@@ -86,7 +138,25 @@ const cycleSchema = z.object({
   confirmation: z.object({ subject: subjectKey, order: count, implementation_revision: count }).strict().optional(),
   abandoned: z.literal(true).optional(),
   events: z.array(eventSchema),
-}).strict();
+}).strict().superRefine((cycle, ctx) => {
+  if (cycle.rules === undefined && hasRules2Field(cycle as Rules2Fields)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['rules'], message: 'the marker is missing' });
+});
+
+type Rules2Fields = {
+  readonly time_limit_minutes?: unknown; readonly fallback?: unknown; readonly runs?: unknown; readonly recorded?: unknown;
+  readonly reviewers: ReadonlyArray<{ readonly line?: unknown; readonly owes_full?: unknown }>;
+  readonly events: ReadonlyArray<{ readonly kind: string }>;
+  readonly findings: Readonly<Record<string, { readonly state: string } & Partial<Record<(typeof FINDING_FIELDS)[number], unknown>>>>;
+};
+const FINDING_FIELDS = ['late', 'reason', 'via', 'match', 'confirmed_by', 'from'] as const;
+const FINDING_STATES: ReadonlySet<string> = new Set(['follow-up', 'accepted', 'directed']);
+
+function hasRules2Field({ time_limit_minutes, fallback, runs, recorded, reviewers, findings, events }: Rules2Fields): boolean {
+  return [time_limit_minutes, fallback, runs, recorded].some((field) => field !== undefined)
+    || events.some(({ kind }) => RULES2_KINDS.has(kind))
+    || reviewers.some(({ line, owes_full }) => line !== undefined || owes_full !== undefined)
+    || Object.values(findings).some((finding) => FINDING_STATES.has(finding.state) || FINDING_FIELDS.some((field) => finding[field] !== undefined));
+}
 
 const passSchema = z.object({
   argv: z.array(z.string().min(1).max(4_096)).min(1).max(64),
@@ -100,8 +170,28 @@ const passSchema = z.object({
   source: z.enum(['engine', 'caller']).optional(),
 }).strict();
 
+/** A passing run of the regression command that covers mapped test files of one task. */
+const coveringRunSchema = z.object({
+  order: count,
+  at: instant,
+  argv: z.array(z.string().min(1).max(4_096)).min(1).max(64),
+  source: z.enum(['engine', 'caller']),
+  /** Project-relative path to the SHA-256 of the file at the start of the run. */
+  files: z.record(z.string().min(1).max(500), z.string().regex(SHA256)).refine((files) => Object.keys(files).length > 0, 'a run covers one or more files'),
+  tree: z.union([z.string().regex(SHA256), z.literal('unavailable')]),
+  task_state: z.enum(['in-progress', 'red-observed', 'green-observed']),
+  completion: marked,
+  output_sha256: z.string().regex(SHA256).optional(),
+  duration_ms: count.optional(),
+}).strict();
+const deferredCaseSchema = z.object({ task: z.string().min(1).max(50), reason: z.string().min(1).max(500), at: instant }).strict();
+const taskE2ESchema = z.object({
+  runs: z.record(z.string().regex(/^\d+(?:\.\d+)+$/), z.array(coveringRunSchema).max(MAX_TASK_RUNS)),
+  deferred: z.record(z.string().regex(/^E2E-\d+$/), deferredCaseSchema),
+}).strict();
+
 const gatesSchema = z.object({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   revision: count,
   last_action: count,
   cycles: z.object({
@@ -110,6 +200,8 @@ const gatesSchema = z.object({
     tasks: z.array(cycleSchema).optional(),
     code: z.array(cycleSchema).optional(),
   }).strict(),
+  /** Covering runs and deferred cases. The write of the tasks approval adds it, so an earlier feature has none. */
+  task_e2e: taskE2ESchema.optional(),
   /** The tree at the start of the implementation, in the persisted form of `TreeBindingCodec`. */
   feature_start: z.record(z.string(), z.unknown()).optional(),
   observed: z.object({
@@ -125,6 +217,9 @@ const gatesSchema = z.object({
 }).strict();
 
 export type ReviewGates = z.infer<typeof gatesSchema>;
+export type TaskE2E = z.infer<typeof taskE2ESchema>;
+export type CoveringRun = z.infer<typeof coveringRunSchema>;
+export type FallbackRecord = z.infer<typeof fallbackSchema>;
 export type ReviewCycleRecord = z.infer<typeof cycleSchema>;
 export type CycleReviewer = z.infer<typeof reviewerSchema>;
 export type CycleFinding = z.infer<typeof findingSchema>;
@@ -138,10 +233,14 @@ export function initialReviewGates(): ReviewGates {
   return { version: 1, revision: 0, last_action: 0, cycles: {} };
 }
 
+/** Whether the state has a field that version 7.2.1 does not know. Such a field stays, so version 2 stays too. */
+const needsVersion2 = (gates: Pick<ReviewGates, 'cycles' | 'task_e2e'>): boolean =>
+  gates.task_e2e !== undefined || Object.values(gates.cycles).some((cycles) => cycles?.some(({ rules }) => rules !== undefined));
+
 /** Reads the persisted key. The result has the key order of the schema, so a rewrite is byte-stable. */
 export function parseReviewGates(value: unknown): ReviewGates {
   const version = typeof value === 'object' && value !== null ? (value as Record<string, unknown>).version : undefined;
-  if (version !== undefined && version !== 1) {
+  if (version !== undefined && version !== 1 && version !== 2) {
     throw new GovernanceError('StateInvariantViolation', `review_gates version ${JSON.stringify(version)} is not supported. Use the runtime version that wrote this feature.`);
   }
   const parsed = gatesSchema.safeParse(value);
@@ -150,6 +249,9 @@ export function parseReviewGates(value: unknown): ReviewGates {
     throw new GovernanceError('StateInvariantViolation', `review_gates.${issue?.path.join('.') ?? ''} is invalid. Restore a known state of spec.json.`);
   }
   const gates = parsed.data;
+  if ((gates.version === 2) !== needsVersion2(gates)) {
+    throw new GovernanceError('StateInvariantViolation', `review_gates.version ${gates.version} does not agree with the fields of the state. Restore a known state of spec.json.`);
+  }
   if (gates.last_action > gates.revision) {
     throw new GovernanceError('StateInvariantViolation', 'review_gates.last_action is higher than review_gates.revision. Restore a known state of spec.json.');
   }
@@ -187,6 +289,7 @@ export function mutateGates(gates: ReviewGates, change: (draft: ReviewGates, ord
   const order = gates.revision + 1;
   change(draft, order);
   draft.revision = order;
+  if (needsVersion2(draft)) draft.version = 2;
   draft.last_action = options.observationOnly ? gates.last_action : order;
   return parseReviewGates(draft);
 }

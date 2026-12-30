@@ -31,7 +31,7 @@ describe('ReviewRoundService: the human decision and confirmation for code', () 
   };
   const record = async (findings: Json[] = []) => {
     const { rounds, subject } = await cycle();
-    const verdict = JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: findings.length > 0 ? 'reject' : 'approve', findings, answers: [] });
+    const verdict = JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: findings.length > 0 ? 'reject' : 'approve', complete: true, findings, answers: [] });
     return round('record', { verdicts: [{ reviewer: 'astra', verdict }] });
   };
   /** An escalated cycle with the findings F1 and F2, and a valid regression pass. */
@@ -126,7 +126,7 @@ describe('ReviewRoundService: the human decision and confirmation for code', () 
     const git = new SwitchableGit();
     git.available = false;
     const { rounds, subject } = await cycle();
-    const verdict = JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', findings: [], answers: [] });
+    const verdict = JSON.stringify({ reviewer: 'astra', type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', complete: true, findings: [], answers: [] });
     expect(await round('record', { verdicts: [{ reviewer: 'astra', verdict }], git })).toMatchObject({ state: 'consensus' });
     if (first === 'stop') expect(await round('stop', { git })).toMatchObject({ state: 'escalated' });
     expect(await refused(() => round('decide', { confirm: NONE, git }))).toMatchObject({ code: 'GateConfirmationInvalid' });

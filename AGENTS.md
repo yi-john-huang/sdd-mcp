@@ -13,6 +13,8 @@ This repository develops `sdd-mcp-server`, a spec-driven workflow for Claude Cod
 - Formal work: invoke `/skill:sdd-requirements <feature-name>`, then `/skill:sdd-design`, `/skill:sdd-tasks`, and `/skill:sdd-implement` after each explicit approval.
 - Never cross an unapproved phase. When configured, test-case review is a separate explicit decision before tasks approval.
 - A new feature is gated. Another model reviews each phase and the final code change in review rounds (at most 5 rounds); then the human decides. The feature completes after the regression gate (`evidence.regressionCommand`, `npm run test:e2e` here) and the code review gate. Follow the `guide` of each result.
+- The first review is full, and later reviews check the fixes. A late finding with weak evidence is a follow-up that the human accepts or directs. A fallback reviewer replaces an unavailable one, and each review has a time limit (`reviewRounds` in `model-roles.yaml`).
+- A task that owns e2e cases completes only with a passing e2e run of the regression command (`record-e2e`), or after the human defers the case.
 - Give each acceptance criterion an e2e case or a reason in the acceptance regression map of `tasks.md`. A CI report says whether CI runs the regression command.
 - Skills automatically restore durable status and approved compact context. Do not ask users to operate MCP tools or paste workflow JSON.
 

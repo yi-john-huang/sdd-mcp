@@ -382,7 +382,9 @@
             "record-red",
             "record-green",
             "complete",
-            "block"
+            "block",
+            "record-e2e",
+            "defer-e2e"
           ]
         },
         "expectedRevision": {
@@ -448,6 +450,19 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 2000
+        },
+        "cases": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "pattern": "^E2E-\\d+$"
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
         }
       },
       "required": [
@@ -464,7 +479,8 @@
               "action": {
                 "enum": [
                   "record-red",
-                  "record-green"
+                  "record-green",
+                  "record-e2e"
                 ]
               }
             },
@@ -518,6 +534,24 @@
           "then": {
             "required": [
               "blocker"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "defer-e2e"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "cases",
+              "reason"
             ]
           }
         }

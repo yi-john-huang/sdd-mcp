@@ -9,6 +9,7 @@ import { GovernanceError, serializeToolError } from '../../../application/servic
 import { NodeFileSystemAdapter } from '../../../infrastructure/adapters/NodeFileSystemAdapter';
 import { checkClarity } from '../../helpers/message-clarity';
 import { extractMessagesFromSource } from '../../helpers/message-extractor';
+import * as reader721 from './fixtures/review-gate-state-7.2.1';
 import { createEngine, initializeUngated, requirements, specBytes, specPathOf } from '../workflow/evidence-harness';
 
 const hex = (digit: string): string => digit.repeat(64);
@@ -109,6 +110,92 @@ describe('ReviewGateState', () => {
     const file = 'src/application/services/ReviewGateState.ts';
     const messages = extractMessagesFromSource(file, readFileSync(path.resolve(file), 'utf8'));
     expect(messages.filter(({ message }) => !checkClarity(message, { maxSentences: 2, maxWords: 25 }).ok)).toEqual([]);
+  });
+});
+
+const AT = '2026-12-30T00:00:00.000Z';
+const run = { order: 3, at: AT, argv: ['npm', 'run', 'test:e2e'], source: 'engine', files: { 'src/order.e2e.test.ts': hex('4') }, tree: hex('5'), task_state: 'green-observed' };
+/** The same example with each field that version 2 adds. */
+function second(): any {
+  const state: any = structuredClone(full);
+  delete state.completed;
+  state.version = 2;
+  state.task_e2e = { runs: { '1.1': [{ ...run, completion: true, output_sha256: hex('6'), duration_ms: 12 }] }, deferred: { 'E2E-2': { task: '1.1', reason: 'It needs task 1.2.', at: AT } } };
+  const [cycle] = state.cycles.code;
+  Object.assign(cycle, {
+    rules: 2, time_limit_minutes: 45, round_open: true, dispatched: ['neon-4'], runs: { 'neon-4': { started_at: AT, deadline: '2026-12-30T00:45:00.000Z' } }, recorded: [],
+    fallback: { name: 'neon-4', provider: 'antigravity', model: 'gemini-4-neon', used: { round: 2, replaced: 'astra-6-3', reason: 'provider-refused', at: AT } },
+    reviewers: [
+      { name: 'astra-6-3', provider: 'codex', model: 'gpt-6.3-astra', status: 'replaced', last_verdict_round: 1, line: 1, owes_full: false },
+      { name: 'neon-4', provider: 'antigravity', model: 'gemini-4-neon', status: 'active', last_verdict_round: 1, line: 1, owes_full: false },
+    ],
+  });
+  cycle.events.push(...['findings', 'responses', 'sections', 'replacement', 'outcome'].map((kind, n) => ({ n: n + 2, kind, file: `review/rounds/code-c1-00${n + 2}-${kind}.json`, sha256: hex('7') })));
+  const base = { by: 'astra-6-3', owner: 'astra-6-3', kind: 'important', round: 2, since: 9, base: hex('b') };
+  Object.assign(cycle.findings, {
+    F2: { ...base, state: 'follow-up', late: true, reason: 'not-reproduced', match: ['F3'] }, F3: { ...base, state: 'accepted', late: true, reason: 'unusual-events', match: ['F2'] },
+    F4: { ...base, state: 'directed', late: true, reason: 'not-reproduced' }, F5: { ...base, state: 'open', late: true, confirmed_by: ['neon-4'] }, F6: { ...base, state: 'open', via: 'caused-by' },
+    H1: { ...base, by: 'human', owner: 'human', kind: 'directed', state: 'required', from: 'c1:F4' },
+  });
+  return state;
+}
+
+describe('version 2 of the gate state', () => {
+  it('reads each new field and writes it back byte-stable', () => {
+    const parsed = parseReviewGates(second());
+    expect(parsed).toEqual(second());
+    expect(JSON.stringify(parseReviewGates(JSON.parse(JSON.stringify(parsed))))).toBe(JSON.stringify(parsed));
+  });
+
+  const cycleOf = (state: any): any => state.cycles.code[0];
+  it.each<[string, (state: any) => void]>([
+    ['version 1 with a cycle marker', (state) => { delete state.task_e2e; state.version = 1; }],
+    ['version 1 with task_e2e', (state) => { state.version = 1; state.cycles = {}; }],
+    ['version 2 with no new field', (state) => { delete state.task_e2e; Object.assign(state, structuredClone(full), { version: 2 }); }],
+    ['a new cycle field with no marker', (state) => { delete cycleOf(state).rules; }],
+    ['a new record kind with no marker', (state) => { Object.assign(state, structuredClone(full)); delete state.completed; delete state.task_e2e; cycleOf(state).events[0].kind = 'outcome'; }],
+    ['another marker value', (state) => { cycleOf(state).rules = 3; }],
+    ['a time limit of 9', (state) => { cycleOf(state).time_limit_minutes = 9; }],
+    ['a time limit of 181', (state) => { cycleOf(state).time_limit_minutes = 181; }],
+    ['an unknown key in the fallback', (state) => { cycleOf(state).fallback.effort = 'high'; }],
+    ['an unknown reason of the replacement', (state) => { cycleOf(state).fallback.used.reason = 'slow'; }],
+    ['a deadline that is no time', (state) => { cycleOf(state).runs['neon-4'].deadline = 'later'; }],
+    ['an unknown key in a run', (state) => { cycleOf(state).runs['neon-4'].extra = 1; }],
+    ['a recorded entry of a wrong type', (state) => { cycleOf(state).recorded = [1]; }],
+    ['line 5', (state) => { cycleOf(state).reviewers[0].line = 5; }],
+    ['owes_full as a text', (state) => { cycleOf(state).reviewers[0].owes_full = 'yes'; }],
+    ['an unknown finding state', (state) => { cycleOf(state).findings.F2.state = 'parked'; }],
+    ['an unknown finding reason', (state) => { cycleOf(state).findings.F2.reason = 'late'; }],
+    ['late as false', (state) => { cycleOf(state).findings.F2.late = false; }],
+    ['an unknown via', (state) => { cycleOf(state).findings.F6.via = 'other'; }],
+    ['37 matches', (state) => { cycleOf(state).findings.F2.match = Array.from({ length: 37 }, (_, id) => `F${id + 1}`); }],
+    ['a confirming reviewer of a wrong type', (state) => { cycleOf(state).findings.F5.confirmed_by = 'neon-4'; }],
+    ['a reference with no cycle', (state) => { cycleOf(state).findings.H1.from = 'F4'; }],
+    ['101 runs of a task', (state) => { state.task_e2e.runs['1.1'] = Array.from({ length: 101 }, () => run); }],
+    ['a run with no file', (state) => { state.task_e2e.runs['1.1'][0].files = {}; }],
+    ['an unknown key in a covering run', (state) => { state.task_e2e.runs['1.1'][0].exit = 0; }],
+    ['a deferred reason of 501 characters', (state) => { state.task_e2e.deferred['E2E-2'].reason = 'x'.repeat(501); }],
+    ['an unknown key in task_e2e', (state) => { state.task_e2e.extra = 1; }],
+  ])('rejects %s', (_name, change) => {
+    const state = second();
+    change(state);
+    expect(codeOf(() => parseReviewGates(state))).toBe('StateInvariantViolation');
+  });
+
+  it('sets version 2 with the first new field, and keeps version 1 without one', () => {
+    const start = initialReviewGates();
+    expect(mutateGates(start, (draft) => { draft.observed = { identity: hex('a'), epoch: 1 }; }).version).toBe(1);
+    const marked = mutateGates(start, (draft: any) => { draft.task_e2e = { runs: {}, deferred: {} }; });
+    expect(marked.version).toBe(2);
+    expect(mutateGates(marked, () => undefined).version).toBe(2);
+  });
+
+  it('stops version 7.2.1 with an error, and keeps a state with no marker readable for it', () => {
+    const { completed: _completed, ...plain } = full;
+    const written = mutateGates(parseReviewGates(plain), () => undefined);
+    expect(JSON.stringify(reader721.parseReviewGates(JSON.parse(JSON.stringify(written))))).toBe(JSON.stringify(written));
+    const marked = mutateGates(initialReviewGates(), (draft: any) => { draft.task_e2e = { runs: {}, deferred: {} }; });
+    expect(() => reader721.parseReviewGates(JSON.parse(JSON.stringify(marked)))).toThrow('review_gates version 2 is not supported');
   });
 });
 

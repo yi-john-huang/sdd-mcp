@@ -7,6 +7,7 @@ export const TYPES = {
   ValidationPort: Symbol.for("ValidationPort"),
   JevHttpPort: Symbol.for("JevHttpPort"),
   GitPort: Symbol.for("GitPort"),
+  Clock: Symbol.for("Clock"),
   /** Kept only so wiring tests can assert the old binding is gone. */
   JevEnvironment: Symbol.for("JevEnvironment"),
   ProcessPort: Symbol.for("ProcessPort"),

@@ -1,0 +1,1 @@
+{"version":1,"type":"code","cycle":1,"n":11,"kind":"changes","at":"2026-12-30T06:51:08.262Z","redactions":0,"data":{"scope":"since-round","round":3,"since_round":2,"paths":["src/__tests__/unit/review/ReviewRoundService.rules2-record.test.ts","src/application/services/ReviewEventStore.ts","src/application/services/ReviewRoundService.ts"]}}

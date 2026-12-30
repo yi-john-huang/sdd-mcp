@@ -1,6 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { compat721 } from './legacy-project';
 import { HOST_SKILLS, packedRuntime, runCli, type CliOutcome, type PackedRuntime } from './packed-runtime';
 
 /** The model config check and the installed guidance, through the packed CLI in an isolated home directory. */
@@ -52,6 +55,47 @@ describe('the model config check', () => {
     expect(invalid.stdout + invalid.stderr).toContain('Invalid model roles file: codeReview.escalation.t3Code: unrecognized key "<key>"');
     expect(invalid.stdout + invalid.stderr).not.toContain('s3cret');
     expect(readFileSync(live, 'utf8')).toBe('orchestrator: auto\n');
+  });
+});
+
+const neon = '{ name: neon-4, providerInstanceId: antigravity, model: gemini-4-neon, options: { thought_level: xhigh } }';
+
+describe('the review rounds config', () => {
+  it('E2E-3: accepts a valid section and names the field of an invalid one', () => {
+    for (const yaml of [`reviewRounds:\n  fallback: { t3Code: ${neon} }\n  timeLimitMinutes: { spec: 20, code: 60 }\n`, 'reviewRounds: { fallback: { orca: { name: neon-4, agent: antigravity } } }\n']) {
+      expect(check(yaml)).toMatchObject({ status: 0, stderr: '' });
+    }
+    const consensus = 'approvalConsensus:\n  t3Code:\n    - { name: sk-s3cret, driverKind: codex, model: gpt-6.3-astra }\n';
+    for (const [yaml, field] of [
+      ['reviewRounds: { fallback: {} }\n', 'reviewRounds.fallback'],
+      ['reviewRounds: { fallback: { t3Code: { name: a, driverKind: x, model: m, prompt: s3cret } } }\n', 'reviewRounds.fallback.t3Code'],
+      ['reviewRounds: { timeLimitMinutes: { spec: 9 } }\n', 'reviewRounds.timeLimitMinutes.spec'],
+      ['reviewRounds: { timeLimitMinutes: { spec: 181 } }\n', 'reviewRounds.timeLimitMinutes.spec'],
+      ['reviewRounds: { timeLimitMinutes: { spec: s3cret } }\n', 'reviewRounds.timeLimitMinutes.spec'],
+      [`${consensus}reviewRounds: { fallback: { t3Code: { name: sk-s3cret, driverKind: x, model: m } } }\n`, 'reviewRounds.fallback.t3Code.name'],
+    ] as const) {
+      const outcome = check(yaml);
+      expect(outcome.status).not.toBe(0);
+      expect(outcome.stdout + outcome.stderr).toContain(`Invalid model roles file: ${field}: `);
+      expect(outcome.stdout + outcome.stderr).not.toContain('s3cret');
+    }
+  });
+
+  it('E2E-4: warns for a fallback with the model of a route or a reviewer', () => {
+    const outcome = check(`modelRoles:\n  architect: { t3Code: { driverKind: x, model: gemini-4-neon } }\napprovalConsensus:\n  t3Code:\n    - { name: other, driverKind: x, model: gemini-4-neon }\nreviewRounds: { fallback: { t3Code: ${neon} } }\n`);
+    expect(outcome).toMatchObject({ status: 0, stderr: '' });
+    const own = notices(outcome).filter((line) => line.includes('fallback'));
+    expect(own).toHaveLength(2);
+    for (const line of own) expect(line).toContain('The fallback cannot run while this model is an author or stays an active reviewer.');
+    expect(own[0]).toContain('architect');
+    expect(own[1]).toContain('the consensus reviewer other');
+  });
+
+  it('E2E-4: gives the stored output for each config of version 7.2.1', () => {
+    for (const { yaml, ...stored } of compat721.modelRoles) {
+      const outcome = check(yaml);
+      expect({ ...outcome, stdout: outcome.stdout.replaceAll(root, '<root>'), stderr: outcome.stderr.replaceAll(root, '<root>') }).toEqual(stored);
+    }
   });
 });
 
@@ -163,4 +207,90 @@ describe('the installed guidance', () => {
     expect(longer.status).not.toBe(0);
     expect(longer.stdout + longer.stderr).toContain('Invalid model roles file');
   }, 60_000);
+
+  it('E2E-5: renders the fallback and the time limits into the review Skills only', () => {
+    const own = (read: (file: string) => string, skill: string): string[] => read(`${skill}/SKILL.md`).split('\n').filter((line) => /^(?:Fallback reviewer|Reviewer time limit)/.test(line));
+    const limits = '  timeLimitMinutes: { spec: 20, code: 60 }\n';
+    const withFallback = install('claude-code', `orchestrator: t3-code\nreviewRounds:\n  fallback: { t3Code: ${neon} }\n${limits}`);
+    for (const skill of [...PHASES, 'sdd-implement']) {
+      const [fallback, limit, ...others] = own(withFallback, skill);
+      expect(others).toEqual([]);
+      expect(fallback).toContain('{"name":"neon-4","providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"xhigh"}}');
+      expect(limit).toContain(`\`timeLimitMinutes\`: ${skill === 'sdd-implement' ? 60 : 20}`);
+    }
+    for (const skill of ['sdd-review', 'simple-task', 'sdd-steering']) expect(own(withFallback, skill)).toEqual([]);
+
+    // Each install replaces the files that the reader of the one before it shows.
+    const without = install('claude-code', 'orchestrator: t3-code\n');
+    for (const skill of [...PHASES, 'sdd-implement']) expect(own(without, skill)).toEqual([]);
+    const none = install('claude-code', `orchestrator: none\nreviewRounds:\n  fallback: { t3Code: ${neon} }\n${limits}`);
+    for (const skill of [...PHASES, 'sdd-implement']) expect(own(none, skill)).toEqual([expect.stringMatching(/^Reviewer time limit/)]);
+
+    const id = 'a'.repeat(64);
+    const options = [1, 2, 3, 4].map((index) => `opt${index}${'_'.repeat(28)}: ${'v'.repeat(32)}`).join(', ');
+    const largest = install('claude-code', `reviewRounds: { fallback: { t3Code: { name: ${'r'.repeat(40)}, providerInstanceId: ${id}, driverKind: ${id}, model: ${id}, options: { ${options} } } } }\n`);
+    for (const skill of [...PHASES, 'sdd-implement']) {
+      const [note] = own(largest, skill);
+      expect(Buffer.byteLength(note as string)).toBeLessThanOrEqual(1_280);
+      expect(note).toContain(id);
+    }
+
+    const before = largest('sdd-design/SKILL.md');
+    const invalid = runCli(runtime.entrypoint, ['setup-global', '--target', 'claude-code', '--model-roles', modelRoles(`reviewRounds:\n  fallback: { t3Code: ${neon} }\n  timeLimitMinutes: { spec: 9 }\n`)], { cwd: root, home });
+    expect(invalid.status).not.toBe(0);
+    expect(invalid.stdout + invalid.stderr).toContain('reviewRounds.timeLimitMinutes.spec');
+    expect(largest('sdd-design/SKILL.md')).toBe(before);
+  }, 60_000);
+
+  const sectionOf = (text: string, heading: string): string => text.split(/^## /m).find((part) => part.startsWith(`${heading}\n`)) ?? '';
+
+  it('E2E-51: has the rules for the fallback, the time limit, and the follow-ups on every host', () => {
+    for (const host of HOSTS) {
+      const text = install(host)(REFERENCE);
+      const limits = sectionOf(text, 'Fallback reviewer and time limit');
+      expect(limits.split('\n').filter((line) => /^[1-6]\. /.test(line))).toHaveLength(6);
+      expectSentences(limits, ['start the fallback at once and alone. Do not wait for the other runs.', 'then report `time-limit`. On `ReviewDeadlineNotReached`, wait for the next event.']);
+      const rows = limits.split('\n').filter((line) => /^\| (?!Route|-)/.test(line));
+      expect(rows).toHaveLength(6);
+      const calls: ReadonlyArray<readonly [string, string]> = [['Claude Code', '`Bash`'], ['Codex', '`wait_agent`'], ['OMP', '`wait`'], ['Antigravity CLI', '`schedule`']];
+      expect(rows.filter((row) => row.includes('| Wakes at the deadline |'))).toHaveLength(calls.length);
+      for (const [route, call] of calls) expect(rows.find((row) => row.startsWith(`| ${route}`))).toContain(call);
+      expectSentences(sectionOf(text, 'Follow-up list'), ['Call `summary` and show every entry of `followUps` that is `pending`', 'Show the mark `possible match`', 'Only after a clear answer, call the action `follow-up`']);
+      expectSentences(sectionOf(text, 'Unavailable reviewer'), ['This section applies only when a result names a reviewer in `waiting`.']);
+    }
+  }, 60_000);
+
+  it('E2E-59: has the start rules, the rule for an open round, and a section for each guide on every host', () => {
+    const script = path.join(root, 'guides.mjs');
+    writeFileSync(script, `import { GUIDE_KEYS, guide } from ${JSON.stringify(pathToFileURL(path.join(runtime.packageRoot, 'dist', 'application', 'services', 'GuideCatalog.js')).href)};\nconsole.log(JSON.stringify(GUIDE_KEYS.map(guide)));\n`);
+    const guides: string[] = JSON.parse(execFileSync(process.execPath, [script], { encoding: 'utf8' }));
+    expect(guides).toHaveLength(17);
+    for (const host of HOSTS) {
+      const text = install(host)(REFERENCE);
+      expectSentences(sectionOf(text, 'Candidates'), ['An independent fallback entry of the active orchestrator counts as an independent candidate. Send it only as `fallback`, and never in `reviewers`.']);
+      for (const heading of ['Spec review round', 'Code review gate']) expectSentences(sectionOf(text, heading), ['also when only the fallback is independent']);
+      for (const heading of ['Approval question', 'Human decision']) expectSentences(sectionOf(text, heading), ['When a round is open, send `stop`, show the new summary with each finding and follow-up, and then ask.']);
+      const headings = text.split('\n').filter((line) => line.startsWith('## ')).map((line) => line.slice(3));
+      expect(headings).toEqual(expect.arrayContaining(['Fallback reviewer and time limit', 'Follow-up list', 'E2E check of an owner task']));
+      for (const guide of guides) expect(headings).toContain(/^Read "([^"]+)"/.exec(guide)?.[1]);
+    }
+  }, 60_000);
+
+  it('E2E-52: offers the fallback and the time limits, and states the owner task rule', () => {
+    const read = install('claude-code');
+    expectSentences(read(skillFile('sdd-model-setup')), ['Offer the review fallback (`reviewRounds.fallback`) and the two time limits (`reviewRounds.timeLimitMinutes`).']);
+    const examples = [...read('sdd-model-setup/REFERENCE.md').matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1] as string).filter((yaml) => yaml.includes('reviewRounds:'));
+    expect(examples).toHaveLength(1);
+    expect(check(examples[0] as string)).toMatchObject({ status: 0, stderr: '' });
+    expect(notices(check(examples[0] as string))).toEqual([]);
+    expectSentences(read('sdd-tasks/REFERENCE.md'), ['Give each e2e case the first task after which the case can pass as its owner task.', 'The owner task completes only with a passing e2e run.']);
+  });
+
+  it('E2E-53: has the covering run in the implement Skill and the new fields in the report', () => {
+    const read = install('claude-code');
+    const skill = read(skillFile('sdd-implement'));
+    expectSentences(skill, ['An owner task of e2e cases also needs a passing `record-e2e` run before or with COMPLETE.']);
+    expect(Buffer.byteLength(readFileSync(path.join(runtime.packageRoot, 'skills', 'sdd-implement', 'SKILL.md')))).toBeLessThanOrEqual(4_000);
+    expectSentences(sectionOf(read(REFERENCE), 'Execution report'), ['each replacement with its reason; the count of follow-ups; the covering run of each completed owner task; each deferred case;']);
+  });
 });

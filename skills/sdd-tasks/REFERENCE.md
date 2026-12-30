@@ -37,6 +37,8 @@ A gated feature has a `gates` object in its status. It needs this map after the 
 
 `FR-1.2` is item 2 of the acceptance criteria of `FR-1`; a nested item has no identifier. Give each identifier one or more cases, or one reason, and never both. Each text has at most 500 characters. The test file is project-relative, and the owner task lists it in its affected artifacts.
 
+Give each e2e case the first task after which the case can pass as its owner task. The owner task completes only with a passing e2e run. Give cases of different owner tasks different test files, or skip the later cases in the test code until their owner task.
+
 ## Decomposition
 
 Prefer a vertical behavior slice over separate “write all tests” and “write all code” phases. Split when a task has distinct observable outcomes, ownership boundaries, or independently verifiable failure modes. Merge tasks that would otherwise require a serial handoff with no standalone value. Mark concurrency only when slices do not edit the same contract or require one another's output.

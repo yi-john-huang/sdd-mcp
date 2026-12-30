@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { AUTHORS, useGatedRuntime, world, write, type Json } from './gated-runtime';
+import { compat721, legacyFolder, normalized, writeLegacy, type LegacyKey } from './legacy-project';
 import { HOST_SKILLS, packedRuntime, runCli, RuntimeSession, type PackedRuntime } from './packed-runtime';
 
 /**
@@ -182,5 +184,64 @@ describe('compatibility with version 7.1.0', () => {
       expect(skill.split('\n').filter((line) => line.startsWith('Consensus ('))).toEqual([note]);
       expect(skill).toContain(`**“${question}”**`);
     }
+  });
+});
+
+describe('compatibility with version 7.2.1', () => {
+  useGatedRuntime();
+  const specOf = (key: LegacyKey): Json => JSON.parse(readFileSync(path.join(legacyFolder(world.root, key), 'spec.json'), 'utf8'));
+  const round = (key: LegacyKey, action: string, fields: Json = {}): Promise<Json> => world.session.call('sdd-review-round', {
+    featureName: compat721.features[key].name, type: 'requirements', action, expectedGateRevision: specOf(key).review_gates.revision, ...fields,
+  });
+  const verdict = (key: LegacyKey, overrides: Json = {}): string => {
+    const { revision, artifact_sha256 } = specOf(key).approvals.requirements;
+    return JSON.stringify({ reviewer: 'astra-6-3', type: 'requirements', round: 2, subject: { revision, artifact_sha256 }, result: 'reject', findings: [], answers: [{ finding: 'F1', answer: 'maintained' }], ...overrides });
+  };
+  const finding = (id: number, extra: Json = {}): Json => ({ id: `B-${id}`, class: 'blocking', location: 'FR-1', statement: 'A limit is missing.', proposed_change: 'State it.', ...extra });
+  const NEW_FIELDS = ['rules', 'time_limit_minutes', 'fallback', 'runs', 'recorded'];
+  const expectLegacy = (key: LegacyKey): void => {
+    const gates = specOf(key).review_gates;
+    expect(gates).toMatchObject({ version: 1 });
+    expect(gates).not.toHaveProperty('task_e2e');
+    for (const field of NEW_FIELDS) expect(gates.cycles.requirements[0]).not.toHaveProperty(field);
+  };
+
+  it.each<[string, () => Json, Json]>([
+    ['13 blocking findings', () => ({ verdict: verdict('closed-round', { findings: Array.from({ length: 13 }, (_, id) => finding(id, { late_reason: 'Seen now.' })) }) }), { code: 'too-many-findings' }],
+    ['a late finding with no late_reason', () => ({ verdict: verdict('closed-round', { findings: [finding(1)] }) }), { code: 'missing-late-reason' }],
+    ['an unavailable reviewer', () => ({ unavailable: 'no quota' }), { code: 'no-verdict', detail: 'no quota' }],
+  ])('E2E-1: keeps the rules of a legacy cycle for %s', async (_name, entry, outcome) => {
+    writeLegacy(world.root, 'closed-round');
+    expect(normalized(await world.session.call('sdd-status', { featureName: 'closed-round' }), world.root)).toEqual(compat721.features['closed-round'].status);
+    expect(await round('closed-round', 'open', { authors: AUTHORS, responses: [{ finding: 'F1', response: 'disputed', reason: 'The limit is in NFR-1.' }] })).toMatchObject({ round: 2, roundOpen: true, handoffs: [{ reviewer: 'astra-6-3' }] });
+    expect(await round('closed-round', 'record', { verdicts: [{ reviewer: 'astra-6-3', ...entry() }] })).toMatchObject({ state: 'awaiting-choice', openFindings: 1, verdicts: [{ reviewer: 'astra-6-3', status: 'unavailable', ...outcome }] });
+    expectLegacy('closed-round');
+  });
+
+  it.each<LegacyKey>(['closed-round', 'open-round'])('E2E-1: gives the stored status and summary for the feature %s', async (key) => {
+    const { status, summary } = compat721.features[key];
+    writeLegacy(world.root, key);
+    expect(normalized(await world.session.call('sdd-status', { featureName: key }), world.root)).toEqual(status);
+    expect(normalized(await round(key, 'summary'), world.root)).toEqual(summary);
+  });
+
+  it('E2E-1: rejects a partial record of a legacy round', async () => {
+    writeLegacy(world.root, 'open-round');
+    const before = JSON.stringify(specOf('open-round'));
+    expect(await round('open-round', 'record', { verdicts: [{ reviewer: 'astra-6-3', unavailable: 'no quota' }] })).toMatchObject({ code: 'InvalidParams' });
+    expect(JSON.stringify(specOf('open-round'))).toBe(before);
+    expectLegacy('open-round');
+  });
+
+  it('E2E-2: gives the stored results for a feature that is not gated', async () => {
+    const stored = compat721.features['not-gated'];
+    const featureName = writeLegacy(world.root, 'not-gated');
+    const status = async (): Promise<unknown> => normalized(await world.session.call('sdd-status', { featureName }), world.root);
+    expect(await status()).toEqual(stored.status);
+    write('src/order.ts', 'two');
+    const completed = await world.session.call('sdd-spec-impl', { featureName, taskNumber: '1.1', action: 'complete', expectedRevision: 1, run: { argv: ['node', '--version'] }, affectedArtifacts: ['src/order.ts'] });
+    expect(normalized(completed, world.root)).toEqual(stored.completed);
+    expect(await status()).toEqual(stored.statusAfter);
+    expect(specOf('not-gated')).not.toHaveProperty('review_gates');
   });
 });

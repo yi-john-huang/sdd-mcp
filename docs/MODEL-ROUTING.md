@@ -195,6 +195,25 @@ codeReview:
 - The regression gate needs `evidence.regressionCommand` in `.spec/sdd-config.json`, and the CI report of the acceptance regression map says whether CI runs that command. These settings belong to the project and not to this file.
 - Version 7.1.0 rejects the `codeReview` section. Remove it before a downgrade, and run `setup-global` again.
 
+## Fallback reviewer and time limits
+
+`reviewRounds` in `model-roles.yaml` makes review rounds continue when a reviewer has no quota, fails, or hangs:
+
+```yaml
+reviewRounds:
+  fallback:
+    t3Code: { name: neon-4, providerInstanceId: antigravity, model: gemini-4-neon, options: { thought_level: xhigh } }
+    orca: { name: neon-4, agent: antigravity, model: gemini-4-neon }
+  timeLimitMinutes: { spec: 30, code: 60 }
+```
+
+- `reviewRounds.fallback` has one reviewer for T3 Code, for Orca, or for both, in the form of an `approvalConsensus` reviewer. It replaces an unavailable reviewer one time in a cycle. It can also be the only reviewer when no configured reviewer is independent.
+- The name of the fallback must differ from each `approvalConsensus` reviewer of the same orchestrator. Its model must differ from the author and from each other active reviewer, or the runtime reports it as `not usable` and the human decides as before.
+- `reviewRounds.timeLimitMinutes` has `spec` for the three phases and `code` for the code review. Each value is an integer from 10 to 180. The defaults are 30 and 45.
+- `setup-global` and `--check-model-roles` print a warning when the fallback has the model of a route or of a reviewer. The exit code stays 0.
+- For a delegated approval, add the name of the fallback to `approval.reviewers` in `.spec/sdd-config.json`.
+- Version 7.2.1 rejects the `reviewRounds` section. Remove it before a downgrade, and run `setup-global` again.
+
 ## Generated native metadata
 
 ### Claude Code

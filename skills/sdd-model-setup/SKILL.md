@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # SDD Model Setup
 
-Configure `~/.config/sdd-mcp/model-roles.yaml` for official harnesses, T3 Code, and Orca. Never read, print, or store secrets.
+Configure `~/.config/sdd-mcp/model-roles.yaml`. Never read, print, or store secrets.
 
 ## 1. Discover Environment
 
@@ -21,11 +21,12 @@ Configure `~/.config/sdd-mcp/model-roles.yaml` for official harnesses, T3 Code, 
 2. Offer presets (**Balanced**, **Cross-Provider Review**, **Max Quality**) or custom picks for `planner`, `architect`, `reviewer`, `security-auditor`, and `implementer`.
 3. Configure Claude Code, Codex, and OMP models/efforts. Antigravity uses `model: inherit`; recommend T3 Code or Orca for per-role routing.
 4. Offer the multi-spec-review toggle (`approvalConsensus.enabled`), phases, and 1-4 reviewers (`t3Code`/`orca`), keeping saved reviewers when off. Auto-approval also requires `.spec/sdd-config.json` with `approval.mode: "delegated-reviewer"` and explicit `approval.reviewers`.
+5. Offer the review fallback (`reviewRounds.fallback`) and the two time limits (`reviewRounds.timeLimitMinutes`).
 
 ## 3. Validate, Confirm, and Save
 
-1. Preserve untouched keys in `~/.config/sdd-mcp/model-roles.yaml`.
-2. Write the candidate to a `0600` temp file (remove temp file on cancel/exit without editing live config) and run `npx -y sdd-mcp-server@latest setup-global --check-model-roles --model-roles <candidate>`.
+1. Preserve untouched keys.
+2. Write the candidate to a `0600` temp file (remove the temp file on cancel) and run `npx -y sdd-mcp-server@latest setup-global --check-model-roles --model-roles <candidate>`.
 3. On error, leave live config untouched, fix, re-validate, and re-confirm.
 4. Show the summary table and validated YAML; wait for explicit confirmation.
 5. Back up existing config to `~/.config/sdd-mcp/model-roles.yaml.bak` (`0600`) and move the exact validated candidate to `~/.config/sdd-mcp/model-roles.yaml`.
@@ -34,4 +35,4 @@ Configure `~/.config/sdd-mcp/model-roles.yaml` for official harnesses, T3 Code, 
 
 Run `npx -y sdd-mcp-server@latest setup-global` (or `--target <host>`), report updated paths and conflicts, and remind the user to reload hosts.
 
-Read [REFERENCE.md](REFERENCE.md) for the T3/Orca/consensus protocol, presets, YAML examples, and illustrative provider options.
+Read [REFERENCE.md](REFERENCE.md) for the T3/Orca/consensus protocol, presets, and examples.

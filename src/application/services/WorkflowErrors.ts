@@ -25,12 +25,15 @@ export type GovernanceErrorCode =
   | 'GateNotApplicable'
   | 'ReviewRoundConflict'
   | 'ReviewRoundLimitReached'
+  | 'ReviewDeadlineNotReached'
   | 'ReviewChoicePending'
   | 'ReviewCycleClosed'
   | 'ReviewResponseMissing'
   | 'NoIndependentReviewer'
   | 'ReviewConsensusMissing'
   | 'RegressionCommandMissing'
+  | 'E2ETestMissing'
+  | 'E2ERunMissing'
   | 'RegressionGateFailed'
   | 'RegressionGateBlocked'
   | 'RegressionGateRequired'
@@ -86,12 +89,15 @@ const PUBLIC_ERROR_CODES = new Set<string>([
   'GateNotApplicable',
   'ReviewRoundConflict',
   'ReviewRoundLimitReached',
+  'ReviewDeadlineNotReached',
   'ReviewChoicePending',
   'ReviewCycleClosed',
   'ReviewResponseMissing',
   'NoIndependentReviewer',
   'ReviewConsensusMissing',
   'RegressionCommandMissing',
+  'E2ETestMissing',
+  'E2ERunMissing',
   'RegressionGateFailed',
   'RegressionGateBlocked',
   'RegressionGateRequired',

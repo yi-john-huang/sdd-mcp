@@ -56,6 +56,7 @@ async function collectStdioResponses(
   const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
   delete env.MCP_MODE;
   delete env.SDD_JEV_ENABLED;
+  delete env.CLAUDE_PROJECT_DIR;
   const child = spawn(command, args, {
     cwd: options.cwd ?? repositoryRoot,
     env: { ...env, ...options.env },
@@ -121,16 +122,17 @@ async function listTools(
   throw new Error(`tools/list failed for ${entrypoint}: ${JSON.stringify(response?.error)}`);
 }
 
+/** The server uses `cwd` as its project, also when the shell that runs the tests sets CLAUDE_PROJECT_DIR. */
 async function callTool(
   entrypoint: string,
   cwd: string,
   name: string,
   args: Record<string, unknown>,
-  claudeProjectDir?: string | null,
+  claudeProjectDir: string | null = null,
 ): Promise<JsonRpcResponse> {
   const environment: NodeJS.ProcessEnv = { ...process.env, MCP_MODE: '1', FORCE_COLOR: '0' };
   if (claudeProjectDir === null) delete environment.CLAUDE_PROJECT_DIR;
-  else if (claudeProjectDir !== undefined) environment.CLAUDE_PROJECT_DIR = claudeProjectDir;
+  else environment.CLAUDE_PROJECT_DIR = claudeProjectDir;
   const child = spawn(process.execPath, [path.join(repositoryRoot, entrypoint)], {
     cwd,
     env: environment,
@@ -169,10 +171,10 @@ describe.each(['sdd-entry.js', 'mcp-server.js', 'dist/index.js'])('%s stdio runt
   it('publishes the exact canonical inventory and slim schemas, with the JEV tool only when enabled', async () => {
     const tools = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '0' } });
     expect(tools.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES.filter((name) => name !== 'sdd-jev-check'));
-    expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThanOrEqual(7_200);
+    expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThanOrEqual(7_600);
     const withJev = await listTools(entrypoint, { env: { SDD_JEV_ENABLED: '1' } });
     expect(withJev.map(({ name }) => name)).toEqual(SDD_TOOL_NAMES);
-    expect(Buffer.byteLength(JSON.stringify(withJev), 'utf8')).toBeLessThanOrEqual(8_900);
+    expect(Buffer.byteLength(JSON.stringify(withJev), 'utf8')).toBeLessThanOrEqual(9_300);
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool.inputSchema]));
     expect(byName['sdd-approve']).toMatchObject({
       required: ['featureName', 'phase', 'expectedRevision', 'expectedArtifactSha256'],

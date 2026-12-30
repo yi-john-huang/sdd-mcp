@@ -50,6 +50,8 @@ let count = 0;
 
 export class Feature {
   readonly name: string;
+  /** The review type of the calls below. */
+  reviewType: Phase | 'code' = 'code';
   readonly submitted: Partial<Record<Phase, { revision: number; sha: string }>> = {};
   constructor() {
     count += 1;
@@ -76,26 +78,35 @@ export class Feature {
   bytes(): string { return readFileSync(path.join(this.folder, 'spec.json'), 'utf8'); }
   status(): Promise<Json> { return world.session.call('sdd-status', { featureName: this.name }); }
 
-  // ---- The code review ----
+  // ---- The review rounds ----
   round(action: string, fields: Json = {}): Promise<Json> {
-    return world.session.call('sdd-review-round', { featureName: this.name, type: 'code', action, expectedGateRevision: this.spec().review_gates.revision, ...fields });
+    return world.session.call('sdd-review-round', { featureName: this.name, type: this.reviewType, action, expectedGateRevision: this.spec().review_gates.revision, ...fields });
   }
-  cycle(): Json { return this.spec().review_gates.cycles.code.at(-1); }
-  /** The stored record of a kind in the current code cycle; the last one when no position is given. */
+  cycle(): Json { return this.spec().review_gates.cycles[this.reviewType].at(-1); }
+  /** The stored record of a kind in the current cycle; the last one when no position is given. */
   event(kind: string, position = -1): Json {
     const { file } = this.cycle().events.filter((entry: Json) => entry.kind === kind).at(position);
-    return JSON.parse(readFileSync(path.join(this.folder, file), 'utf8'));
+    return this.file(file);
   }
+  file(name: string): Json { return JSON.parse(readFileSync(path.join(this.folder, name), 'utf8')); }
   open(fields: Json = {}): Promise<Json> {
-    return this.round('open', { authors: AUTHORS, ...(this.spec().review_gates.cycles.code ? {} : { reviewers: REVIEWERS }), ...fields });
+    return this.round('open', { authors: AUTHORS, ...(this.spec().review_gates.cycles[this.reviewType]?.at(-1).rounds ? {} : { reviewers: REVIEWERS }), ...fields });
   }
   verdict(reviewer: string, overrides: Json = {}): string {
     const { rounds, subject } = this.cycle();
-    return JSON.stringify({ reviewer, type: 'code', round: rounds, subject: { change_identity: subject.split('#')[0] }, result: 'approve', findings: [], answers: [], ...overrides });
+    const [revision, sha] = subject.split(':');
+    const bound = this.reviewType === 'code' ? { change_identity: subject.split('#')[0] } : { revision: Number(revision), artifact_sha256: sha };
+    return JSON.stringify({ reviewer, type: this.reviewType, round: rounds, subject: bound, result: 'approve', complete: true, findings: [], answers: [], ...overrides });
   }
   /** Sends one verdict for each reviewer of the open round; a reviewer without an entry approves. */
   record(byReviewer: Json = {}): Promise<Json> {
     return this.round('record', { verdicts: this.cycle().dispatched.map((reviewer: string) => ({ reviewer, verdict: this.verdict(reviewer, byReviewer[reviewer]) })) });
+  }
+  /** Sends only these entries: the fields of a verdict, the exact text of one with `{ text }`, or the reason of an unavailable reviewer. */
+  send(entries: Record<string, Json | string>): Promise<Json> {
+    return this.round('record', { verdicts: Object.entries(entries).map(([reviewer, entry]) => (typeof entry === 'string'
+      ? { reviewer, unavailable: 'The run ended.', reason: entry }
+      : { reviewer, verdict: entry.text ?? this.verdict(reviewer, entry) })) });
   }
   /** What a human confirmation of the current content names. */
   async identity(): Promise<string> { return (await this.round('summary')).changeIdentity; }
@@ -186,7 +197,7 @@ export async function completed(command: readonly string[] = stub('pass'), { cas
   try {
     expect(await reporting.call('sdd-implement', { featureName: feature.name })).toMatchObject({ ready: true });
     const evidence = (exitCode: number): Json => ({ evidence: { command: 'jest order', exitCode, summary: 'Expected: 1 Received: 2' } });
-    const steps: Array<[string, Json]> = [['start', {}], ['record-red', evidence(1)], ['record-green', evidence(0)], ['complete', { ...evidence(0), affectedArtifacts: ['src/order.ts'] }]];
+    const steps: Array<[string, Json]> = [['start', {}], ['record-red', evidence(1)], ['record-green', evidence(0)], ['complete', { evidence: { command: command.join(' '), exitCode: 0, summary: 'pass' }, affectedArtifacts: ['src/order.ts'] }]];
     for (const [expectedRevision, [action, extra]] of steps.entries()) {
       if (action === 'complete' && !finish) break;
       if (action === 'record-green') write('src/order.ts', `two of ${feature.name}`);

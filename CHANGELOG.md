@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.3.0] - 2026-12-30
+
+Review rounds end earlier and do not wait for a reviewer that is not available. The new rules apply to each review cycle, and to each tasks approval, that this version starts. A review cycle or a tasks approval of version 7.2.1 keeps its rules.
+
+### Added
+- **Fallback reviewer:** `reviewRounds.fallback` in `model-roles.yaml` names one reviewer that replaces an unavailable reviewer one time in a cycle, in the same round and with no question.
+- **Time limit:** Each reviewer run has a deadline of 30 minutes for a phase and 45 minutes for code. `reviewRounds.timeLimitMinutes` changes the two limits. A report before the deadline fails with `ReviewDeadlineNotReached`.
+- **Full and fix reviews:** The first review of a reviewer reads everything and can report 30 blocking findings. Later reviews check the open findings and the changed parts only.
+- **Follow-up list:** A late finding that is not in a changed part and is not reproduced does not block. The human accepts it or directs a change with the action `follow-up` of `sdd-review-round`. A code review needs a decision for each follow-up before the feature completes.
+- **E2E check of an owner task:** A task that owns an e2e case completes only with a passing run of the regression command for its test file. The new actions `record-e2e` and `defer-e2e` of `sdd-spec-impl` store a run and defer a case.
+
+### Changed
+- `sdd-review-round` accepts the entries of a round in more than one `record` call. An entry of an unavailable reviewer needs a `reason`.
+- `stop` in an open round keeps the verdicts that the round already has. A decision or an approval in such a round needs `stop` first.
+
+### Downgrade
+- Version 7.2.1 stops with an error on a feature with version 2 of the gate state, and it changes nothing in the feature. A feature gets this version with its first new review cycle or tasks approval.
+- Remove `reviewRounds` from `model-roles.yaml` and run `setup-global` again before you go back to 7.2.1.
+
 ## [7.2.1] - 2026-12-29
 
 ### Fixed

@@ -97,6 +97,8 @@ describe('WorkflowEngineService tree-binding persistence', () => {
     const copyRoot = await mkdtemp(path.join(os.tmpdir(), 'sdd-existing-specs-'));
     try {
       await cp(specsRoot, path.join(copyRoot, '.spec', 'specs'), { recursive: true });
+      // Without the project config, status sees a changed regression command and saves it in a feature that waits for its gates.
+      await cp(path.resolve('.spec/sdd-config.json'), path.join(copyRoot, '.spec', 'sdd-config.json'));
       for (const featureName of features) {
         const specPath = path.join(copyRoot, '.spec', 'specs', featureName, 'spec.json');
         const before = await readFile(specPath, 'utf8').catch(() => undefined);

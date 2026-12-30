@@ -37,8 +37,8 @@ describe('approval of a gated phase', () => {
   async function record(verdicts: Record<string, Record<string, unknown> | string>) {
     const { rounds } = await cycle();
     return call('record', {
-      verdicts: Object.entries(verdicts).map(([reviewer, value]) => (typeof value === 'string' ? { reviewer, unavailable: value } : {
-        reviewer, verdict: JSON.stringify({ reviewer, type: 'requirements', round: rounds, subject: { revision: current.revision, artifact_sha256: current.sha }, result: 'approve', findings: [], answers: [], ...value }),
+      verdicts: Object.entries(verdicts).map(([reviewer, value]) => (typeof value === 'string' ? { reviewer, unavailable: value, reason: 'run-failed' } : {
+        reviewer, verdict: JSON.stringify({ reviewer, type: 'requirements', round: rounds, subject: { revision: current.revision, artifact_sha256: current.sha }, result: 'approve', complete: true, findings: [], answers: [], ...value }),
       })),
     });
   }
@@ -75,7 +75,7 @@ describe('approval of a gated phase', () => {
     await expect(approve()).resolves.toMatchObject({ approved: true });
     const after = await cycle();
     expect(after).toMatchObject({ state: 'human-decided', round_open: false, findings: { F1: { state: 'overruled' } } });
-    expect(after.events.at(-1)).toMatchObject({ n: 4, kind: 'decision' });
+    expect(after.events.at(-1)).toMatchObject({ n: 7, kind: 'decision' });
     const event = JSON.parse(await readFile(path.join(folder(), after.events.at(-1).file), 'utf8'));
     expect(event.data).toEqual({ decider: 'human', source: 'approval', subject: `1:${current.sha}`, decisions: [{ finding: 'F1', decision: 'overruled' }], directed: [] });
     expect((await spec()).review_gates).toMatchObject({ revision: 4, last_action: 4 });
