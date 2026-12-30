@@ -5,7 +5,7 @@
 
 A Model Context Protocol server and user-level installer for governed Spec-Driven Development (SDD) in Claude Code, Codex, Oh My Pi (OMP), and Antigravity CLI.
 
-> **v7.2.0** — Another model now reviews the requirements, the design, the tasks, and the final code of a new feature, in at most 5 rounds. Without an agreement, or without an independent reviewer model, you decide. A new feature completes only after its e2e regression tests and its code review pass. See [Review rounds and gates](docs/WORKFLOW.md#review-rounds-and-gates). Does a repository still hold files from a 3.x to 6.x install? See [Upgrade from 3.x to 6.x](#upgrade-from-3x-to-6x).
+> **v7.3.0** — Review rounds end earlier. A fallback reviewer replaces a reviewer that is not available, and each review has a time limit. The first review reads everything, and later reviews check the fixes only. A task that owns an e2e case completes only with a passing e2e run, or after you defer the case. See [Review rounds and gates](docs/WORKFLOW.md#review-rounds-and-gates). Does a repository still hold files from a 3.x to 6.x install? See [Upgrade from 3.x to 6.x](#upgrade-from-3x-to-6x).
 
 ## Why sdd-mcp?
 

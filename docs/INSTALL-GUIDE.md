@@ -279,6 +279,7 @@ Read each row below your current version.
 | 6.2.0 | Antigravity is a host target. [Delegated reviewer approval](WORKFLOW.md#delegated-reviewer-approval) is available and off by default. | If you do not want Antigravity files, pass `--target`. |
 | **7.0.0** | **Breaking:** setup is user-level only. Several commands, tools, Skills, and one role are gone. See the [changelog](../CHANGELOG.md). | Follow the steps above. |
 | 7.2.0 | A feature that you start with this version is gated: it has review rounds by another model, an e2e case or a reason for each acceptance criterion, a regression gate, and a code review gate. An earlier feature keeps its rules. See [Review rounds and gates](WORKFLOW.md#review-rounds-and-gates). | Run `setup-global` again and reload the host. Optional: name the reviewer models with `/sdd-model-setup`. |
+| 7.3.0 | Each new review cycle has a time limit for each reviewer, and its later reviews check the fixes only. A late finding with weak evidence goes to a follow-up list. With a new tasks approval, a task that owns an e2e case needs a passing e2e run or your decision to defer the case. An open review cycle and an earlier tasks approval keep their rules. See [Review rounds and gates](WORKFLOW.md#review-rounds-and-gates). | Run `setup-global` again and reload the host. Optional: then name a [fallback reviewer](MODEL-ROUTING.md#fallback-reviewer-and-time-limits). |
 
 For an update from a version before 6.0.0, check three settings before you continue open work:
 
