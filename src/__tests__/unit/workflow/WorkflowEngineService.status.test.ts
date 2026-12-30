@@ -120,8 +120,8 @@ describe('WorkflowEngineService post-verification drift', () => {
     const before = await specBytes(projectRoot, FEATURE);
     await workflow.getFeatureStatus({ projectRoot, featureName: FEATURE });
     expect(await specBytes(projectRoot, FEATURE)).toBe(before);
-    const listed = await workflow.listFeatureStatuses({ projectRoot });
-    expect(listed.find(({ featureName }) => featureName === FEATURE)?.verificationDrift).toBeUndefined();
+    const { features } = await workflow.listFeatureStatuses({ projectRoot });
+    expect(features.find(({ featureName }) => featureName === FEATURE)?.verificationDrift).toBeUndefined();
   });
 
   it('should report an unavailable binding, never silence, when git cannot observe the tree', async () => {

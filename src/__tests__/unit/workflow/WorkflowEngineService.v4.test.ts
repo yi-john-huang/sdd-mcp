@@ -265,9 +265,39 @@ describe('WorkflowEngineService schema-v5 governance', () => {
   it('ignores non-feature directories during durable status discovery', async () => {
     await mkdir(path.join(projectRoot, '.spec/specs/.scratch'), { recursive: true });
 
-    await expect(workflow.listFeatureStatuses({ projectRoot })).resolves.toEqual([
-      expect.objectContaining({ featureName: 'payments', phase: WorkflowPhase.INIT }),
-    ]);
+    await expect(workflow.listFeatureStatuses({ projectRoot })).resolves.toEqual({
+      features: [expect.objectContaining({ featureName: 'payments', phase: WorkflowPhase.INIT })],
+    });
+  });
+
+  it('lists every readable feature and names each feature that it cannot read', async () => {
+    const specsRoot = path.join(projectRoot, '.spec', 'specs');
+    const legacy = { feature_name: 'a-legacy', phase: 'completed', approvals: Object.fromEntries(['requirements', 'design', 'tasks'].map((phase) => [phase, { generated: true, approved: true }])) };
+    const files: Record<string, string> = {
+      'a-legacy/spec.json': JSON.stringify(legacy),
+      'a-legacy/requirements.md': '# Requirements\n',
+      'a-legacy/design.md': '# Design\n',
+      'a-legacy/tasks.md': '# Tasks\n\nEverything is done.\n',
+      'b-damaged/spec.json': '{',
+      'z-no-metadata/notes.md': 'keep\n',
+    };
+    for (const [file, content] of Object.entries(files)) {
+      await mkdir(path.dirname(path.join(specsRoot, file)), { recursive: true });
+      await writeFile(path.join(specsRoot, file), content);
+    }
+    await symlink(path.join(projectRoot, 'absent'), path.join(specsRoot, 'c-dangling'));
+
+    await expect(workflow.listFeatureStatuses({ projectRoot })).resolves.toEqual({
+      features: [expect.objectContaining({ featureName: 'payments', phase: WorkflowPhase.INIT })],
+      unreadable: [
+        { featureName: 'a-legacy', code: 'LegacyTaskConflict', message: expect.stringContaining('contain no leaves') },
+        { featureName: 'b-damaged', code: 'StateInvariantViolation', message: 'Feature metadata is malformed' },
+        { featureName: 'c-dangling', code: 'InternalError', message: 'The operation failed unexpectedly' },
+        { featureName: 'z-no-metadata', code: 'StateInvariantViolation', message: 'Feature metadata not found: z-no-metadata' },
+      ],
+    });
+    for (const [file, content] of Object.entries(files)) expect(await readFile(path.join(specsRoot, file), 'utf8')).toBe(content);
+    await expect(workflow.getFeatureStatus({ projectRoot, featureName: 'a-legacy' })).rejects.toMatchObject({ code: 'LegacyTaskConflict' });
   });
 
   it('persists failed drafts and binds approval to exact revision and bytes', async () => {
